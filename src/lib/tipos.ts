@@ -1,0 +1,282 @@
+export type Rol = 'ADMIN_OPTICA' | 'VENDEDOR'
+
+export type EstadoOrden =
+  | 'COTIZACION'
+  | 'EN_LABORATORIO'
+  | 'EN_BISELADO'
+  | 'LISTO_PARA_ENTREGA'
+  | 'ENTREGADO'
+  | 'ANULADA'
+
+export type MedioPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
+
+export type TipoUso = 'LEJOS' | 'CERCA' | 'BIFOCAL' | 'MULTIFOCAL' | 'CONTACTO'
+
+export type TipoProducto = 'ARMAZON' | 'CRISTAL_STOCK' | 'ACCESORIO'
+
+export type TipoItemOrden =
+  | 'ARMAZON'
+  | 'CRISTAL_STOCK'
+  | 'CRISTAL_LABORATORIO'
+  | 'ACCESORIO'
+  | 'SERVICIO'
+
+export type EstadoCita = 'AGENDADA' | 'CONFIRMADA' | 'ATENDIDA' | 'NO_ASISTIO' | 'CANCELADA'
+
+export interface Sesion {
+  usuarioId: number
+  nombre: string
+  email: string
+  rol: Rol
+  opticaId: number
+  opticaNombre: string
+}
+
+export interface RespuestaLogin {
+  token: string
+  tipo: string
+  expiraEnSegundos: number
+  sesion: Sesion
+}
+
+export interface Pagina<T> {
+  contenido: T[]
+  pagina: number
+  tamano: number
+  totalElementos: number
+  totalPaginas: number
+}
+
+export interface Cliente {
+  id: number
+  rut: string
+  rutFormateado: string
+  nombreCompleto: string
+  telefonoWhatsapp: string | null
+  email: string | null
+  notas: string | null
+  creadoEn: string
+}
+
+export interface Producto {
+  id: number
+  sku: string | null
+  tipo: TipoProducto
+  marca: string | null
+  modelo: string | null
+  color: string | null
+  material: string | null
+  tipoCristal: string | null
+  tratamientos: string | null
+  descripcion: string
+  precioVentaClp: number
+  costoClp: number
+  stockActual: number
+  stockMinimo: number
+  stockBajo: boolean
+  activo: boolean
+}
+
+export interface Receta {
+  id: number
+  folioLibro: number | null
+  clienteId: number
+  clienteNombre: string | null
+  clienteRut: string | null
+  clienteTelefono: string | null
+  fechaEmision: string
+  fechaDespacho: string
+  profesionalNombre: string
+  profesionalRut: string | null
+  tipoUso: TipoUso
+  odEsfera: number | null
+  odCilindro: number | null
+  odEje: number | null
+  odAdicion: number | null
+  odDp: number | null
+  odAltura: number | null
+  oiEsfera: number | null
+  oiCilindro: number | null
+  oiEje: number | null
+  oiAdicion: number | null
+  oiDp: number | null
+  oiAltura: number | null
+  estado: 'BORRADOR' | 'VIGENTE' | 'ANULADA'
+  motivoAnulacion: string | null
+  anuladaEn: string | null
+  creadoEn: string
+}
+
+export interface ItemOrden {
+  id: number
+  productoId: number | null
+  tipo: TipoItemOrden
+  descripcion: string
+  cantidad: number
+  precioUnitarioClp: number
+  subtotalClp: number
+}
+
+export interface PagoOrden {
+  id: number
+  montoClp: number
+  medioPago: MedioPago
+  referencia: string | null
+  registradoEn: string
+}
+
+export interface Orden {
+  id: number
+  numeroOrden: number
+  clienteId: number
+  clienteNombre: string | null
+  clienteRut: string | null
+  clienteTelefono: string | null
+  recetaId: number | null
+  folioLibro: number | null
+  estado: EstadoOrden
+  fechaPrometida: string | null
+  atrasada: boolean
+  observaciones: string | null
+  subtotalClp: number
+  descuentoClp: number
+  totalClp: number
+  abonadoClp: number
+  saldoClp: number
+  costoTotalClp: number
+  armazonPropio: boolean
+  creadoEn: string
+  entregadoEn: string | null
+  items: ItemOrden[]
+  pagos: PagoOrden[]
+}
+
+export interface ItemSolicitud {
+  productoId: number | null
+  tipo: TipoItemOrden
+  descripcion?: string
+  cantidad: number
+  precioUnitarioClp?: number
+  costoUnitarioClp?: number
+}
+
+export interface PagoSolicitud {
+  medioPago: MedioPago
+  montoClp: number
+  referencia?: string
+}
+
+export interface RecetaSolicitud {
+  clienteId: number
+  fechaEmision: string
+  fechaDespacho?: string
+  profesionalNombre: string
+  profesionalRut?: string
+  tipoUso: TipoUso
+  odEsfera?: number | null
+  odCilindro?: number | null
+  odEje?: number | null
+  odAdicion?: number | null
+  odDp?: number | null
+  odAltura?: number | null
+  oiEsfera?: number | null
+  oiCilindro?: number | null
+  oiEje?: number | null
+  oiAdicion?: number | null
+  oiDp?: number | null
+  oiAltura?: number | null
+}
+
+export interface SolicitudOrden {
+  clienteId: number
+  recetaId?: number | null
+  receta?: RecetaSolicitud | null
+  fechaPrometida?: string | null
+  observaciones?: string | null
+  armazonPropio: boolean
+  descuentoClp: number
+  items: ItemSolicitud[]
+  pagos?: PagoSolicitud[]
+}
+
+export interface MovimientoCaja {
+  pagoId: number
+  ordenId: number
+  numeroOrden: number | null
+  clienteNombre: string | null
+  montoClp: number
+  medioPago: MedioPago
+  referencia: string | null
+  registradoEn: string
+}
+
+export interface SaldoPendiente {
+  ordenId: number
+  numeroOrden: number
+  clienteNombre: string | null
+  totalClp: number
+  abonadoClp: number
+  saldoClp: number
+  estado: EstadoOrden
+  fechaPrometida: string | null
+}
+
+export interface ResumenCaja {
+  desde: string
+  hasta: string
+  totalEfectivoClp: number
+  totalTarjetaClp: number
+  totalTransferenciaClp: number
+  totalDiaClp: number
+  cantidadPagos: number
+  dias: DiaCaja[]
+  movimientos: MovimientoCaja[]
+  saldosPendientes: SaldoPendiente[]
+}
+
+export interface DiaCaja {
+  fecha: string
+  efectivoClp: number
+  tarjetaClp: number
+  transferenciaClp: number
+  totalClp: number
+  cantidadPagos: number
+}
+
+export interface Cita {
+  id: number
+  clienteId: number | null
+  pacienteNombre: string
+  pacienteRut: string | null
+  pacienteTelefono: string | null
+  profesionalNombre: string
+  box: string | null
+  inicio: string
+  fin: string
+  estado: EstadoCita
+  notas: string | null
+  recetaId: number | null
+}
+
+export interface LineaMargen {
+  ordenId: number
+  numeroOrden: number
+  clienteNombre: string | null
+  fecha: string
+  estado: EstadoOrden
+  ventaClp: number
+  costoClp: number
+  utilidadClp: number
+  margenPorcentaje: number
+}
+
+export interface ReporteMargenes {
+  desde: string
+  hasta: string
+  totalVentasClp: number
+  totalCostosClp: number
+  utilidadClp: number
+  margenPorcentaje: number
+  cantidadOrdenes: number
+  ordenes: LineaMargen[]
+}

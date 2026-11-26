@@ -1,0 +1,47 @@
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { Sesion } from '../lib/tipos'
+import { autenticar } from '../services/apiClientes'
+import { guardarSesion, leerSesion, limpiarSesion } from '../services/sesion'
+
+interface ContextoSesionValor {
+  sesion: Sesion | null
+  autenticado: boolean
+  iniciar: (email: string, password: string) => Promise<void>
+  cerrar: () => void
+}
+
+const ContextoSesion = createContext<ContextoSesionValor | null>(null)
+
+export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
+  const [sesion, setSesion] = useState<Sesion | null>(() => {
+    const guardada = leerSesion()
+    return guardada ? (guardada as Sesion) : null
+  })
+
+  const iniciar = useCallback(async (email: string, password: string) => {
+    const respuesta = await autenticar(email, password)
+    guardarSesion(respuesta.token, respuesta.sesion)
+    setSesion(respuesta.sesion)
+  }, [])
+
+  const cerrar = useCallback(() => {
+    limpiarSesion()
+    setSesion(null)
+  }, [])
+
+  const valor = useMemo<ContextoSesionValor>(
+    () => ({ sesion, autenticado: sesion !== null, iniciar, cerrar }),
+    [sesion, iniciar, cerrar],
+  )
+
+  return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>
+}
+
+export const useSesion = (): ContextoSesionValor => {
+  const contexto = useContext(ContextoSesion)
+  if (!contexto) {
+    throw new Error('useSesion debe usarse dentro de ProveedorSesion')
+  }
+  return contexto
+}
