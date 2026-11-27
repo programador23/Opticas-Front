@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Sesion } from '../lib/tipos'
-import { autenticar } from '../services/apiClientes'
+import { autenticar, cambiarOptica } from '../services/apiClientes'
 import { guardarSesion, leerSesion, limpiarSesion } from '../services/sesion'
 
 interface ContextoSesionValor {
   sesion: Sesion | null
   autenticado: boolean
+  esMaster: boolean
   iniciar: (email: string, password: string) => Promise<void>
+  seleccionarOptica: (opticaId: number) => Promise<void>
   cerrar: () => void
 }
 
@@ -25,14 +27,27 @@ export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
     setSesion(respuesta.sesion)
   }, [])
 
+  const seleccionarOptica = useCallback(async (opticaId: number) => {
+    const respuesta = await cambiarOptica(opticaId)
+    guardarSesion(respuesta.token, respuesta.sesion)
+    setSesion(respuesta.sesion)
+  }, [])
+
   const cerrar = useCallback(() => {
     limpiarSesion()
     setSesion(null)
   }, [])
 
   const valor = useMemo<ContextoSesionValor>(
-    () => ({ sesion, autenticado: sesion !== null, iniciar, cerrar }),
-    [sesion, iniciar, cerrar],
+    () => ({
+      sesion,
+      autenticado: sesion !== null,
+      esMaster: sesion?.rol === 'MASTER',
+      iniciar,
+      seleccionarOptica,
+      cerrar,
+    }),
+    [sesion, iniciar, seleccionarOptica, cerrar],
   )
 
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>
