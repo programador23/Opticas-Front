@@ -1,4 +1,4 @@
-export type Rol = 'ADMIN_OPTICA' | 'VENDEDOR'
+export type Rol = 'MASTER' | 'ADMIN_OPTICA' | 'VENDEDOR'
 
 export type EstadoOrden =
   | 'COTIZACION'
@@ -28,8 +28,31 @@ export interface Sesion {
   nombre: string
   email: string
   rol: Rol
-  opticaId: number
-  opticaNombre: string
+  opticaId: number | null
+  opticaNombre: string | null
+}
+
+export interface Optica {
+  id: number
+  nombre: string
+  rutEmpresa: string
+  rutEmpresaFormateado: string
+  direccion: string
+  comuna: string
+  telefono: string | null
+  activa: boolean
+  creadoEn: string
+}
+
+export interface SolicitudOptica {
+  nombre: string
+  rutEmpresa: string
+  direccion: string
+  comuna: string
+  telefono?: string
+  administradorNombre: string
+  administradorEmail: string
+  administradorPassword: string
 }
 
 export interface RespuestaLogin {

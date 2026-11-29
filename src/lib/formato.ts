@@ -22,7 +22,14 @@ export const formatoFechaHora = (valor: string | null | undefined): string => {
   })
 }
 
-export const hoyIso = (): string => new Date().toISOString().slice(0, 10)
+/** Fecha de hoy en horario local (no UTC) en formato YYYY-MM-DD. */
+export const hoyIso = (): string => {
+  const ahora = new Date()
+  const anio = ahora.getFullYear()
+  const mes = String(ahora.getMonth() + 1).padStart(2, '0')
+  const dia = String(ahora.getDate()).padStart(2, '0')
+  return `${anio}-${mes}-${dia}`
+}
 
 /** Valida el RUT chileno con modulo 11 (misma regla que el backend). */
 export const validarRut = (rut: string): boolean => {

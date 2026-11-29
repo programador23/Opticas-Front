@@ -1,6 +1,8 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
+import SelectorOptica from './SelectorOptica'
+import { Isotipo } from './Marca'
 
 const enlaces = [
   { ruta: '/meson', etiqueta: 'Mesón', icono: '🧾' },
@@ -9,10 +11,11 @@ const enlaces = [
   { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', icono: '📦' },
   { ruta: '/agenda', etiqueta: 'Agenda', icono: '📅' },
   { ruta: '/reportes', etiqueta: 'Reportes', icono: '📈', soloAdmin: true },
+  { ruta: '/opticas', etiqueta: 'Ópticas', icono: '🏢', soloMaster: true },
 ]
 
 const Layout = () => {
-  const { sesion, cerrar } = useSesion()
+  const { sesion, esMaster, cerrar } = useSesion()
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
 
@@ -21,24 +24,38 @@ const Layout = () => {
     navegar('/login', { replace: true })
   }
 
-  const visibles = enlaces.filter((enlace) => !enlace.soloAdmin || sesion?.rol === 'ADMIN_OPTICA')
+  const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || esMaster
+  const visibles = enlaces.filter((enlace) => {
+    if (enlace.soloMaster) return esMaster
+    if (enlace.soloAdmin) return esAdmin
+    return true
+  })
+
+  const etiquetaRol =
+    sesion?.rol === 'MASTER'
+      ? 'Administrador master'
+      : sesion?.rol === 'ADMIN_OPTICA'
+        ? 'Administrador'
+        : 'Vendedor'
 
   return (
     <div className="min-h-screen bg-slate-100">
       <header className="no-imprimir sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-marca-600 text-lg font-bold text-white">
-              Ó
-            </span>
+            <Isotipo tamano={40} className="shrink-0" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold leading-tight text-slate-900">
-                {sesion?.opticaNombre ?? 'Óptica'}
+                {sesion?.opticaNombre ?? (esMaster ? 'Administración master' : 'Enfoca')}
               </p>
               <p className="truncate text-xs text-slate-500">
-                {sesion?.nombre} · {sesion?.rol === 'ADMIN_OPTICA' ? 'Administrador' : 'Vendedor'}
+                {sesion?.nombre} · {etiquetaRol}
               </p>
             </div>
+          </div>
+
+          <div className="ml-auto hidden lg:block">
+            <SelectorOptica />
           </div>
 
           <nav className="ml-auto hidden items-center gap-1 lg:flex">
@@ -78,6 +95,9 @@ const Layout = () => {
 
         {menuAbierto && (
           <nav className="grid gap-1 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
+            <div className="pb-2">
+              <SelectorOptica />
+            </div>
             {visibles.map((enlace) => (
               <NavLink
                 key={enlace.ruta}

@@ -6,8 +6,8 @@ export interface SesionGuardada {
   nombre: string
   email: string
   rol: string
-  opticaId: number
-  opticaNombre: string
+  opticaId: number | null
+  opticaNombre: string | null
 }
 
 export const guardarSesion = (token: string, sesion: SesionGuardada): void => {

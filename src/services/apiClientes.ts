@@ -1,10 +1,12 @@
 import { solicitar } from './clienteHttp'
 import type {
   Cliente,
+  Optica,
   Pagina,
   Receta,
   RespuestaLogin,
   Sesion,
+  SolicitudOptica,
 } from '../lib/tipos'
 
 export const autenticar = (email: string, password: string) =>
@@ -15,6 +17,17 @@ export const autenticar = (email: string, password: string) =>
   })
 
 export const sesionActual = () => solicitar<Sesion>('/api/auth/sesion')
+
+export const cambiarOptica = (opticaId: number) =>
+  solicitar<RespuestaLogin>('/api/auth/optica', undefined, {
+    metodo: 'POST',
+    cuerpo: { opticaId },
+  })
+
+export const listarOpticas = () => solicitar<Optica[]>('/api/opticas')
+
+export const crearOptica = (cuerpo: SolicitudOptica) =>
+  solicitar<Optica>('/api/opticas', undefined, { metodo: 'POST', cuerpo })
 
 export const buscarClientes = (texto: string, pagina = 0, tamano = 20) =>
   solicitar<Pagina<Cliente>>('/api/clientes', { texto, pagina, tamano })

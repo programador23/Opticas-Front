@@ -42,7 +42,7 @@ const formatearProducto = (producto: Producto | null) => ({
 
 const InventarioCajaPage = () => {
   const { sesion } = useSesion()
-  const esAdmin = sesion?.rol === 'ADMIN_OPTICA'
+  const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || sesion?.rol === 'MASTER'
 
   const [modoCaja, setModoCaja] = useState<'dia' | 'mes'>('dia')
   const [fecha, setFecha] = useState(hoyIso())

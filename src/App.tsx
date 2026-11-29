@@ -9,6 +9,7 @@ import LibroRecetasPage from './pages/LibroRecetasPage'
 import InventarioCajaPage from './pages/InventarioCajaPage'
 import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
+import OpticasPage from './pages/OpticasPage'
 
 const RutaProtegida = ({ children }: { children: ReactNode }) => {
   const { autenticado } = useSesion()
@@ -18,12 +19,25 @@ const RutaProtegida = ({ children }: { children: ReactNode }) => {
   return <>{children}</>
 }
 
+/** El master sin optica elegida solo puede administrar opticas. */
+const RutaConOptica = ({ children }: { children: ReactNode }) => {
+  const { sesion, esMaster } = useSesion()
+  if (esMaster && sesion?.opticaId == null) {
+    return <Navigate to="/opticas" replace />
+  }
+  return <>{children}</>
+}
+
 const App = () => {
-  const { autenticado } = useSesion()
+  const { autenticado, esMaster, sesion } = useSesion()
+  const destinoInicial = esMaster && sesion?.opticaId == null ? '/opticas' : '/meson'
 
   return (
     <Routes>
-      <Route path="/login" element={autenticado ? <Navigate to="/meson" replace /> : <LoginPage />} />
+      <Route
+        path="/login"
+        element={autenticado ? <Navigate to={destinoInicial} replace /> : <LoginPage />}
+      />
       <Route
         path="/"
         element={
@@ -32,15 +46,58 @@ const App = () => {
           </RutaProtegida>
         }
       >
-        <Route index element={<Navigate to="/meson" replace />} />
-        <Route path="meson" element={<MesonPage />} />
-        <Route path="taller" element={<TallerBoardPage />} />
-        <Route path="libro-recetas" element={<LibroRecetasPage />} />
-        <Route path="inventario-caja" element={<InventarioCajaPage />} />
-        <Route path="agenda" element={<AgendaPage />} />
-        <Route path="reportes" element={<ReportesPage />} />
+        <Route index element={<Navigate to={destinoInicial} replace />} />
+        <Route
+          path="meson"
+          element={
+            <RutaConOptica>
+              <MesonPage />
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="taller"
+          element={
+            <RutaConOptica>
+              <TallerBoardPage />
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="libro-recetas"
+          element={
+            <RutaConOptica>
+              <LibroRecetasPage />
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="inventario-caja"
+          element={
+            <RutaConOptica>
+              <InventarioCajaPage />
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="agenda"
+          element={
+            <RutaConOptica>
+              <AgendaPage />
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="reportes"
+          element={
+            <RutaConOptica>
+              <ReportesPage />
+            </RutaConOptica>
+          }
+        />
+        <Route path="opticas" element={<OpticasPage />} />
       </Route>
-      <Route path="*" element={<Navigate to={autenticado ? '/meson' : '/login'} replace />} />
+      <Route path="*" element={<Navigate to={autenticado ? destinoInicial : '/login'} replace />} />
     </Routes>
   )
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSesion } from '../lib/SesionContexto'
 import { ErrorApi } from '../services/clienteHttp'
+import { Isotipo } from '../components/Marca'
 
 const LoginPage = () => {
   const { iniciar } = useSesion()
@@ -17,7 +18,7 @@ const LoginPage = () => {
     setEnviando(true)
     try {
       await iniciar(email.trim(), password)
-      navegar('/meson', { replace: true })
+      navegar('/', { replace: true })
     } catch (ex) {
       setError(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible iniciar sesión')
     } finally {
@@ -29,11 +30,12 @@ const LoginPage = () => {
     <div className="grid min-h-screen place-items-center bg-gradient-to-br from-marca-900 via-marca-700 to-sky-500 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
         <div className="mb-6 text-center">
-          <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-marca-600 text-2xl font-bold text-white">
-            Ó
-          </span>
-          <h1 className="text-xl font-bold text-slate-900">Gestión de Ópticas</h1>
-          <p className="mt-1 text-sm text-slate-500">Ingrese con su correo y contraseña</p>
+          <Isotipo tamano={64} className="mx-auto mb-3" />
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Enfoca</h1>
+          <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-marca-600">
+            Software para ópticas · Chile
+          </p>
+          <p className="mt-3 text-sm text-slate-500">Ingrese con su correo y contraseña</p>
         </div>
 
         <form className="grid gap-4" onSubmit={enviar}>
@@ -82,6 +84,8 @@ const LoginPage = () => {
           <p className="font-semibold text-slate-600">Usuarios demo</p>
           <p>admin@visionclara.cl · vendedor@visionclara.cl</p>
           <p>admin@miradasur.cl — contraseña: demo1234</p>
+          <p className="mt-1 font-semibold text-slate-600">Administrador master</p>
+          <p>master@opticas.cl — contraseña: master1234</p>
         </div>
       </div>
     </div>
