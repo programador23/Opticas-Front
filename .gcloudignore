@@ -1,0 +1,9 @@
+# Archivos que no deben subirse al build de Cloud Run.
+# dist/ se mantiene: si el buildpack no recompila, sirve el build versionado.
+.git
+.github
+node_modules
+tsconfig.tsbuildinfo
+*.md
+.env
+.env.local
