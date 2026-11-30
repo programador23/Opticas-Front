@@ -23,12 +23,18 @@ export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
 
   const iniciar = useCallback(async (email: string, password: string) => {
     const respuesta = await autenticar(email, password)
+    if (!respuesta?.token || !respuesta.sesion) {
+      throw new Error('La respuesta del servidor no es válida. Intente nuevamente.')
+    }
     guardarSesion(respuesta.token, respuesta.sesion)
     setSesion(respuesta.sesion)
   }, [])
 
   const seleccionarOptica = useCallback(async (opticaId: number) => {
     const respuesta = await cambiarOptica(opticaId)
+    if (!respuesta?.token || !respuesta.sesion) {
+      throw new Error('La respuesta del servidor no es válida. Intente nuevamente.')
+    }
     guardarSesion(respuesta.token, respuesta.sesion)
     setSesion(respuesta.sesion)
   }, [])

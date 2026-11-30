@@ -1,4 +1,4 @@
-import { solicitar } from './clienteHttp'
+import { solicitar, solicitarLista } from './clienteHttp'
 import type {
   Cliente,
   Optica,
@@ -24,7 +24,7 @@ export const cambiarOptica = (opticaId: number) =>
     cuerpo: { opticaId },
   })
 
-export const listarOpticas = () => solicitar<Optica[]>('/api/opticas')
+export const listarOpticas = () => solicitarLista<Optica>('/api/opticas')
 
 export const crearOptica = (cuerpo: SolicitudOptica) =>
   solicitar<Optica>('/api/opticas', undefined, { metodo: 'POST', cuerpo })
@@ -52,7 +52,7 @@ export const actualizarCliente = (id: number, cuerpo: {
 }) => solicitar<Cliente>(`/api/clientes/${id}`, undefined, { metodo: 'PUT', cuerpo })
 
 export const recetasVigentesCliente = (id: number) =>
-  solicitar<Receta[]>(`/api/clientes/${id}/recetas-vigentes`)
+  solicitarLista<Receta>(`/api/clientes/${id}/recetas-vigentes`)
 
 export const historialCliente = (id: number) =>
   solicitar<{ cliente: Cliente; recetas: Receta[]; ordenes: unknown[] }>(
