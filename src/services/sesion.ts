@@ -11,17 +11,22 @@ export interface SesionGuardada {
 }
 
 export const guardarSesion = (token: string, sesion: SesionGuardada): void => {
+  if (!token || !sesion) return
   localStorage.setItem(CLAVE_TOKEN, token)
   localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion))
 }
 
-export const leerToken = (): string | null => localStorage.getItem(CLAVE_TOKEN)
+export const leerToken = (): string | null => {
+  const token = localStorage.getItem(CLAVE_TOKEN)
+  return token && token !== 'undefined' ? token : null
+}
 
 export const leerSesion = (): SesionGuardada | null => {
   const crudo = localStorage.getItem(CLAVE_SESION)
-  if (!crudo) return null
+  if (!crudo || crudo === 'undefined') return null
   try {
-    return JSON.parse(crudo) as SesionGuardada
+    const sesion = JSON.parse(crudo) as SesionGuardada
+    return sesion && typeof sesion === 'object' && sesion.usuarioId != null ? sesion : null
   } catch {
     return null
   }

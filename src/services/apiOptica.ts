@@ -1,4 +1,4 @@
-import { descargar, solicitar } from './clienteHttp'
+import { descargar, solicitar, solicitarLista } from './clienteHttp'
 import type {
   EstadoOrden,
   ItemSolicitud,
@@ -15,12 +15,12 @@ import type {
 } from '../lib/tipos'
 
 export const productosDisponibles = (tipo: TipoProducto) =>
-  solicitar<Producto[]>('/api/productos/disponibles', { tipo })
+  solicitarLista<Producto>('/api/productos/disponibles', { tipo })
 
 export const buscarProductos = (tipo?: TipoProducto, texto?: string, pagina = 0, tamano = 50) =>
   solicitar<Pagina<Producto>>('/api/productos', { tipo, texto, pagina, tamano })
 
-export const productosStockBajo = () => solicitar<Producto[]>('/api/productos/stock-bajo')
+export const productosStockBajo = () => solicitarLista<Producto>('/api/productos/stock-bajo')
 
 export const guardarProducto = (
   id: number | null,
@@ -53,7 +53,7 @@ export const confirmarOrden = (solicitud: SolicitudOrden) =>
 export const listarOrdenes = (estado?: EstadoOrden, texto?: string, pagina = 0, tamano = 50) =>
   solicitar<Pagina<Orden>>('/api/ordenes', { estado, texto, pagina, tamano })
 
-export const tableroTaller = () => solicitar<Orden[]>('/api/ordenes/tablero')
+export const tableroTaller = () => solicitarLista<Orden>('/api/ordenes/tablero')
 
 export const obtenerOrden = (id: number) => solicitar<Orden>(`/api/ordenes/${id}`)
 

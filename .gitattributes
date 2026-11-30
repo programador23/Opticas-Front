@@ -1,0 +1,7 @@
+# Los scripts y configuraciones de contenedor deben conservar LF:
+# con CRLF el shebang de docker-entrypoint.sh falla dentro de la imagen.
+.gitattributes  text eol=lf
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+*.conf          text eol=lf
+*.template      text eol=lf

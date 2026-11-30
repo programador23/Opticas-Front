@@ -61,7 +61,12 @@ const procesarRespuesta = async <T>(respuesta: Response): Promise<T> => {
   }
   const tipo = respuesta.headers.get('content-type') ?? ''
   if (!tipo.includes('application/json')) {
-    return (await respuesta.blob()) as unknown as T
+    // Un proxy o un servicio caído puede devolver HTML con estado 200. Si se
+    // entrega ese valor como si fuera JSON, las pantallas fallan al renderizar.
+    throw new ErrorApi(
+      respuesta.status,
+      'El servicio de la API no está disponible (respondió un formato inesperado).',
+    )
   }
   return (await respuesta.json()) as T
 }
@@ -88,6 +93,18 @@ export const solicitar = async <T>(
   })
   return procesarRespuesta<T>(respuesta)
 }
+
+/** Igual que solicitar, pero exige que la API devuelva una lista. */
+export const solicitarLista = async <T>(
+  ruta: string,
+  parametros?: Record<string, unknown>,
+  opciones: OpcionesSolicitud = {},
+): Promise<T[]> => {
+  const datos = await solicitar<unknown>(ruta, parametros, opciones)
+  if (!Array.isArray(datos)) {
+    throw new ErrorApi(500, 'La API devolvió un formato inesperado.')
+  }
+  return datos as T[]}
 
 export const descargar = async (
   ruta: string,
