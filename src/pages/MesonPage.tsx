@@ -30,6 +30,7 @@ interface LineaSeleccionada {
   cantidad: number
   precioUnitarioClp: number
   costoUnitarioClp: number
+  bajoPedido?: boolean
 }
 
 const MEDIOS: { valor: MedioPago; etiqueta: string }[] = [
@@ -54,6 +55,12 @@ const MesonPage = () => {
   const [descuento, setDescuento] = useState(0)
   const [fechaPrometida, setFechaPrometida] = useState('')
   const [observaciones, setObservaciones] = useState('')
+
+  const [armazonPedido, setArmazonPedido] = useState({
+    descripcion: '',
+    precio: 0,
+    costo: 0,
+  })
 
   const [cristalLaboratorio, setCristalLaboratorio] = useState({
     descripcion: '',
@@ -132,6 +139,45 @@ const MesonPage = () => {
         },
       ]
     })
+  }
+
+  const agregarArmazonSinStock = (producto: Producto) => {
+    setError(null)
+    setLineas((actuales) => [
+      ...actuales,
+      {
+        clave: `ap-${producto.id}-${Date.now()}`,
+        productoId: null,
+        tipo: 'ARMAZON',
+        descripcion: producto.descripcion,
+        cantidad: 1,
+        precioUnitarioClp: producto.precioVentaClp,
+        costoUnitarioClp: producto.costoClp,
+        bajoPedido: true,
+      },
+    ])
+  }
+
+  const agregarArmazonBajoPedido = () => {
+    if (!armazonPedido.descripcion.trim() || armazonPedido.precio <= 0) {
+      setError('Indique la descripción y el precio del armazón bajo pedido')
+      return
+    }
+    setError(null)
+    setLineas((actuales) => [
+      ...actuales,
+      {
+        clave: `ap-${Date.now()}`,
+        productoId: null,
+        tipo: 'ARMAZON',
+        descripcion: armazonPedido.descripcion.trim(),
+        cantidad: 1,
+        precioUnitarioClp: armazonPedido.precio,
+        costoUnitarioClp: armazonPedido.costo,
+        bajoPedido: true,
+      },
+    ])
+    setArmazonPedido({ descripcion: '', precio: 0, costo: 0 })
   }
 
   const agregarLaboratorio = () => {
@@ -336,7 +382,7 @@ const MesonPage = () => {
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Armazones en stock
+                      Armazones (stock y bajo pedido)
                     </p>
                     <label className="flex items-center gap-2 text-xs text-slate-600">
                       <input
@@ -355,14 +401,20 @@ const MesonPage = () => {
                         <button
                           key={producto.id}
                           type="button"
-                          disabled={armazonPropio || producto.stockActual <= 0}
-                          onClick={() => agregarProducto(producto, 'ARMAZON')}
+                          disabled={armazonPropio}
+                          onClick={() =>
+                            producto.stockActual > 0
+                              ? agregarProducto(producto, 'ARMAZON')
+                              : agregarArmazonSinStock(producto)
+                          }
                           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm transition hover:border-marca-400 hover:bg-marca-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <span className="block font-semibold text-slate-800">{producto.descripcion}</span>
                           <span className="text-xs text-slate-500">
-                            {formatoClp(producto.precioVentaClp)} · stock {producto.stockActual}
-                            {producto.stockBajo ? ' ⚠️' : ''}
+                            {formatoClp(producto.precioVentaClp)} ·{' '}
+                            {producto.stockActual > 0
+                              ? `stock ${producto.stockActual}${producto.stockBajo ? ' ⚠️' : ''}`
+                              : 'sin stock · bajo pedido'}
                           </span>
                         </button>
                       ))}
@@ -394,6 +446,53 @@ const MesonPage = () => {
                       ))}
                     </div>
                   )}
+                </div>
+
+                <div className="rounded-lg border border-dashed border-slate-300 p-3">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Armazón bajo pedido (sin stock)
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto]">
+                    <input
+                      className="campo"
+                      placeholder="Ej: Ray Ban RB2140 Wayfarer negro"
+                      value={armazonPedido.descripcion}
+                      onChange={(evento) =>
+                        setArmazonPedido({ ...armazonPedido, descripcion: evento.target.value })
+                      }
+                    />
+                    <input
+                      className="campo"
+                      type="number"
+                      min={0}
+                      placeholder="Precio venta"
+                      value={armazonPedido.precio || ''}
+                      onChange={(evento) =>
+                        setArmazonPedido({ ...armazonPedido, precio: Number(evento.target.value) })
+                      }
+                    />
+                    <input
+                      className="campo"
+                      type="number"
+                      min={0}
+                      placeholder="Costo"
+                      value={armazonPedido.costo || ''}
+                      onChange={(evento) =>
+                        setArmazonPedido({ ...armazonPedido, costo: Number(evento.target.value) })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="boton-secundario"
+                      disabled={armazonPropio}
+                      onClick={agregarArmazonBajoPedido}
+                    >
+                      Agregar
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-400">
+                    Se vende sin descontar stock: el armazón se encarga al proveedor.
+                  </p>
                 </div>
 
                 <div className="rounded-lg border border-dashed border-slate-300 p-3">
@@ -462,7 +561,14 @@ const MesonPage = () => {
                     {lineas.map((linea) => (
                       <tr key={linea.clave}>
                         <td className="text-xs font-semibold text-slate-500">{linea.tipo}</td>
-                        <td>{linea.descripcion}</td>
+                        <td>
+                          {linea.descripcion}
+                          {linea.bajoPedido && (
+                            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
+                              bajo pedido
+                            </span>
+                          )}
+                        </td>
                         <td className="text-center">
                           <input
                             type="number"
