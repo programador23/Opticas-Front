@@ -327,23 +327,29 @@ const MesonPage = () => {
   }
 
   return (
-    <div className="grid gap-5">
-      <header>
-        <h1 className="text-xl font-bold text-slate-900">Mesón</h1>
-        <p className="text-sm text-slate-500">
-          Cotizador, venta con receta y abonos en una sola vista.
+    <div className="grid min-w-0 gap-5">
+      <header className="border-b border-slate-200 pb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-marca-700">
+          Atención en tienda
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Mesón</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Arma el pedido, valida la receta y registra el pago desde una sola pantalla.
         </p>
       </header>
 
       {exito && <Aviso tipo="exito">{exito}</Aviso>}
       {error && <Aviso tipo="alerta">{error}</Aviso>}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="grid gap-5">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid min-w-0 gap-5">
           {/* Bloque 1: cliente y receta */}
-          <section className="tarjeta p-4">
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
-              1 · Cliente y receta
+          <section className="tarjeta min-w-0 rounded-2xl p-4 sm:p-5">
+            <h2 className="mb-4 flex items-center gap-3 text-base font-semibold text-slate-900">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca-50 text-sm font-bold text-marca-700 ring-1 ring-marca-100">
+                1
+              </span>
+              Cliente y receta
             </h2>
             <BuscadorCliente
               cliente={cliente}
@@ -369,9 +375,12 @@ const MesonPage = () => {
           </section>
 
           {/* Bloque 2: armazon y cristales */}
-          <section className="tarjeta p-4">
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
-              2 · Armazón y cristales
+          <section className="tarjeta min-w-0 rounded-2xl p-4 sm:p-5">
+            <h2 className="mb-4 flex items-center gap-3 text-base font-semibold text-slate-900">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca-50 text-sm font-bold text-marca-700 ring-1 ring-marca-100">
+                2
+              </span>
+              Armazón y cristales
             </h2>
 
             {cargandoCatalogo && <Cargando texto="Cargando inventario…" />}
@@ -380,8 +389,8 @@ const MesonPage = () => {
             {!cargandoCatalogo && errorCatalogo == null && (
               <div className="grid gap-4">
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="mb-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm font-semibold text-slate-800">
                       Armazones (stock y bajo pedido)
                     </p>
                     <label className="flex items-center gap-2 text-xs text-slate-600">
@@ -407,14 +416,30 @@ const MesonPage = () => {
                               ? agregarProducto(producto, 'ARMAZON')
                               : agregarArmazonSinStock(producto)
                           }
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm transition hover:border-marca-400 hover:bg-marca-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="group flex min-h-[72px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-marca-400 hover:bg-marca-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
                         >
-                          <span className="block font-semibold text-slate-800">{producto.descripcion}</span>
-                          <span className="text-xs text-slate-500">
-                            {formatoClp(producto.precioVentaClp)} ·{' '}
-                            {producto.stockActual > 0
-                              ? `stock ${producto.stockActual}${producto.stockBajo ? ' ⚠️' : ''}`
-                              : 'sin stock · bajo pedido'}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-marca-800">
+                              {producto.descripcion}
+                            </span>
+                            <span className="mt-1 block text-sm font-bold text-slate-900">
+                              {formatoClp(producto.precioVentaClp)}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                              producto.stockActual <= 0
+                                ? 'bg-slate-100 text-slate-600'
+                                : producto.stockBajo
+                                  ? 'bg-amber-50 text-amber-800'
+                                  : 'bg-emerald-50 text-emerald-800'
+                            }`}
+                          >
+                            {producto.stockActual <= 0
+                              ? 'Bajo pedido'
+                              : producto.stockBajo
+                                ? `Stock bajo · ${producto.stockActual}`
+                                : `${producto.stockActual} disponibles`}
                           </span>
                         </button>
                       ))}
@@ -423,7 +448,7 @@ const MesonPage = () => {
                 </div>
 
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <p className="mb-2 text-sm font-semibold text-slate-800">
                     Cristales en stock
                   </p>
                   {cristales.length === 0 ? (
@@ -436,11 +461,30 @@ const MesonPage = () => {
                           type="button"
                           disabled={producto.stockActual <= 0}
                           onClick={() => agregarProducto(producto, 'CRISTAL_STOCK')}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm transition hover:border-marca-400 hover:bg-marca-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="group flex min-h-[72px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-marca-400 hover:bg-marca-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
                         >
-                          <span className="block font-semibold text-slate-800">{producto.descripcion}</span>
-                          <span className="text-xs text-slate-500">
-                            {formatoClp(producto.precioVentaClp)} · stock {producto.stockActual}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-marca-800">
+                              {producto.descripcion}
+                            </span>
+                            <span className="mt-1 block text-sm font-bold text-slate-900">
+                              {formatoClp(producto.precioVentaClp)}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                              producto.stockActual <= 0
+                                ? 'bg-slate-100 text-slate-600'
+                                : producto.stockBajo
+                                  ? 'bg-amber-50 text-amber-800'
+                                  : 'bg-emerald-50 text-emerald-800'
+                            }`}
+                          >
+                            {producto.stockActual <= 0
+                              ? 'Sin stock'
+                              : producto.stockBajo
+                                ? `Stock bajo · ${producto.stockActual}`
+                                : `${producto.stockActual} disponibles`}
                           </span>
                         </button>
                       ))}
@@ -448,13 +492,14 @@ const MesonPage = () => {
                   )}
                 </div>
 
-                <div className="rounded-lg border border-dashed border-slate-300 p-3">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="mb-3 text-sm font-semibold text-slate-800">
                     Armazón bajo pedido (sin stock)
                   </p>
                   <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto]">
                     <input
                       className="campo"
+                      aria-label="Descripción del armazón bajo pedido"
                       placeholder="Ej: Ray Ban RB2140 Wayfarer negro"
                       value={armazonPedido.descripcion}
                       onChange={(evento) =>
@@ -465,6 +510,7 @@ const MesonPage = () => {
                       className="campo"
                       type="number"
                       min={0}
+                      aria-label="Precio de venta del armazón bajo pedido"
                       placeholder="Precio venta"
                       value={armazonPedido.precio || ''}
                       onChange={(evento) =>
@@ -475,6 +521,7 @@ const MesonPage = () => {
                       className="campo"
                       type="number"
                       min={0}
+                      aria-label="Costo del armazón bajo pedido"
                       placeholder="Costo"
                       value={armazonPedido.costo || ''}
                       onChange={(evento) =>
@@ -495,13 +542,14 @@ const MesonPage = () => {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-dashed border-slate-300 p-3">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="mb-3 text-sm font-semibold text-slate-800">
                     Cristal bajo pedido a laboratorio
                   </p>
                   <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto]">
                     <input
                       className="campo"
+                      aria-label="Descripción del cristal para laboratorio"
                       placeholder="Ej: Multifocal antirreflejo + filtro azul"
                       value={cristalLaboratorio.descripcion}
                       onChange={(evento) =>
@@ -512,6 +560,7 @@ const MesonPage = () => {
                       className="campo"
                       type="number"
                       min={0}
+                      aria-label="Precio de venta del cristal para laboratorio"
                       placeholder="Precio venta"
                       value={cristalLaboratorio.precio || ''}
                       onChange={(evento) =>
@@ -522,6 +571,7 @@ const MesonPage = () => {
                       className="campo"
                       type="number"
                       min={0}
+                      aria-label="Costo del cristal de laboratorio"
                       placeholder="Costo lab."
                       value={cristalLaboratorio.costo || ''}
                       onChange={(evento) =>
@@ -538,12 +588,20 @@ const MesonPage = () => {
           </section>
 
           {/* Detalle de items */}
-          <section className="tarjeta p-4">
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
-              Detalle del pedido
-            </h2>
+          <section className="tarjeta min-w-0 rounded-2xl p-4 sm:p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-slate-900">Detalle del pedido</h2>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                {lineas.length} {lineas.length === 1 ? 'ítem' : 'ítems'}
+              </span>
+            </div>
             {lineas.length === 0 ? (
-              <p className="text-sm text-slate-500">Aún no hay ítems en el pedido.</p>
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center">
+                <p className="text-sm font-semibold text-slate-700">Tu pedido está vacío</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Selecciona un armazón o cristal para comenzar.
+                </p>
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="tabla">
@@ -623,13 +681,16 @@ const MesonPage = () => {
         </div>
 
         {/* Bloque 3: resumen y abonos */}
-        <aside className="grid content-start gap-4">
-          <section className="tarjeta p-4">
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
-              3 · Resumen y abonos
+        <aside className="grid min-w-0 content-start gap-4 lg:sticky lg:top-24 lg:self-start">
+          <section className="tarjeta min-w-0 rounded-2xl p-4 shadow-md sm:p-5">
+            <h2 className="mb-4 flex items-center gap-3 text-base font-semibold text-slate-900">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca-50 text-sm font-bold text-marca-700 ring-1 ring-marca-100">
+                3
+              </span>
+              Resumen y abonos
             </h2>
 
-            <dl className="grid gap-2 text-sm">
+            <dl className="grid gap-3 text-sm">
               <div className="flex justify-between">
                 <dt className="text-slate-500">Subtotal</dt>
                 <dd className="font-semibold">{formatoClp(subtotal)}</dd>
@@ -648,27 +709,28 @@ const MesonPage = () => {
                   />
                 </dd>
               </div>
-              <div className="flex justify-between border-t border-slate-200 pt-2 text-base">
+              <div className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-base text-white">
                 <dt className="font-semibold">Total</dt>
-                <dd className="font-bold text-slate-900">{formatoClp(total)}</dd>
+                <dd className="text-xl font-bold">{formatoClp(total)}</dd>
               </div>
               <div className="flex justify-between text-emerald-700">
                 <dt>Abonado</dt>
                 <dd className="font-semibold">{formatoClp(abonado)}</dd>
               </div>
-              <div className="flex justify-between rounded-lg bg-amber-50 px-2 py-1 text-amber-900">
+              <div className="flex justify-between rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
                 <dt className="font-semibold">Saldo pendiente</dt>
                 <dd className="font-bold">{formatoClp(saldo)}</dd>
               </div>
             </dl>
 
             <div className="mt-4 border-t border-slate-200 pt-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="mb-2 text-sm font-semibold text-slate-800">
                 Registrar abono
               </p>
               <div className="grid gap-2">
                 <select
                   className="campo"
+                  aria-label="Medio de pago"
                   value={medioPago}
                   onChange={(evento) => setMedioPago(evento.target.value as MedioPago)}
                 >
@@ -682,12 +744,14 @@ const MesonPage = () => {
                   type="number"
                   min={1}
                   className="campo"
+                  aria-label="Monto del abono en pesos"
                   placeholder="Monto en pesos"
                   value={montoAbono || ''}
                   onChange={(evento) => setMontoAbono(Number(evento.target.value))}
                 />
                 <input
                   className="campo"
+                  aria-label="Referencia o voucher del pago"
                   placeholder="Referencia / voucher (opcional)"
                   value={referencia}
                   onChange={(evento) => setReferencia(evento.target.value)}
@@ -743,7 +807,7 @@ const MesonPage = () => {
             <div className="mt-4 grid gap-2">
               <button
                 type="button"
-                className="boton-primario"
+                className="boton-primario w-full py-3 text-base shadow-sm"
                 disabled={enviando}
                 onClick={() => void guardar('confirmar')}
               >
@@ -751,7 +815,7 @@ const MesonPage = () => {
               </button>
               <button
                 type="button"
-                className="boton-secundario"
+                className="boton-secundario w-full"
                 disabled={enviando}
                 onClick={() => void guardar('cotizacion')}
               >

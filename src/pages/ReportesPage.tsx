@@ -47,15 +47,15 @@ const ReportesPage = () => {
 
   return (
     <div className="grid gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Márgenes y costos reales</h1>
-          <p className="text-sm text-slate-500">
+      <header className="encabezado-pagina">
+        <div className="min-w-0">
+          <h1 className="titulo-pagina">Márgenes y costos reales</h1>
+          <p className="descripcion-pagina">
             Utilidad neta por orden comparando precio de venta contra costo de armazón y laboratorio.
           </p>
         </div>
-        <div className="flex items-end gap-2">
-          <div>
+        <div className="grid w-full grid-cols-2 items-end gap-2 sm:flex sm:w-auto">
+          <div className="min-w-0 sm:min-w-[150px]">
             <label className="etiqueta" htmlFor="desde">
               Desde
             </label>
@@ -67,7 +67,7 @@ const ReportesPage = () => {
               onChange={(evento) => setDesde(evento.target.value)}
             />
           </div>
-          <div>
+          <div className="min-w-0 sm:min-w-[150px]">
             <label className="etiqueta" htmlFor="hasta">
               Hasta
             </label>
@@ -81,7 +81,7 @@ const ReportesPage = () => {
           </div>
           <button
             type="button"
-            className="boton-secundario"
+            className="boton-secundario col-span-2 w-full sm:w-auto"
             disabled={exportando}
             onClick={() => void exportar()}
           >

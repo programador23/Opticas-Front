@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
 import { crearOptica, listarOpticas } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
+import { normalizarTelefonoChile } from '../lib/formato'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import TelefonoChileInput from '../components/TelefonoChileInput'
 import type { Optica, SolicitudOptica } from '../lib/tipos'
 
 const formularioVacio: SolicitudOptica = {
@@ -54,7 +56,10 @@ const OpticasPage = () => {
     setGuardando(true)
     setErrorFormulario(null)
     try {
-      const creada = await crearOptica(formulario)
+      const creada = await crearOptica({
+        ...formulario,
+        telefono: normalizarTelefonoChile(formulario.telefono ?? '') || undefined,
+      })
       setModalAbierto(false)
       setAviso(`Óptica "${creada.nombre}" creada correctamente`)
       cargar()
@@ -86,10 +91,10 @@ const OpticasPage = () => {
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Ópticas</h1>
-          <p className="text-sm text-slate-500">
+      <div className="encabezado-pagina">
+        <div className="min-w-0">
+          <h1 className="titulo-pagina">Ópticas</h1>
+          <p className="descripcion-pagina">
             Cree nuevas ópticas y entre a cualquiera para operar como su administrador.
           </p>
         </div>
@@ -193,11 +198,10 @@ const OpticasPage = () => {
               <label className="etiqueta" htmlFor="telefono">
                 Teléfono
               </label>
-              <input
+              <TelefonoChileInput
                 id="telefono"
-                className="campo"
-                value={formulario.telefono}
-                onChange={(evento) => actualizar('telefono', evento.target.value)}
+                value={formulario.telefono ?? ''}
+                onChange={(valor) => actualizar('telefono', valor)}
               />
             </div>
           </div>

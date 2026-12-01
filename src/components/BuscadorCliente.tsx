@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { crearCliente, clientePorRut } from '../services/apiClientes'
-import { validarRut } from '../lib/formato'
+import { normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { ErrorApi } from '../services/clienteHttp'
+import TelefonoChileInput from './TelefonoChileInput'
 
 export interface ClienteSeleccionado {
   id: number
@@ -72,7 +73,7 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
       const nuevo = await crearCliente({
         rut,
         nombreCompleto: nombre.trim(),
-        telefonoWhatsapp: telefono.trim() || undefined,
+        telefonoWhatsapp: normalizarTelefonoChile(telefono) || undefined,
       })
       onSeleccionar(nuevo)
       setModoAlta(false)
@@ -141,12 +142,10 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
             <label className="etiqueta" htmlFor="telefono-cliente">
               WhatsApp
             </label>
-            <input
+            <TelefonoChileInput
               id="telefono-cliente"
-              className="campo"
-              placeholder="+56912345678"
               value={telefono}
-              onChange={(evento) => setTelefono(evento.target.value)}
+              onChange={setTelefono}
             />
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2">

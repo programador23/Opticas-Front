@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
-import { enlaceWhatsapp, formatoFecha, hoyIso } from '../lib/formato'
+import TelefonoChileInput from '../components/TelefonoChileInput'
+import { enlaceWhatsapp, formatoFecha, hoyIso, normalizarTelefonoChile } from '../lib/formato'
 import { mensajeWhatsappCita } from '../lib/mensajes'
 import { useSesion } from '../lib/SesionContexto'
 import type { Cita, EstadoCita } from '../lib/tipos'
@@ -109,7 +110,7 @@ const AgendaPage = () => {
         cuerpo: {
           pacienteNombre: formulario.pacienteNombre.trim(),
           pacienteRut: formulario.pacienteRut || undefined,
-          pacienteTelefono: formulario.pacienteTelefono || undefined,
+          pacienteTelefono: normalizarTelefonoChile(formulario.pacienteTelefono) || undefined,
           profesionalNombre: formulario.profesionalNombre.trim(),
           box: formulario.box || undefined,
           inicio,
@@ -143,14 +144,14 @@ const AgendaPage = () => {
 
   return (
     <div className="grid gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Agenda del tecnólogo médico</h1>
-          <p className="text-sm text-slate-500">
+      <header className="encabezado-pagina">
+        <div className="min-w-0">
+          <h1 className="titulo-pagina">Agenda del tecnólogo médico</h1>
+          <p className="descripcion-pagina">
             Fase 2 · Reserva de horas por profesional y box con recordatorio por WhatsApp.
           </p>
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <div>
             <label className="etiqueta" htmlFor="fecha-agenda">
               Día
@@ -268,12 +269,12 @@ const AgendaPage = () => {
               />
             </div>
             <div>
-              <label className="etiqueta">Teléfono</label>
-              <input
-                className="campo"
+              <label className="etiqueta" htmlFor="telefono-paciente">Teléfono</label>
+              <TelefonoChileInput
+                id="telefono-paciente"
                 value={formulario.pacienteTelefono}
-                onChange={(evento) =>
-                  setFormulario({ ...formulario, pacienteTelefono: evento.target.value })
+                onChange={(valor) =>
+                  setFormulario({ ...formulario, pacienteTelefono: valor })
                 }
               />
             </div>

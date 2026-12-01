@@ -136,9 +136,9 @@ const InventarioCajaPage = () => {
 
   return (
     <div className="grid gap-6">
-      <header>
-        <h1 className="text-xl font-bold text-slate-900">Inventario y Caja</h1>
-        <p className="text-sm text-slate-500">
+      <header className="border-b border-slate-200 pb-5">
+        <h1 className="titulo-pagina">Inventario y Caja</h1>
+        <p className="descripcion-pagina">
           Cuadratura por medio de pago (día o mes completo) e inventario de armazones y cristales.
         </p>
       </header>
@@ -230,7 +230,7 @@ const InventarioCajaPage = () => {
                 {caja.dias.length === 0 ? (
                   <p className="px-4 py-6 text-sm text-slate-500">Sin movimientos en el mes.</p>
                 ) : (
-                  <div className="max-h-80 overflow-y-auto">
+                  <div className="max-h-80 overflow-auto">
                     <table className="tabla">
                       <thead>
                         <tr>
@@ -280,7 +280,7 @@ const InventarioCajaPage = () => {
                     Sin movimientos en {modoCaja === 'mes' ? 'el mes' : 'la fecha'}.
                   </p>
                 ) : (
-                  <div className="max-h-72 overflow-y-auto">
+                  <div className="max-h-72 overflow-auto">
                     <table className="tabla">
                       <thead>
                         <tr>
@@ -316,7 +316,7 @@ const InventarioCajaPage = () => {
                 {caja.saldosPendientes.length === 0 ? (
                   <p className="px-4 py-6 text-sm text-slate-500">Todas las órdenes están pagadas.</p>
                 ) : (
-                  <div className="max-h-72 overflow-y-auto">
+                  <div className="max-h-72 overflow-auto">
                     <table className="tabla">
                       <thead>
                         <tr>

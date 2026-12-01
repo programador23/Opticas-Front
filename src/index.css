@@ -22,6 +22,18 @@
 }
 
 @layer components {
+  .encabezado-pagina {
+    @apply flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-5;
+  }
+
+  .titulo-pagina {
+    @apply text-2xl font-bold tracking-tight text-slate-950;
+  }
+
+  .descripcion-pagina {
+    @apply mt-1 text-sm text-slate-500;
+  }
+
   .campo {
     @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm
       outline-none transition focus:border-marca-500 focus:ring-2 focus:ring-marca-100
@@ -59,7 +71,7 @@
   }
 
   .tabla {
-    @apply w-full border-collapse text-sm;
+    @apply min-w-max w-full border-collapse text-sm;
   }
 
   .tabla thead th {

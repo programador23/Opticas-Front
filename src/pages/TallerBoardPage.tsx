@@ -113,10 +113,10 @@ const TallerBoardPage = () => {
 
   return (
     <div className="grid gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Tablero de taller</h1>
-          <p className="text-sm text-slate-500">
+      <header className="encabezado-pagina">
+        <div className="min-w-0">
+          <h1 className="titulo-pagina">Tablero de taller</h1>
+          <p className="descripcion-pagina">
             Trazabilidad de órdenes, control de saldos y avisos por WhatsApp.
           </p>
         </div>

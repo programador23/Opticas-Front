@@ -148,14 +148,14 @@ const LibroRecetasPage = () => {
 
   return (
     <div className="grid gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Libro de Recetas MINSAL</h1>
-          <p className="text-sm text-slate-500">
+      <header className="encabezado-pagina">
+        <div className="min-w-0">
+          <h1 className="titulo-pagina">Libro de Recetas MINSAL</h1>
+          <p className="descripcion-pagina">
             Registro obligatorio con folio correlativo por óptica. {total} registros.
           </p>
         </div>
-        <div className="no-imprimir flex gap-2">
+        <div className="no-imprimir flex flex-wrap gap-2">
           <button type="button" className="boton-secundario" onClick={() => void exportar('pdf')}>
             Exportar PDF
           </button>

@@ -235,7 +235,7 @@ const RecetaForm = ({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="min-w-max w-full text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-slate-500">
                   <th className="px-1 py-1 text-left">Ojo</th>

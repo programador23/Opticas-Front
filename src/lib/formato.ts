@@ -50,12 +50,28 @@ export const validarRut = (rut: string): boolean => {
   return esperado === dv
 }
 
+export const numeroNacionalChile = (telefono: string): string => {
+  const digitos = telefono.replace(/\D/g, '')
+  return digitos.startsWith('56') ? digitos.slice(2) : digitos
+}
+
+export const normalizarTelefonoChile = (telefono: string): string => {
+  const numeroNacional = numeroNacionalChile(telefono)
+  if (!numeroNacional) return ''
+  const grupos = [
+    numeroNacional.slice(0, 1),
+    numeroNacional.slice(1, 5),
+    numeroNacional.slice(5),
+  ].filter(Boolean)
+  return `+56 ${grupos.join(' ')}`
+}
+
 /** Genera el enlace wa.me con mensaje prellenado. */
 export const enlaceWhatsapp = (telefono: string | null | undefined, mensaje: string): string | null => {
   if (!telefono) return null
-  const numero = telefono.replace(/[^\d]/g, '')
+  const numero = numeroNacionalChile(telefono)
   if (numero.length < 8) return null
-  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`
+  return `https://wa.me/56${numero}?text=${encodeURIComponent(mensaje)}`
 }
 
 export const ETIQUETAS_ESTADO: Record<string, string> = {
