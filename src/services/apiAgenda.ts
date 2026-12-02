@@ -1,0 +1,67 @@
+import { solicitar, solicitarLista } from './clienteHttp'
+
+export interface HorarioProfesional {
+  diaSemana: number
+  inicio: string
+  fin: string
+}
+
+export interface Profesional {
+  id: number
+  nombre: string
+  duracionMinutos: number
+  activo: boolean
+  horarios: HorarioProfesional[]
+}
+
+export type DatosProfesional = Omit<Profesional, 'id'>
+
+export interface ProfesionalPublico {
+  id: number
+  nombre: string
+  duracionMinutos: number
+}
+
+export interface ReservaPublica {
+  nombre: string
+  profesionales: ProfesionalPublico[]
+}
+
+export const listarProfesionales = () =>
+  solicitarLista<Profesional>('/api/agenda/profesionales')
+
+export const obtenerEnlaceAgenda = () =>
+  solicitar<{ slug: string }>('/api/agenda/enlace')
+
+export const guardarProfesional = (datos: DatosProfesional, id?: number) =>
+  solicitar<Profesional>(id === undefined ? '/api/agenda/profesionales' : `/api/agenda/profesionales/${id}`, undefined, {
+    metodo: id === undefined ? 'POST' : 'PUT',
+    cuerpo: datos,
+  })
+
+export const disponibilidad = (profesionalId: number, fecha: string, slug?: string) =>
+  solicitarLista<string>(
+    slug === undefined
+      ? '/api/agenda/disponibilidad'
+      : `/api/publico/opticas/${encodeURIComponent(slug)}/disponibilidad`,
+    { profesionalId, fecha },
+    { autenticado: slug === undefined },
+  )
+
+export const obtenerReservaPublica = (slug: string) =>
+  solicitar<ReservaPublica>(`/api/publico/opticas/${encodeURIComponent(slug)}/reserva`, undefined, {
+    autenticado: false,
+  })
+
+export const crearReservaPublica = (slug: string, datos: {
+  profesionalId: number
+  fecha: string
+  hora: string
+  pacienteNombre: string
+  pacienteRut?: string
+  pacienteTelefono: string
+}) => solicitar<{ inicio: string; fin: string; profesionalNombre: string }>(
+  `/api/publico/opticas/${encodeURIComponent(slug)}/reservas`,
+  undefined,
+  { metodo: 'POST', cuerpo: datos, autenticado: false },
+)

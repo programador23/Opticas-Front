@@ -36,8 +36,8 @@ const construirUrl = (ruta: string, parametros?: Record<string, unknown>): strin
   return url.toString()
 }
 
-const procesarRespuesta = async <T>(respuesta: Response): Promise<T> => {
-  if (respuesta.status === 401) {
+const procesarRespuesta = async <T>(respuesta: Response, autenticado: boolean): Promise<T> => {
+  if (respuesta.status === 401 && autenticado) {
     limpiarSesion()
     if (!window.location.pathname.startsWith('/login')) {
       window.location.href = '/login'
@@ -91,7 +91,7 @@ export const solicitar = async <T>(
     headers: cabeceras,
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   })
-  return procesarRespuesta<T>(respuesta)
+  return procesarRespuesta<T>(respuesta, autenticado)
 }
 
 /** Igual que solicitar, pero exige que la API devuelva una lista. */

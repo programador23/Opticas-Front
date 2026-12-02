@@ -1,0 +1,168 @@
+import { useState } from 'react'
+import { Aviso, MensajeError, Modal } from './Comunes'
+import { guardarProfesional, type DatosProfesional, type Profesional } from '../services/apiAgenda'
+
+const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+
+interface Props {
+  abierto: boolean
+  profesionales: Profesional[]
+  onCerrar: () => void
+  onGuardado: () => void
+}
+
+const nuevo = (): DatosProfesional => ({
+  nombre: '',
+  duracionMinutos: 30,
+  activo: true,
+  horarios: [],
+})
+
+const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: Props) => {
+  const [formulario, setFormulario] = useState<DatosProfesional | null>(null)
+  const [id, setId] = useState<number | undefined>()
+  const [error, setError] = useState<unknown>(null)
+  const [guardando, setGuardando] = useState(false)
+
+  const erroresHorarios = dias.map((_, indice) => {
+    const bloques = formulario?.horarios.filter((horario) => horario.diaSemana === indice + 1) ?? []
+    if (bloques.length > 2) return 'Se permiten máximo 2 bloques por día.'
+    const completos = bloques.filter((bloque) => bloque.inicio && bloque.fin)
+    if (completos.some((bloque) => bloque.fin <= bloque.inicio)) return 'La hora de término debe ser posterior a la de inicio.'
+    if (completos.some((bloque) => {
+      const [inicioHora, inicioMinuto] = bloque.inicio.split(':').map(Number)
+      const [finHora, finMinuto] = bloque.fin.split(':').map(Number)
+      return (finHora * 60 + finMinuto) - (inicioHora * 60 + inicioMinuto) < (formulario?.duracionMinutos ?? 0)
+    })) return 'Cada bloque debe ser al menos tan largo como la duración de la cita.'
+    if (completos.length === 2 && completos[0].inicio < completos[1].fin && completos[1].inicio < completos[0].fin)
+      return 'Los bloques de un mismo día no pueden superponerse.'
+    return null
+  })
+
+  const editar = (profesional?: Profesional) => {
+    setId(profesional?.id)
+    setFormulario(profesional
+      ? { nombre: profesional.nombre, duracionMinutos: profesional.duracionMinutos, activo: profesional.activo, horarios: profesional.horarios.map((horario) => ({ ...horario })) }
+      : nuevo())
+    setError(null)
+  }
+
+  const cerrar = () => {
+    setFormulario(null)
+    setError(null)
+    onCerrar()
+  }
+
+  const guardar = async (evento: React.FormEvent) => {
+    evento.preventDefault()
+    if (!formulario) return
+    if (erroresHorarios.some(Boolean)) return
+    setError(null)
+    setGuardando(true)
+    try {
+      await guardarProfesional(formulario, id)
+      setFormulario(null)
+      onGuardado()
+    } catch (ex) {
+      setError(ex)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Modal abierto={abierto} titulo="Tecnólogos y horarios" onCerrar={cerrar}>
+      {!formulario ? (
+        <div className="grid gap-3">
+          <p className="text-sm text-slate-600">Configure la duración y los bloques semanales de cada tecnólogo de esta óptica.</p>
+          {profesionales.length === 0 && <Aviso>No hay tecnólogos registrados.</Aviso>}
+          {profesionales.map((profesional) => (
+            <div key={profesional.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+              <div>
+                <p className="font-semibold">{profesional.nombre}</p>
+                <p className="text-xs text-slate-500">{profesional.duracionMinutos} min · {profesional.activo ? 'Activo' : 'Inactivo'}</p>
+              </div>
+              <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
+            </div>
+          ))}
+          <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar tecnólogo</button>
+        </div>
+      ) : (
+        <form className="grid gap-4" onSubmit={(evento) => void guardar(evento)}>
+          <div>
+            <label htmlFor="profesional-nombre" className="etiqueta">Nombre del tecnólogo</label>
+            <input id="profesional-nombre" className="campo" required maxLength={150} value={formulario.nombre}
+              onChange={(evento) => setFormulario({ ...formulario, nombre: evento.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="profesional-duracion" className="etiqueta">Duración de la cita (minutos)</label>
+            <input id="profesional-duracion" type="number" min={1} max={1440} required className="campo"
+              value={formulario.duracionMinutos}
+              onChange={(evento) => setFormulario({ ...formulario, duracionMinutos: Number(evento.target.value) })} />
+          </div>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={formulario.activo}
+              onChange={(evento) => setFormulario({ ...formulario, activo: evento.target.checked })} />
+            Disponible para reservas
+          </label>
+          <fieldset className="grid gap-3">
+            <legend className="mb-1 text-sm font-semibold">Horario semanal · máximo 2 bloques por día</legend>
+            {dias.map((dia, indice) => (
+              <div key={dia} className="rounded-lg border border-slate-200 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{dia}</span>
+                  {formulario.horarios.filter((horario) => horario.diaSemana === indice + 1).length < 2 && (
+                    <button type="button" className="boton-secundario" onClick={() => setFormulario({
+                    ...formulario,
+                    horarios: [...formulario.horarios, {
+                      diaSemana: indice + 1,
+                      inicio: formulario.horarios.some((horario) => horario.diaSemana === indice + 1) ? '' : '09:00',
+                      fin: formulario.horarios.some((horario) => horario.diaSemana === indice + 1) ? '' : '18:00',
+                    }],
+                  })}>+ Bloque</button>
+                  )}
+                </div>
+                {formulario.horarios.map((horario, posicion) => horario.diaSemana === indice + 1 && (
+                  <div key={posicion} className="mt-2 flex items-end gap-2">
+                    <label className="min-w-0 flex-1 text-xs text-slate-500">Desde
+                      <input type="time" className="campo" required value={horario.inicio}
+                        aria-invalid={!!erroresHorarios[indice]} aria-describedby={erroresHorarios[indice] ? `error-horario-${indice}` : undefined}
+                        onChange={(evento) => setFormulario({
+                          ...formulario,
+                          horarios: formulario.horarios.map((item, i) => i === posicion ? { ...item, inicio: evento.target.value } : item),
+                        })} />
+                    </label>
+                    <label className="min-w-0 flex-1 text-xs text-slate-500">Hasta
+                      <input type="time" className="campo" required value={horario.fin}
+                        aria-invalid={!!erroresHorarios[indice]} aria-describedby={erroresHorarios[indice] ? `error-horario-${indice}` : undefined}
+                        onChange={(evento) => setFormulario({
+                          ...formulario,
+                          horarios: formulario.horarios.map((item, i) => i === posicion ? { ...item, fin: evento.target.value } : item),
+                        })} />
+                    </label>
+                    <button type="button" className="boton-secundario" aria-label={`Eliminar bloque ${dia} ${horario.inicio}`}
+                      onClick={() => setFormulario({ ...formulario, horarios: formulario.horarios.filter((_, i) => i !== posicion) })}>Quitar</button>
+                  </div>
+                ))}
+                {erroresHorarios[indice] && (
+                  <p id={`error-horario-${indice}`} role="alert" className="mt-2 text-xs text-rose-700">
+                    {erroresHorarios[indice]}
+                  </p>
+                )}
+              </div>
+            ))}
+          </fieldset>
+          {error != null && <MensajeError error={error} />}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="boton-secundario" onClick={() => setFormulario(null)}>Volver</button>
+            <button type="submit" className="boton-primario" disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
+        </form>
+      )}
+    </Modal>
+  )
+}
+
+export default GestionProfesionales

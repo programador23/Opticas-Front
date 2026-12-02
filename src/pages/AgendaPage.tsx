@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import GestionProfesionales from '../components/GestionProfesionales'
+import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { enlaceWhatsapp, formatoFecha, hoyIso, normalizarTelefonoChile } from '../lib/formato'
 import { mensajeWhatsappCita } from '../lib/mensajes'
 import { useSesion } from '../lib/SesionContexto'
 import type { Cita, EstadoCita } from '../lib/tipos'
 import { ErrorApi, solicitar } from '../services/clienteHttp'
+import { listarProfesionales, obtenerEnlaceAgenda, type Profesional } from '../services/apiAgenda'
 
 const ETIQUETAS_CITA: Record<EstadoCita, string> = {
   AGENDADA: 'Agendada',
@@ -27,11 +30,10 @@ interface FormularioCita {
   pacienteNombre: string
   pacienteRut: string
   pacienteTelefono: string
-  profesionalNombre: string
+  profesionalId: string
   box: string
   fecha: string
   hora: string
-  duracionMinutos: number
   notas: string
 }
 
@@ -39,15 +41,26 @@ const nuevoFormulario = (fecha: string): FormularioCita => ({
   pacienteNombre: '',
   pacienteRut: '',
   pacienteTelefono: '',
-  profesionalNombre: '',
+  profesionalId: '',
   box: '',
   fecha,
-  hora: '10:00',
-  duracionMinutos: 30,
+  hora: '',
   notas: '',
 })
 
 const horaDe = (valor: string) => valor.slice(11, 16)
+
+const claseEnlaceReserva = 'boton border border-marca-100 bg-marca-50 text-marca-700 hover:bg-marca-100 focus:ring-marca-500'
+const contenidoEnlaceReserva = (
+  <>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="8" y="8" width="11" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1" />
+    </svg>
+    Copiar y abrir reserva
+  </>
+)
 
 /** Suma minutos a un "YYYY-MM-DDTHH:mm:ss" sin pasar por UTC. */
 const sumarMinutos = (inicio: string, minutos: number): string => {
@@ -67,6 +80,7 @@ const sumarMinutos = (inicio: string, minutos: number): string => {
 
 const AgendaPage = () => {
   const { sesion } = useSesion()
+  const puedeAdministrar = sesion?.rol === 'MASTER' || sesion?.rol === 'ADMIN_OPTICA'
   const [fecha, setFecha] = useState(hoyIso())
   const [citas, setCitas] = useState<Cita[]>([])
   const [cargando, setCargando] = useState(true)
@@ -76,6 +90,14 @@ const AgendaPage = () => {
   const [formulario, setFormulario] = useState<FormularioCita>(nuevoFormulario(hoyIso()))
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
+  const [profesionales, setProfesionales] = useState<Profesional[]>([])
+  const [cargandoProfesionales, setCargandoProfesionales] = useState(true)
+  const [errorProfesionales, setErrorProfesionales] = useState<unknown>(null)
+  const [gestionAbierta, setGestionAbierta] = useState(false)
+  const [versionHoras, setVersionHoras] = useState(0)
+  const [slug, setSlug] = useState<string | null>(null)
+  const [errorEnlace, setErrorEnlace] = useState<unknown>(null)
+  const enlaceReserva = slug ? `${window.location.origin}/agenda/${encodeURIComponent(slug)}` : null
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -88,6 +110,42 @@ const AgendaPage = () => {
 
   useEffect(cargar, [cargar])
 
+  const cargarProfesionales = useCallback(() => {
+    setErrorProfesionales(null)
+    setCargandoProfesionales(true)
+    listarProfesionales()
+      .then(setProfesionales)
+      .catch(setErrorProfesionales)
+      .finally(() => setCargandoProfesionales(false))
+  }, [])
+
+  useEffect(cargarProfesionales, [cargarProfesionales])
+
+  const cargarEnlace = useCallback(() => {
+    setSlug(null)
+    setErrorEnlace(null)
+    obtenerEnlaceAgenda().then((resultado) => {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(resultado.slug)) {
+        throw new Error('El enlace de reserva recibido no es válido.')
+      }
+      setSlug(resultado.slug)
+    }).catch(setErrorEnlace)
+  }, [])
+
+  useEffect(cargarEnlace, [cargarEnlace])
+
+  const copiarEnlace = async () => {
+    if (!enlaceReserva) return
+    setErrorEnlace(null)
+    setAviso(null)
+    try {
+      await navigator.clipboard.writeText(enlaceReserva)
+      setAviso('Enlace de reservas copiado.')
+    } catch {
+      setErrorEnlace(new Error('No fue posible copiar el enlace. Compruebe los permisos del portapapeles.'))
+    }
+  }
+
   const abrirNueva = () => {
     setFormulario(nuevoFormulario(fecha))
     setErrorFormulario(null)
@@ -96,12 +154,13 @@ const AgendaPage = () => {
 
   const guardar = async () => {
     setErrorFormulario(null)
-    if (!formulario.pacienteNombre.trim() || !formulario.profesionalNombre.trim()) {
-      setErrorFormulario('Complete el nombre del paciente y del profesional')
+    const profesional = profesionales.find((item) => item.id === Number(formulario.profesionalId))
+    if (!formulario.pacienteNombre.trim() || !profesional || !formulario.fecha || !formulario.hora) {
+      setErrorFormulario('Complete el nombre del paciente y seleccione un profesional y una hora disponible')
       return
     }
     const inicio = `${formulario.fecha}T${formulario.hora}:00`
-    const fin = sumarMinutos(inicio, formulario.duracionMinutos)
+    const fin = sumarMinutos(inicio, profesional.duracionMinutos)
 
     setGuardando(true)
     try {
@@ -111,7 +170,8 @@ const AgendaPage = () => {
           pacienteNombre: formulario.pacienteNombre.trim(),
           pacienteRut: formulario.pacienteRut || undefined,
           pacienteTelefono: normalizarTelefonoChile(formulario.pacienteTelefono) || undefined,
-          profesionalNombre: formulario.profesionalNombre.trim(),
+          profesionalId: profesional.id,
+          profesionalNombre: profesional.nombre,
           box: formulario.box || undefined,
           inicio,
           fin,
@@ -120,9 +180,12 @@ const AgendaPage = () => {
       })
       setAviso('Cita agendada.')
       setModalAbierto(false)
-      cargar()
+      if (fecha === formulario.fecha) cargar()
+      else setFecha(formulario.fecha)
     } catch (ex) {
       setErrorFormulario(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible agendar la cita')
+      setFormulario((actual) => ({ ...actual, hora: '' }))
+      setVersionHoras((actual) => actual + 1)
     } finally {
       setGuardando(false)
     }
@@ -148,10 +211,18 @@ const AgendaPage = () => {
         <div className="min-w-0">
           <h1 className="titulo-pagina">Agenda del tecnólogo médico</h1>
           <p className="descripcion-pagina">
-            Fase 2 · Reserva de horas por profesional y box con recordatorio por WhatsApp.
+            Reserva de horas por profesional y box con recordatorio por WhatsApp.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
+          {enlaceReserva ? (
+            <a href={enlaceReserva} target="_blank" rel="noopener noreferrer" className={claseEnlaceReserva}
+              aria-label="Copiar enlace de reserva y abrirlo en otra pestaña" onClick={() => void copiarEnlace()}>
+              {contenidoEnlaceReserva}
+            </a>
+          ) : (
+            <button type="button" className={claseEnlaceReserva} disabled>{contenidoEnlaceReserva}</button>
+          )}
           <div>
             <label className="etiqueta" htmlFor="fecha-agenda">
               Día
@@ -164,6 +235,12 @@ const AgendaPage = () => {
               onChange={(evento) => setFecha(evento.target.value)}
             />
           </div>
+          {puedeAdministrar && (
+            <button type="button" className="boton-secundario"
+              disabled={cargandoProfesionales || errorProfesionales != null} onClick={() => setGestionAbierta(true)}>
+              Tecnólogos y horarios
+            </button>
+          )}
           <button type="button" className="boton-primario" onClick={abrirNueva}>
             + Nueva cita
           </button>
@@ -172,6 +249,8 @@ const AgendaPage = () => {
 
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error != null && <MensajeError error={error} onReintentar={cargar} />}
+      {errorProfesionales != null && <MensajeError error={errorProfesionales} onReintentar={cargarProfesionales} />}
+      {errorEnlace != null && <MensajeError error={errorEnlace} onReintentar={slug ? undefined : cargarEnlace} />}
       {cargando && <Cargando texto="Cargando agenda…" />}
       {!cargando && citas.length === 0 && (
         <MensajeVacio>No hay citas agendadas para {formatoFecha(fecha)}.</MensajeVacio>
@@ -244,6 +323,9 @@ const AgendaPage = () => {
         </div>
       )}
 
+      <GestionProfesionales abierto={gestionAbierta} profesionales={profesionales}
+        onCerrar={() => setGestionAbierta(false)} onGuardado={cargarProfesionales} />
+
       <Modal abierto={modalAbierto} titulo="Nueva cita" onCerrar={() => setModalAbierto(false)}>
         <div className="grid gap-3">
           {errorFormulario && (
@@ -253,16 +335,18 @@ const AgendaPage = () => {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="etiqueta">Paciente</label>
+              <label className="etiqueta" htmlFor="cita-paciente">Paciente</label>
               <input
+                id="cita-paciente"
                 className="campo"
                 value={formulario.pacienteNombre}
                 onChange={(evento) => setFormulario({ ...formulario, pacienteNombre: evento.target.value })}
               />
             </div>
             <div>
-              <label className="etiqueta">RUT</label>
+              <label className="etiqueta" htmlFor="cita-rut">RUT</label>
               <input
+                id="cita-rut"
                 className="campo"
                 value={formulario.pacienteRut}
                 onChange={(evento) => setFormulario({ ...formulario, pacienteRut: evento.target.value })}
@@ -279,61 +363,59 @@ const AgendaPage = () => {
               />
             </div>
             <div>
-              <label className="etiqueta">Profesional</label>
-              <input
+              <label className="etiqueta" htmlFor="cita-profesional">Profesional</label>
+              <select
+                id="cita-profesional"
                 className="campo"
-                value={formulario.profesionalNombre}
+                value={formulario.profesionalId}
                 onChange={(evento) =>
-                  setFormulario({ ...formulario, profesionalNombre: evento.target.value })
+                  setFormulario({ ...formulario, profesionalId: evento.target.value, hora: '' })
                 }
-              />
+              >
+                <option value="">Seleccione un tecnólogo</option>
+                {profesionales.filter((profesional) => profesional.activo).map((profesional) => (
+                  <option key={profesional.id} value={profesional.id}>
+                    {profesional.nombre} · {profesional.duracionMinutos} min
+                  </option>
+                ))}
+              </select>
+              {cargandoProfesionales && <p className="mt-1 text-xs text-slate-500">Cargando tecnólogos…</p>}
+              {!cargandoProfesionales && profesionales.filter((profesional) => profesional.activo).length === 0 && errorProfesionales == null && (
+                <p className="mt-1 text-xs text-slate-500">
+                  {puedeAdministrar
+                    ? 'Agregue un tecnólogo con horarios para agendar.'
+                    : 'Solicite al administrador que registre un tecnólogo con horarios.'}
+                </p>
+              )}
             </div>
             <div>
-              <label className="etiqueta">Box</label>
+              <label className="etiqueta" htmlFor="cita-box">Box</label>
               <input
+                id="cita-box"
                 className="campo"
                 value={formulario.box}
                 onChange={(evento) => setFormulario({ ...formulario, box: evento.target.value })}
               />
             </div>
             <div>
-              <label className="etiqueta">Fecha</label>
+              <label className="etiqueta" htmlFor="cita-fecha">Fecha</label>
               <input
+                id="cita-fecha"
                 type="date"
+                min={hoyIso()}
                 className="campo"
                 value={formulario.fecha}
-                onChange={(evento) => setFormulario({ ...formulario, fecha: evento.target.value })}
+                onChange={(evento) => setFormulario({ ...formulario, fecha: evento.target.value, hora: '' })}
               />
             </div>
-            <div>
-              <label className="etiqueta">Hora</label>
-              <input
-                type="time"
-                className="campo"
-                value={formulario.hora}
-                onChange={(evento) => setFormulario({ ...formulario, hora: evento.target.value })}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="etiqueta">Duración (minutos)</label>
-              <select
-                className="campo"
-                value={formulario.duracionMinutos}
-                onChange={(evento) =>
-                  setFormulario({ ...formulario, duracionMinutos: Number(evento.target.value) })
-                }
-              >
-                {[15, 30, 45, 60].map((minutos) => (
-                  <option key={minutos} value={minutos}>
-                    {minutos} minutos
-                  </option>
-                ))}
-              </select>
-            </div>
+            <HorasDisponibles profesionalId={formulario.profesionalId} fecha={formulario.fecha}
+              hora={formulario.hora} onChange={(hora) => setFormulario((actual) => ({ ...actual, hora }))}
+              version={versionHoras} />
           </div>
           <div>
-            <label className="etiqueta">Notas</label>
+            <label className="etiqueta" htmlFor="cita-notas">Notas</label>
             <textarea
+              id="cita-notas"
               className="campo min-h-[80px]"
               value={formulario.notas}
               onChange={(evento) => setFormulario({ ...formulario, notas: evento.target.value })}

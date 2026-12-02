@@ -23,6 +23,7 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
   const [telefono, setTelefono] = useState('')
   const [modoAlta, setModoAlta] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorLongitudRut, setErrorLongitudRut] = useState(false)
   const [buscando, setBuscando] = useState(false)
 
   useEffect(() => {
@@ -31,6 +32,7 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
       setNombre('')
       setTelefono('')
       setModoAlta(false)
+      setErrorLongitudRut(false)
     }
   }, [cliente])
 
@@ -112,10 +114,25 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
             id="rut-cliente"
             className={`campo ${rutValido === false ? 'border-rose-400' : ''}`}
             placeholder="12.345.678-5"
+            maxLength={12}
+            aria-describedby={errorLongitudRut ? 'error-longitud-rut' : undefined}
             value={rut}
-            onChange={(evento) => setRut(evento.target.value)}
+            onChange={(evento) => {
+              const valor = evento.target.value
+              if (valor.replace(/[.\s-]/g, '').length > 9) {
+                setErrorLongitudRut(true)
+                return
+              }
+              setErrorLongitudRut(false)
+              setRut(valor)
+            }}
             onKeyDown={(evento) => evento.key === 'Enter' && void buscar()}
           />
+          {errorLongitudRut && (
+            <p id="error-longitud-rut" role="alert" className="mt-1 text-sm font-medium text-rose-700">
+              El RUT admite máximo 8 dígitos más el dígito verificador.
+            </p>
+          )}
         </div>
         <button type="button" className="boton-primario" onClick={buscar} disabled={buscando || !rut}>
           {buscando ? 'Buscando…' : 'Buscar'}

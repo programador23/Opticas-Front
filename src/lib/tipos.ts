@@ -303,3 +303,30 @@ export interface ReporteMargenes {
   cantidadOrdenes: number
   ordenes: LineaMargen[]
 }
+
+export interface ReporteMensual {
+  mesComparacion: string
+  mesAnterior: string
+  ventasMesAnteriorClp: number
+  meses: MesReporte[]
+}
+
+export interface MesReporte {
+  mes: string
+  desde: string
+  hasta: string
+  ventasClp: number
+  costosClp: number
+  utilidadClp: number
+}
+
+export interface CostosOrden {
+  ordenId: number
+  numeroOrden: number
+  items: {
+    id: number
+    descripcion: string
+    cantidad: number
+    costoUnitarioClp: number
+  }[]
+}

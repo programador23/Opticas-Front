@@ -1,5 +1,6 @@
 import { descargar, solicitar, solicitarLista } from './clienteHttp'
 import type {
+  CostosOrden,
   EstadoOrden,
   ItemSolicitud,
   Orden,
@@ -9,6 +10,7 @@ import type {
   Receta,
   RecetaSolicitud,
   ReporteMargenes,
+  ReporteMensual,
   ResumenCaja,
   SolicitudOrden,
   TipoProducto,
@@ -92,6 +94,20 @@ export const resumenCaja = (filtros: { fecha?: string; desde?: string; hasta?: s
 
 export const reporteMargenes = (desde?: string, hasta?: string) =>
   solicitar<ReporteMargenes>('/api/reportes/margenes', { desde, hasta })
+
+export const reporteMensual = (anio?: number) =>
+  solicitar<ReporteMensual>('/api/reportes/mensual', { anio })
+
+export const obtenerCostosOrden = (id: number) =>
+  solicitar<CostosOrden>(`/api/reportes/ordenes/${id}/costos`)
+
+export const actualizarCostosOrden = (
+  id: number,
+  items: { id: number; costoAnteriorClp: number; costoUnitarioClp: number }[],
+) => solicitar<CostosOrden>(`/api/reportes/ordenes/${id}/costos`, undefined, {
+  metodo: 'PUT',
+  cuerpo: { items },
+})
 
 export const exportarReporteMargenes = (desde?: string, hasta?: string) =>
   descargar('/api/reportes/margenes/exportar', { desde, hasta })
