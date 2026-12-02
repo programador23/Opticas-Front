@@ -7,8 +7,8 @@ import { Isotipo } from '../components/Marca'
 const LoginPage = () => {
   const { iniciar } = useSesion()
   const navegar = useNavigate()
-  const [email, setEmail] = useState('admin@visionclara.cl')
-  const [password, setPassword] = useState('demo1234')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
@@ -80,13 +80,6 @@ const LoginPage = () => {
           </button>
         </form>
 
-        <div className="mt-6 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-          <p className="font-semibold text-slate-600">Usuarios demo</p>
-          <p>admin@visionclara.cl · vendedor@visionclara.cl</p>
-          <p>admin@miradasur.cl — contraseña: demo1234</p>
-          <p className="mt-1 font-semibold text-slate-600">Administrador master</p>
-          <p>master@opticas.cl — contraseña: master1234</p>
-        </div>
       </div>
     </div>
   )
