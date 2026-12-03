@@ -3,6 +3,7 @@ import { useSesion } from '../lib/SesionContexto'
 import { actualizarOptica, crearOptica, listarOpticas } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
 import { normalizarTelefonoChile } from '../lib/formato'
+import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
@@ -14,6 +15,7 @@ const formularioVacio: SolicitudOptica = {
   direccion: '',
   comuna: '',
   telefono: '',
+  colorMarca: COLOR_MARCA_POR_DEFECTO,
   administradorNombre: '',
   administradorEmail: '',
   administradorPassword: '',
@@ -62,6 +64,7 @@ const OpticasPage = () => {
       direccion: optica.direccion,
       comuna: optica.comuna,
       telefono: optica.telefono ?? '',
+      colorMarca: optica.colorMarca,
       administradorNombre: '',
       administradorEmail: '',
       administradorPassword: '',
@@ -92,13 +95,14 @@ const OpticasPage = () => {
           direccion: formulario.direccion,
           comuna: formulario.comuna,
           telefono,
-                  activa: opticaActiva,
+          colorMarca: formulario.colorMarca,
+          activa: opticaActiva,
         }
         const actualizada = await actualizarOptica(opticaEnEdicion.id, cuerpo)
-                setAviso(
-                  `Óptica "${actualizada.nombre}" actualizada correctamente` +
-                    (actualizada.activa ? '' : ' (quedó desactivada)'),
-                )
+        setAviso(
+          `Óptica "${actualizada.nombre}" actualizada correctamente` +
+            (actualizada.activa ? '' : ' (quedó desactivada)'),
+        )
       } else {
         const creada = await crearOptica({ ...formulario, telefono })
         setAviso(`Óptica "${creada.nombre}" creada correctamente`)
@@ -173,11 +177,20 @@ const OpticasPage = () => {
               {opticas.map((optica) => (
                 <tr key={optica.id}>
                   <td>
-                    <p className="font-semibold text-slate-900">{optica.nombre}</p>
-                    <p className="text-xs text-slate-500">
-                      {optica.direccion}
-                      <span className="xl:hidden"> · {optica.comuna}</span>
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full ring-1 ring-slate-300"
+                        style={{ backgroundColor: optica.colorMarca }}
+                        aria-hidden
+                      />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">{optica.nombre}</p>
+                        <p className="text-xs text-slate-500">
+                          {optica.direccion}
+                          <span className="xl:hidden"> · {optica.comuna}</span>
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   <td className="whitespace-nowrap">{optica.rutEmpresaFormateado}</td>
                   <td className="hidden xl:table-cell">{optica.comuna}</td>
@@ -296,6 +309,52 @@ const OpticasPage = () => {
                 required
               />
             </div>
+          </div>
+
+          <div>
+            <label className="etiqueta" htmlFor="colorMarca">
+              Color de la interfaz
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="colorMarca"
+                type="color"
+                className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
+                value={formulario.colorMarca}
+                onChange={(evento) => actualizar('colorMarca', evento.target.value.toUpperCase())}
+                aria-label="Color de la interfaz"
+              />
+              <input
+                className="campo w-28 font-mono uppercase"
+                value={formulario.colorMarca}
+                onChange={(evento) => actualizar('colorMarca', evento.target.value.toUpperCase())}
+                maxLength={7}
+                pattern="^#[0-9A-Fa-f]{6}$"
+                aria-label="Código de color hexadecimal"
+                required
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {COLORES_SUGERIDOS.map(({ nombre, valor }) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    title={nombre}
+                    aria-label={nombre}
+                    aria-pressed={formulario.colorMarca.toUpperCase() === valor}
+                    onClick={() => actualizar('colorMarca', valor)}
+                    className={`h-7 w-7 rounded-full ring-2 ring-offset-2 transition ${
+                      formulario.colorMarca.toUpperCase() === valor
+                        ? 'ring-slate-900'
+                        : 'ring-transparent hover:ring-slate-300'
+                    }`}
+                    style={{ backgroundColor: valor }}
+                  />
+                ))}
+              </div>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Define el color de los botones, enlaces y menús de esta óptica.
+            </p>
           </div>
 
           {!opticaEnEdicion && (

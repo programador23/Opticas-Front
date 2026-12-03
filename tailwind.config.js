@@ -7,18 +7,21 @@ export default {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // La escala se resuelve en tiempo de ejecucion desde el color de la
+        // optica (ver src/lib/paleta.ts); los valores de respaldo son el azul
+        // de Enfoca para cuando no hay sesion.
         brand: {
-          50: '#eef4ff',
-          100: '#dbe6fe',
-          200: '#bfd3fe',
-          300: '#93b4fd',
-          400: '#608ffa',
-          500: '#3b6df6',
-          600: '#254eeb',
-          700: '#1d3bd8',
-          800: '#1e32af',
-          900: '#1e2f8a',
-          950: '#172055',
+          50: 'rgb(var(--brand-50, 238 244 255) / <alpha-value>)',
+          100: 'rgb(var(--brand-100, 219 230 254) / <alpha-value>)',
+          200: 'rgb(var(--brand-200, 191 211 254) / <alpha-value>)',
+          300: 'rgb(var(--brand-300, 147 180 253) / <alpha-value>)',
+          400: 'rgb(var(--brand-400, 96 143 250) / <alpha-value>)',
+          500: 'rgb(var(--brand-500, 59 109 246) / <alpha-value>)',
+          600: 'rgb(var(--brand-600, 37 78 235) / <alpha-value>)',
+          700: 'rgb(var(--brand-700, 29 59 216) / <alpha-value>)',
+          800: 'rgb(var(--brand-800, 30 50 175) / <alpha-value>)',
+          900: 'rgb(var(--brand-900, 30 47 138) / <alpha-value>)',
+          950: 'rgb(var(--brand-950, 23 32 85) / <alpha-value>)',
         },
         accent: {
           50: '#eefbf6',

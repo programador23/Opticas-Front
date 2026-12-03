@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Sesion } from '../lib/tipos'
+import { aplicarColorMarca } from '../lib/paleta'
 import { autenticar, cambiarOptica } from '../services/apiClientes'
 import { guardarSesion, leerSesion, limpiarSesion } from '../services/sesion'
 
@@ -20,6 +21,12 @@ export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
     const guardada = leerSesion()
     return guardada ? (guardada as Sesion) : null
   })
+
+  // La paleta se aplica antes del primer render para evitar un parpadeo con
+  // el color por defecto al recargar la pagina.
+  useEffect(() => {
+    aplicarColorMarca(sesion?.opticaColor)
+  }, [sesion?.opticaColor])
 
   const iniciar = useCallback(async (email: string, password: string) => {
     const respuesta = await autenticar(email, password)

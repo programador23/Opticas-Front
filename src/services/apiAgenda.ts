@@ -24,6 +24,7 @@ export interface ProfesionalPublico {
 
 export interface ReservaPublica {
   nombre: string
+  colorMarca: string
   profesionales: ProfesionalPublico[]
 }
 

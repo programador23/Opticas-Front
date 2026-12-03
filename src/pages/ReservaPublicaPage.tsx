@@ -5,6 +5,7 @@ import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { Isotipo } from '../components/Marca'
 import { formatoFecha, hoyIso, normalizarTelefonoChile, validarRut } from '../lib/formato'
+import { aplicarColorMarca } from '../lib/paleta'
 import { crearReservaPublica, obtenerReservaPublica, type ReservaPublica } from '../services/apiAgenda'
 
 const ReservaPublicaPage = () => {
@@ -48,6 +49,11 @@ const ReservaPublicaPage = () => {
     () => (optica && optica.profesionales.length === 1 ? optica.profesionales[0] : null),
     [optica],
   )
+
+  // La pagina publica usa el color de la optica, no el de la sesion.
+  useEffect(() => {
+    aplicarColorMarca(optica?.colorMarca)
+  }, [optica?.colorMarca])
 
   useEffect(() => {
     if (unicoProfesional) setProfesionalId(String(unicoProfesional.id))
