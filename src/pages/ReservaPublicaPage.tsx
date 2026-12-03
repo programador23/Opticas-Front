@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Aviso, Cargando, MensajeError } from '../components/Comunes'
 import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
+import { Isotipo } from '../components/Marca'
 import { formatoFecha, hoyIso, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { crearReservaPublica, obtenerReservaPublica, type ReservaPublica } from '../services/apiAgenda'
 
@@ -42,6 +43,16 @@ const ReservaPublicaPage = () => {
     return () => { vigente = false }
   }, [slug])
 
+  // Con un solo tecnologo disponible la eleccion deja de ser una decision.
+  const unicoProfesional = useMemo(
+    () => (optica && optica.profesionales.length === 1 ? optica.profesionales[0] : null),
+    [optica],
+  )
+
+  useEffect(() => {
+    if (unicoProfesional) setProfesionalId(String(unicoProfesional.id))
+  }, [unicoProfesional])
+
   const reservar = async (evento: React.FormEvent) => {
     evento.preventDefault()
     setErrorFormulario(null)
@@ -74,34 +85,76 @@ const ReservaPublicaPage = () => {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10">
-      <div className="mx-auto grid max-w-xl gap-5">
-        {cargando && <Cargando texto="Cargando reserva…" />}
-        {error != null && <MensajeError error={error} />}
+    <main className="min-h-screen bg-gradient-to-br from-marca-900 via-marca-700 to-sky-500 px-4 py-10">
+      <div className="mx-auto grid w-full max-w-lg gap-5">
+        {cargando && (
+          <div className="rounded-2xl bg-white p-6 shadow-2xl">
+            <Cargando texto="Cargando reserva…" />
+          </div>
+        )}
+        {error != null && (
+          <div className="rounded-2xl bg-white p-6 shadow-2xl">
+            <MensajeError error={error} />
+          </div>
+        )}
         {!cargando && optica && (
           <>
-            <header>
-              <p className="text-sm font-semibold text-marca-600">{optica.nombre}</p>
-              <h1 className="mt-1 text-2xl font-bold text-slate-900">Reserva tu hora</h1>
-              <p className="mt-1 text-sm text-slate-600">Elige un tecnólogo médico y un horario disponible.</p>
+            <header className="text-center">
+              <Isotipo tamano={56} className="mx-auto mb-3" />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+                Reserva de horas
+              </p>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+                {optica.nombre}
+              </h1>
+              <p className="mt-1 text-sm text-white/80">
+                Elige un tecnólogo médico y un horario disponible.
+              </p>
             </header>
+
             {confirmacion ? (
-              <Aviso tipo="exito">
-                Tu cita quedó agendada para el {formatoFecha(confirmacion.inicio)} a las {confirmacion.inicio.slice(11, 16)} con {confirmacion.profesionalNombre}.
-              </Aviso>
+              <div className="rounded-2xl bg-white p-6 shadow-2xl">
+                <div className="mb-4 grid place-items-center">
+                  <span className="grid h-14 w-14 place-items-center rounded-full bg-emerald-100">
+                    <svg aria-hidden="true" className="h-7 w-7 text-emerald-600" fill="none"
+                      viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                    </svg>
+                  </span>
+                </div>
+                <h2 className="text-center text-lg font-bold text-slate-900">¡Hora reservada!</h2>
+                <p className="mt-2 text-center text-sm text-slate-600">
+                  Te esperamos el <span className="font-semibold text-slate-900">{formatoFecha(confirmacion.inicio)}</span> a
+                  las <span className="font-semibold text-slate-900">{confirmacion.inicio.slice(11, 16)}</span> con{' '}
+                  <span className="font-semibold text-slate-900">{confirmacion.profesionalNombre}</span>.
+                </p>
+                <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
+                  Guarda estos datos. Si necesitas cambiarla, contacta directamente a la óptica.
+                </p>
+              </div>
             ) : optica.profesionales.length === 0 ? (
-              <Aviso tipo="alerta">Por ahora no hay tecnólogos disponibles para reservar.</Aviso>
+              <div className="rounded-2xl bg-white p-6 shadow-2xl">
+                <Aviso tipo="alerta">Por ahora no hay tecnólogos disponibles para reservar.</Aviso>
+              </div>
             ) : (
-              <form className="tarjeta grid gap-4 p-5" onSubmit={(evento) => void reservar(evento)}>
+              <form
+                className="grid gap-4 rounded-2xl bg-white p-6 shadow-2xl"
+                onSubmit={(evento) => void reservar(evento)}
+              >
                 <div>
                   <label className="etiqueta" htmlFor="reserva-profesional">Tecnólogo médico</label>
-                  <select id="reserva-profesional" className="campo" required value={profesionalId}
-                    onChange={(evento) => { setProfesionalId(evento.target.value); setHora('') }}>
-                    <option value="">Seleccione un tecnólogo</option>
-                    {optica.profesionales.map((profesional) => (
-                      <option key={profesional.id} value={profesional.id}>{profesional.nombre} · {profesional.duracionMinutos} min</option>
-                    ))}
-                  </select>
+                  {unicoProfesional ? (
+                    <input id="reserva-profesional" className="campo" readOnly
+                      value={`${unicoProfesional.nombre} · ${unicoProfesional.duracionMinutos} min`} />
+                  ) : (
+                    <select id="reserva-profesional" className="campo" required value={profesionalId}
+                      onChange={(evento) => { setProfesionalId(evento.target.value); setHora('') }}>
+                      <option value="">Seleccione un tecnólogo</option>
+                      {optica.profesionales.map((profesional) => (
+                        <option key={profesional.id} value={profesional.id}>{profesional.nombre} · {profesional.duracionMinutos} min</option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className="etiqueta" htmlFor="reserva-fecha">Fecha</label>
@@ -110,26 +163,36 @@ const ReservaPublicaPage = () => {
                 </div>
                 <HorasDisponibles profesionalId={profesionalId} fecha={fecha} hora={hora} onChange={setHora}
                   slug={slug} version={version} />
+
+                <hr className="my-1 border-slate-200" />
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tus datos</p>
+
                 <div>
                   <label className="etiqueta" htmlFor="reserva-nombre">Nombre completo</label>
                   <input id="reserva-nombre" className="campo" autoComplete="name" required maxLength={150}
                     value={nombre} onChange={(evento) => setNombre(evento.target.value)} />
                 </div>
-                <div>
-                  <label className="etiqueta" htmlFor="reserva-rut">RUT (opcional)</label>
-                  <input id="reserva-rut" className="campo" placeholder="12.345.678-5" value={rut}
-                    onChange={(evento) => setRut(evento.target.value)} />
-                </div>
-                <div>
-                  <label className="etiqueta" htmlFor="reserva-telefono">Teléfono</label>
-                  <TelefonoChileInput id="reserva-telefono" value={telefono} onChange={setTelefono} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="etiqueta" htmlFor="reserva-rut">RUT (opcional)</label>
+                    <input id="reserva-rut" className="campo" placeholder="12.345.678-5" value={rut}
+                      onChange={(evento) => setRut(evento.target.value)} />
+                  </div>
+                  <div>
+                    <label className="etiqueta" htmlFor="reserva-telefono">Teléfono</label>
+                    <TelefonoChileInput id="reserva-telefono" value={telefono} onChange={setTelefono} />
+                  </div>
                 </div>
                 {errorFormulario != null && <MensajeError error={errorFormulario} />}
-                <button className="boton-primario" type="submit" disabled={enviando || !hora}>
+                <button className="boton-primario w-full" type="submit" disabled={enviando || !hora}>
                   {enviando ? 'Reservando…' : 'Reservar hora'}
                 </button>
               </form>
             )}
+
+            <p className="text-center text-xs text-white/70">
+              Reserva gestionada con Enfoca · Software para ópticas
+            </p>
           </>
         )}
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { disponibilidad } from '../services/apiAgenda'
+import { hoyIso } from '../lib/formato'
 import { MensajeError } from './Comunes'
 
 interface Props {
@@ -50,7 +51,11 @@ const HorasDisponibles = ({ profesionalId, fecha, hora, onChange, slug, version 
         ))}
       </select>
       {!cargando && !error && profesionalId && fecha && horas.length === 0 && (
-        <p className="mt-1 text-sm text-slate-500">No hay horas disponibles para esta fecha.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          {fecha === hoyIso()
+            ? 'Ya no quedan horas para hoy. Pruebe con otra fecha.'
+            : 'No hay horas disponibles para esta fecha.'}
+        </p>
       )}
       {error != null && <div className="mt-2"><MensajeError error={error} /></div>}
     </div>

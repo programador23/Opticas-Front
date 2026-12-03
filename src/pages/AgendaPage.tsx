@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import GestionProfesionales from '../components/GestionProfesionales'
 import HorasDisponibles from '../components/HorasDisponibles'
@@ -121,6 +121,23 @@ const AgendaPage = () => {
 
   useEffect(cargarProfesionales, [cargarProfesionales])
 
+  const profesionalesActivos = useMemo(
+    () => profesionales.filter((profesional) => profesional.activo),
+    [profesionales],
+  )
+  const unicoProfesional = profesionalesActivos.length === 1 ? profesionalesActivos[0] : null
+
+  // Con un solo tecnologo en la optica el profesional queda determinado: se
+  // fija automaticamente para no obligar a elegirlo en cada cita.
+  useEffect(() => {
+    if (!unicoProfesional) return
+    setFormulario((actual) =>
+      actual.profesionalId === String(unicoProfesional.id)
+        ? actual
+        : { ...actual, profesionalId: String(unicoProfesional.id), hora: '' },
+    )
+  }, [unicoProfesional])
+
   const cargarEnlace = useCallback(() => {
     setSlug(null)
     setErrorEnlace(null)
@@ -147,7 +164,10 @@ const AgendaPage = () => {
   }
 
   const abrirNueva = () => {
-    setFormulario(nuevoFormulario(fecha))
+    setFormulario({
+      ...nuevoFormulario(fecha),
+      profesionalId: unicoProfesional ? String(unicoProfesional.id) : '',
+    })
     setErrorFormulario(null)
     setModalAbierto(true)
   }
@@ -364,23 +384,38 @@ const AgendaPage = () => {
             </div>
             <div>
               <label className="etiqueta" htmlFor="cita-profesional">Profesional</label>
-              <select
-                id="cita-profesional"
-                className="campo"
-                value={formulario.profesionalId}
-                onChange={(evento) =>
-                  setFormulario({ ...formulario, profesionalId: evento.target.value, hora: '' })
-                }
-              >
-                <option value="">Seleccione un tecnólogo</option>
-                {profesionales.filter((profesional) => profesional.activo).map((profesional) => (
-                  <option key={profesional.id} value={profesional.id}>
-                    {profesional.nombre} · {profesional.duracionMinutos} min
-                  </option>
-                ))}
-              </select>
+              {unicoProfesional ? (
+                <input
+                  id="cita-profesional"
+                  className="campo"
+                  value={`${unicoProfesional.nombre} · ${unicoProfesional.duracionMinutos} min`}
+                  readOnly
+                  aria-describedby="cita-profesional-nota"
+                />
+              ) : (
+                <select
+                  id="cita-profesional"
+                  className="campo"
+                  value={formulario.profesionalId}
+                  onChange={(evento) =>
+                    setFormulario({ ...formulario, profesionalId: evento.target.value, hora: '' })
+                  }
+                >
+                  <option value="">Seleccione un tecnólogo</option>
+                  {profesionalesActivos.map((profesional) => (
+                    <option key={profesional.id} value={profesional.id}>
+                      {profesional.nombre} · {profesional.duracionMinutos} min
+                    </option>
+                  ))}
+                </select>
+              )}
+              {unicoProfesional && (
+                <p id="cita-profesional-nota" className="mt-1 text-xs text-slate-500">
+                  Es el único tecnólogo activo de la óptica, así que queda determinado.
+                </p>
+              )}
               {cargandoProfesionales && <p className="mt-1 text-xs text-slate-500">Cargando tecnólogos…</p>}
-              {!cargandoProfesionales && profesionales.filter((profesional) => profesional.activo).length === 0 && errorProfesionales == null && (
+              {!cargandoProfesionales && profesionalesActivos.length === 0 && errorProfesionales == null && (
                 <p className="mt-1 text-xs text-slate-500">
                   {puedeAdministrar
                     ? 'Agregue un tecnólogo con horarios para agendar.'
