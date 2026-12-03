@@ -6,7 +6,11 @@ import type {
   Receta,
   RespuestaLogin,
   Sesion,
+  SolicitudActualizacionOptica,
+  SolicitudActualizacionUsuario,
   SolicitudOptica,
+  SolicitudUsuario,
+  Usuario,
 } from '../lib/tipos'
 
 export const autenticar = (email: string, password: string) =>
@@ -28,6 +32,33 @@ export const listarOpticas = () => solicitarLista<Optica>('/api/opticas')
 
 export const crearOptica = (cuerpo: SolicitudOptica) =>
   solicitar<Optica>('/api/opticas', undefined, { metodo: 'POST', cuerpo })
+
+export const actualizarOptica = (id: number, cuerpo: SolicitudActualizacionOptica) =>
+  solicitar<Optica>(`/api/opticas/${id}`, undefined, { metodo: 'PUT', cuerpo })
+
+export const listarUsuarios = (opticaId: number) =>
+  solicitarLista<Usuario>(`/api/opticas/${opticaId}/usuarios`)
+
+export const crearUsuario = (opticaId: number, cuerpo: SolicitudUsuario) =>
+  solicitar<Usuario>(`/api/opticas/${opticaId}/usuarios`, undefined, { metodo: 'POST', cuerpo })
+
+export const actualizarUsuario = (
+  opticaId: number,
+  id: number,
+  cuerpo: SolicitudActualizacionUsuario,
+) => solicitar<Usuario>(`/api/opticas/${opticaId}/usuarios/${id}`, undefined, {
+  metodo: 'PUT',
+  cuerpo,
+})
+
+export const cambiarPasswordUsuario = (opticaId: number, id: number, password: string) =>
+  solicitar<Usuario>(`/api/opticas/${opticaId}/usuarios/${id}/password`, undefined, {
+    metodo: 'PUT',
+    cuerpo: { password },
+  })
+
+export const eliminarUsuario = (opticaId: number, id: number) =>
+  solicitar<void>(`/api/opticas/${opticaId}/usuarios/${id}`, undefined, { metodo: 'DELETE' })
 
 export const buscarClientes = (texto: string, pagina = 0, tamano = 20) =>
   solicitar<Pagina<Cliente>>('/api/clientes', { texto, pagina, tamano })

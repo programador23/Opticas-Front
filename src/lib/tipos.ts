@@ -55,6 +55,40 @@ export interface SolicitudOptica {
   administradorPassword: string
 }
 
+export interface SolicitudActualizacionOptica {
+  nombre: string
+  rutEmpresa: string
+  direccion: string
+  comuna: string
+  telefono?: string
+  activa: boolean
+}
+
+export interface Usuario {
+  id: number
+  nombre: string
+  email: string
+  rol: Rol
+  activo: boolean
+  opticaId: number | null
+  opticaNombre: string | null
+  creadoEn: string
+}
+
+export interface SolicitudUsuario {
+  nombre: string
+  email: string
+  password: string
+  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+}
+
+export interface SolicitudActualizacionUsuario {
+  nombre: string
+  email: string
+  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+  activo: boolean
+}
+
 export interface RespuestaLogin {
   token: string
   tipo: string

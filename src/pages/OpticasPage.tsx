@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
-import { crearOptica, listarOpticas } from '../services/apiClientes'
+import { actualizarOptica, crearOptica, listarOpticas } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
 import { normalizarTelefonoChile } from '../lib/formato'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
-import type { Optica, SolicitudOptica } from '../lib/tipos'
+import GestionUsuarios from '../components/GestionUsuarios'
+import type { Optica, SolicitudActualizacionOptica, SolicitudOptica } from '../lib/tipos'
 
 const formularioVacio: SolicitudOptica = {
   nombre: '',
@@ -25,9 +26,12 @@ const OpticasPage = () => {
   const [error, setError] = useState<unknown>(null)
   const [modalAbierto, setModalAbierto] = useState(false)
   const [formulario, setFormulario] = useState<SolicitudOptica>(formularioVacio)
+  const [opticaEnEdicion, setOpticaEnEdicion] = useState<Optica | null>(null)
+  const [opticaActiva, setOpticaActiva] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [opticaDeUsuarios, setOpticaDeUsuarios] = useState<Optica | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -43,9 +47,33 @@ const OpticasPage = () => {
   }, [esMaster, cargar])
 
   const abrirFormulario = () => {
+    setOpticaEnEdicion(null)
     setFormulario(formularioVacio)
+    setOpticaActiva(true)
     setErrorFormulario(null)
     setModalAbierto(true)
+  }
+
+  const abrirEdicion = (optica: Optica) => {
+    setOpticaEnEdicion(optica)
+    setFormulario({
+      nombre: optica.nombre,
+      rutEmpresa: optica.rutEmpresaFormateado,
+      direccion: optica.direccion,
+      comuna: optica.comuna,
+      telefono: optica.telefono ?? '',
+      administradorNombre: '',
+      administradorEmail: '',
+      administradorPassword: '',
+    })
+    setOpticaActiva(optica.activa)
+    setErrorFormulario(null)
+    setModalAbierto(true)
+  }
+
+  const cerrarFormulario = () => {
+    setModalAbierto(false)
+    setOpticaEnEdicion(null)
   }
 
   const actualizar = (campo: keyof SolicitudOptica, valor: string) =>
@@ -56,16 +84,34 @@ const OpticasPage = () => {
     setGuardando(true)
     setErrorFormulario(null)
     try {
-      const creada = await crearOptica({
-        ...formulario,
-        telefono: normalizarTelefonoChile(formulario.telefono ?? '') || undefined,
-      })
-      setModalAbierto(false)
-      setAviso(`Óptica "${creada.nombre}" creada correctamente`)
+      const telefono = normalizarTelefonoChile(formulario.telefono ?? '') || undefined
+      if (opticaEnEdicion) {
+        const cuerpo: SolicitudActualizacionOptica = {
+          nombre: formulario.nombre,
+          rutEmpresa: formulario.rutEmpresa,
+          direccion: formulario.direccion,
+          comuna: formulario.comuna,
+          telefono,
+                  activa: opticaActiva,
+        }
+        const actualizada = await actualizarOptica(opticaEnEdicion.id, cuerpo)
+                setAviso(
+                  `Óptica "${actualizada.nombre}" actualizada correctamente` +
+                    (actualizada.activa ? '' : ' (quedó desactivada)'),
+                )
+      } else {
+        const creada = await crearOptica({ ...formulario, telefono })
+        setAviso(`Óptica "${creada.nombre}" creada correctamente`)
+      }
+      cerrarFormulario()
       cargar()
     } catch (ex) {
       setErrorFormulario(
-        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible crear la óptica',
+        ex instanceof ErrorApi
+          ? ex.mensaje
+          : opticaEnEdicion
+            ? 'No fue posible actualizar la óptica'
+            : 'No fue posible crear la óptica',
       )
     } finally {
       setGuardando(false)
@@ -138,21 +184,37 @@ const OpticasPage = () => {
                       className={`chip ${
                         optica.activa
                           ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                          : 'bg-slate-100 text-slate-600 ring-slate-200'
+                          : 'bg-rose-50 text-rose-700 ring-rose-200'
                       }`}
                     >
-                      {optica.activa ? 'Activa' : 'Inactiva'}
+                      {optica.activa ? 'Activa' : 'Desactivada'}
                     </span>
                   </td>
-                  <td className="text-right">
-                    <button
-                      type="button"
-                      className="boton-secundario"
-                      onClick={() => void entrar(optica)}
-                      disabled={!optica.activa}
-                    >
-                      Entrar
-                    </button>
+                  <td className="whitespace-nowrap text-right">
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        className="boton-secundario"
+                        onClick={() => abrirEdicion(optica)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-secundario"
+                        onClick={() => setOpticaDeUsuarios(optica)}
+                      >
+                        Usuarios
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-secundario"
+                        onClick={() => void entrar(optica)}
+                        disabled={!optica.activa}
+                      >
+                        Entrar
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -163,8 +225,8 @@ const OpticasPage = () => {
 
       <Modal
         abierto={modalAbierto}
-        titulo="Nueva óptica"
-        onCerrar={() => setModalAbierto(false)}
+        titulo={opticaEnEdicion ? 'Editar óptica' : 'Nueva óptica'}
+        onCerrar={cerrarFormulario}
       >
         <form className="grid gap-3" onSubmit={guardar}>
           <div>
@@ -233,55 +295,70 @@ const OpticasPage = () => {
             </div>
           </div>
 
-          <hr className="my-1 border-slate-200" />
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Administrador de la óptica
-          </p>
+          {!opticaEnEdicion && (
+            <>
+              <hr className="my-1 border-slate-200" />
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Administrador de la óptica
+              </p>
 
-          <div>
-            <label className="etiqueta" htmlFor="administradorNombre">
-              Nombre
+              <div>
+                <label className="etiqueta" htmlFor="administradorNombre">
+                  Nombre
+                </label>
+                <input
+                  id="administradorNombre"
+                  className="campo"
+                  value={formulario.administradorNombre}
+                  onChange={(evento) => actualizar('administradorNombre', evento.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="etiqueta" htmlFor="administradorEmail">
+                    Correo
+                  </label>
+                  <input
+                    id="administradorEmail"
+                    type="email"
+                    className="campo"
+                    autoComplete="off"
+                    value={formulario.administradorEmail}
+                    onChange={(evento) => actualizar('administradorEmail', evento.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="etiqueta" htmlFor="administradorPassword">
+                    Contraseña
+                  </label>
+                  <input
+                    id="administradorPassword"
+                    type="password"
+                    className="campo"
+                    autoComplete="new-password"
+                    minLength={8}
+                    value={formulario.administradorPassword}
+                    onChange={(evento) => actualizar('administradorPassword', evento.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {opticaEnEdicion && (
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={opticaActiva}
+                onChange={(evento) => setOpticaActiva(evento.target.checked)}
+              />
+              Óptica activa (si se desactiva, sus usuarios no podrán iniciar sesión)
             </label>
-            <input
-              id="administradorNombre"
-              className="campo"
-              value={formulario.administradorNombre}
-              onChange={(evento) => actualizar('administradorNombre', evento.target.value)}
-              required
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="etiqueta" htmlFor="administradorEmail">
-                Correo
-              </label>
-              <input
-                id="administradorEmail"
-                type="email"
-                className="campo"
-                autoComplete="off"
-                value={formulario.administradorEmail}
-                onChange={(evento) => actualizar('administradorEmail', evento.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="etiqueta" htmlFor="administradorPassword">
-                Contraseña
-              </label>
-              <input
-                id="administradorPassword"
-                type="password"
-                className="campo"
-                autoComplete="new-password"
-                minLength={8}
-                value={formulario.administradorPassword}
-                onChange={(evento) => actualizar('administradorPassword', evento.target.value)}
-                required
-              />
-            </div>
-          </div>
+          )}
 
           {errorFormulario && (
             <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
@@ -293,16 +370,28 @@ const OpticasPage = () => {
             <button
               type="button"
               className="boton-secundario"
-              onClick={() => setModalAbierto(false)}
+              onClick={cerrarFormulario}
             >
               Cancelar
             </button>
             <button type="submit" className="boton-primario" disabled={guardando}>
-              {guardando ? 'Creando…' : 'Crear óptica'}
+              {guardando
+                ? opticaEnEdicion
+                  ? 'Guardando…'
+                  : 'Creando…'
+                : opticaEnEdicion
+                  ? 'Guardar cambios'
+                  : 'Crear óptica'}
             </button>
           </div>
         </form>
       </Modal>
+
+      <GestionUsuarios
+        abierto={opticaDeUsuarios !== null}
+        optica={opticaDeUsuarios}
+        onCerrar={() => setOpticaDeUsuarios(null)}
+      />
     </div>
   )
 }
