@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Enfoca">
   <title>Enfoca</title>
-  <rect width="128" height="128" rx="28" fill="#1D4ED8"/>
+  <rect width="128" height="128" rx="28" fill="#254EEB"/>
   <path d="M14 64C30 40 46 30 64 30s34 10 50 34c-16 24-32 34-50 34S30 88 14 64Z"
         fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
   <circle cx="64" cy="64" r="19" fill="#FFFFFF"/>
