@@ -1,23 +1,50 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
 import SelectorOptica from './SelectorOptica'
 import { Isotipo } from './Marca'
+import {
+  IconoAgenda,
+  IconoCerrar,
+  IconoInventario,
+  IconoMenu,
+  IconoMeson,
+  IconoOpticas,
+  IconoRecetas,
+  IconoReportes,
+  IconoSalir,
+  IconoTaller,
+} from './Iconos'
 
-const enlaces = [
-  { ruta: '/meson', etiqueta: 'Mesón', icono: '🧾' },
-  { ruta: '/taller', etiqueta: 'Taller', icono: '🛠️' },
-  { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', icono: '📖' },
-  { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', icono: '📦' },
-  { ruta: '/agenda', etiqueta: 'Agenda', icono: '📅' },
-  { ruta: '/reportes', etiqueta: 'Reportes', icono: '📈', soloAdmin: true },
-  { ruta: '/opticas', etiqueta: 'Ópticas', icono: '🏢', soloMaster: true },
+const operacion = [
+  { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson },
+  { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller },
+  { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas },
+  { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario },
+  { ruta: '/agenda', etiqueta: 'Agenda', Icono: IconoAgenda },
 ]
+
+const administracion = [
+  { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
+  { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
+]
+
+const iniciales = (nombre: string) =>
+  nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase() ?? '')
+    .join('')
 
 const Layout = () => {
   const { sesion, esMaster, cerrar } = useSesion()
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
+
+  useEffect(() => {
+    setMenuAbierto(false)
+  }, [sesion?.opticaId])
 
   const salir = () => {
     cerrar()
@@ -25,7 +52,7 @@ const Layout = () => {
   }
 
   const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || esMaster
-  const visibles = enlaces.filter((enlace) => {
+  const visibles = administracion.filter((enlace) => {
     if (enlace.soloMaster) return esMaster
     if (enlace.soloAdmin) return esAdmin
     return true
@@ -38,90 +65,196 @@ const Layout = () => {
         ? 'Administrador'
         : 'Vendedor'
 
+  const claseEnlace = ({ isActive }: { isActive: boolean }) =>
+    `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+      isActive
+        ? 'bg-brand-50 text-brand-700 before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-brand-600'
+        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+    }`
+
+  const claseIcono = (isActive: boolean) =>
+    `h-[18px] w-[18px] shrink-0 ${isActive ? 'text-brand-600' : 'text-slate-400'}`
+
+  const navegacion = (
+    <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
+      <p className="px-2 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+        Operación
+      </p>
+      {operacion.map(({ ruta, etiqueta, Icono }) => (
+        <NavLink key={ruta} to={ruta} className={claseEnlace} onClick={() => setMenuAbierto(false)}>
+          {({ isActive }) => (
+            <>
+              <Icono className={claseIcono(isActive)} />
+              {etiqueta}
+            </>
+          )}
+        </NavLink>
+      ))}
+
+      {visibles.length > 0 && (
+        <>
+          <p className="px-2 pb-1.5 pt-4 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+            Administración
+          </p>
+          {visibles.map(({ ruta, etiqueta, Icono }) => (
+            <NavLink
+              key={ruta}
+              to={ruta}
+              className={claseEnlace}
+              onClick={() => setMenuAbierto(false)}
+            >
+              {({ isActive }) => (
+                <>
+                  <Icono className={claseIcono(isActive)} />
+                  {etiqueta}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </>
+      )}
+    </nav>
+  )
+
+  const pieUsuario = (
+    <div className="border-t border-slate-200 p-3">
+      <div className="flex items-center gap-2.5 rounded-lg px-2 py-2">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+          {iniciales(sesion?.nombre ?? 'Enfoca')}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-slate-900">{sesion?.nombre}</p>
+          <p className="truncate text-xs text-slate-500">{etiquetaRol}</p>
+        </div>
+        <button
+          type="button"
+          onClick={salir}
+          className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Salir"
+          title="Salir"
+        >
+          <IconoSalir className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  )
+
+  const tarjetaOptica = (
+    <div className="mx-3 mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+        {esMaster ? 'Óptica activa' : 'Sesión'}
+      </p>
+      {esMaster ? (
+        <div className="mt-1">
+          <SelectorOptica />
+        </div>
+      ) : (
+        <p className="mt-1 truncate text-sm font-semibold text-slate-900">
+          {sesion?.opticaNombre ?? 'Enfoca'}
+        </p>
+      )}
+    </div>
+  )
+
   return (
-    <div className="min-h-screen bg-slate-100">
-      <header className="no-imprimir sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <Isotipo tamano={40} className="shrink-0" />
+    <div className="min-h-screen bg-[#f6f8fb]">
+      <div className="flex min-h-screen">
+        <aside className="no-imprimir sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+          <div className="flex items-center gap-2.5 px-5 py-5">
+            <Isotipo tamano={36} className="shrink-0" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-tight text-slate-900">
+              <p className="truncate text-sm font-extrabold tracking-tight text-slate-900">Enfoca</p>
+              <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                Ópticas · Chile
+              </p>
+            </div>
+          </div>
+
+          {tarjetaOptica}
+          {navegacion}
+          {pieUsuario}
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="no-imprimir sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+            <button
+              type="button"
+              className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+              aria-label="Abrir menú"
+              onClick={() => setMenuAbierto(true)}
+            >
+              <IconoMenu className="h-5 w-5" />
+            </button>
+            <div className="flex min-w-0 items-center gap-2">
+              <Isotipo tamano={28} className="shrink-0" />
+              <p className="truncate text-sm font-bold text-slate-900">
                 {sesion?.opticaNombre ?? (esMaster ? 'Administración master' : 'Enfoca')}
               </p>
-              <p className="truncate text-xs text-slate-500">
-                {sesion?.nombre} · {etiquetaRol}
-              </p>
             </div>
-          </div>
+            <button
+              type="button"
+              onClick={salir}
+              className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              aria-label="Salir"
+            >
+              <IconoSalir className="h-4 w-4" />
+            </button>
+          </header>
 
-          <div className="ml-auto hidden lg:block">
-            <SelectorOptica />
-          </div>
-
-          <nav className="ml-auto hidden items-center gap-1 lg:flex">
-            {visibles.map((enlace) => (
-              <NavLink
-                key={enlace.ruta}
-                to={enlace.ruta}
-                className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                    isActive
-                      ? 'bg-marca-50 text-marca-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`
-                }
-              >
-                <span aria-hidden className="mr-1.5">
-                  {enlace.icono}
-                </span>
-                {enlace.etiqueta}
-              </NavLink>
-            ))}
-          </nav>
-
-          <button type="button" className="boton-secundario ml-auto lg:ml-0" onClick={salir}>
-            Salir
-          </button>
-
-          <button
-            type="button"
-            className="boton-secundario lg:hidden"
-            aria-label="Abrir menú"
-            onClick={() => setMenuAbierto((abierto) => !abierto)}
-          >
-            ☰
-          </button>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-6">
+            <Outlet />
+          </main>
         </div>
+      </div>
 
-        {menuAbierto && (
-          <nav className="grid gap-1 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
-            <div className="pb-2">
-              <SelectorOptica />
-            </div>
-            {visibles.map((enlace) => (
-              <NavLink
-                key={enlace.ruta}
-                to={enlace.ruta}
+      {menuAbierto && (
+        <div className="no-imprimir fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/50"
+            onClick={() => setMenuAbierto(false)}
+            aria-hidden
+          />
+          <div className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-white shadow-xl">
+            <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-4">
+              <Isotipo tamano={32} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-extrabold tracking-tight text-slate-900">
+                  Enfoca
+                </p>
+                <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  Ópticas · Chile
+                </p>
+              </div>
+              <button
+                type="button"
                 onClick={() => setMenuAbierto(false)}
-                className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm font-semibold ${
-                    isActive ? 'bg-marca-50 text-marca-700' : 'text-slate-600'
-                  }`
-                }
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Cerrar menú"
               >
-                <span aria-hidden className="mr-2">
-                  {enlace.icono}
-                </span>
-                {enlace.etiqueta}
-              </NavLink>
-            ))}
-          </nav>
-        )}
-      </header>
+                <IconoCerrar className="h-4 w-4" />
+              </button>
+            </div>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        <Outlet />
-      </main>
+            <div className="mx-3 mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                {esMaster ? 'Óptica activa' : 'Sesión'}
+              </p>
+              {esMaster ? (
+                <div className="mt-1">
+                  <SelectorOptica />
+                </div>
+              ) : (
+                <p className="mt-1 truncate text-sm font-semibold text-slate-900">
+                  {sesion?.opticaNombre ?? 'Enfoca'}
+                </p>
+              )}
+            </div>
+
+            {navegacion}
+            {pieUsuario}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

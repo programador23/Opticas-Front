@@ -21,7 +21,7 @@ export const Isotipo = ({ tamano = 40, className = '' }: { tamano?: number; clas
     role="img"
     aria-label="Enfoca"
   >
-    <rect width="128" height="128" rx="28" fill="#1D4ED8" />
+    <rect width="128" height="128" rx="28" fill="#254EEB" />
     <path
       d="M14 64C30 40 46 30 64 30s34 10 50 34c-16 24-32 34-50 34S30 88 14 64Z"
       fill="none"
