@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Aviso, Cargando, ChipEstado, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import {
   COLORES_ESTADO,
   ETIQUETAS_ESTADO,
@@ -134,16 +134,23 @@ const TallerBoardPage = () => {
       )}
 
       {!cargando && ordenes.length > 0 && (
-        <div className="grid gap-3 overflow-x-auto lg:grid-cols-5">
+        <div className="flex gap-3 overflow-x-auto pb-2">
           {COLUMNAS.map((estado) => {
             const lista = porEstado.get(estado) ?? []
             return (
-              <section key={estado} className="min-w-[260px] rounded-xl bg-slate-200/60 p-2">
-                <header className="mb-2 flex items-center justify-between px-1">
-                  <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600">
-                    {ETIQUETAS_ESTADO[estado]}
+              <section
+                key={estado}
+                className="flex min-w-[158px] flex-1 basis-0 flex-col rounded-xl bg-slate-200/60 p-2"
+              >
+                <header className="mb-2 flex items-start justify-between gap-1.5 px-1">
+                  <h2 className="flex min-w-0 items-start gap-1.5 text-[11px] font-bold uppercase leading-tight tracking-wide text-slate-600">
+                    <span
+                      className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ring-2 ${COLORES_ESTADO[estado]}`}
+                      aria-hidden
+                    />
+                    <span className="min-w-0">{ETIQUETAS_ESTADO[estado]}</span>
                   </h2>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600">
+                  <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
                     {lista.length}
                   </span>
                 </header>
@@ -160,30 +167,23 @@ const TallerBoardPage = () => {
                     const wa = enlaceWhatsapp(orden.clienteTelefono, mensajeWhatsapp(orden))
                     return (
                       <article key={orden.id} className="rounded-lg bg-white p-3 shadow-sm">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-900">
-                              N° {orden.numeroOrden}
-                              {orden.folioLibro ? (
-                                <span className="ml-1 text-xs font-medium text-slate-500">
-                                  · folio {orden.folioLibro}
-                                </span>
-                              ) : null}
-                            </p>
-                            <p className="truncate text-xs text-slate-600">{orden.clienteNombre}</p>
-                          </div>
-                          <ChipEstado
-                            estado={orden.estado}
-                            etiqueta={ETIQUETAS_ESTADO[orden.estado]}
-                            clase={COLORES_ESTADO[orden.estado]}
-                          />
-                        </div>
+                        <p className="text-sm font-bold text-slate-900">
+                          N° {orden.numeroOrden}
+                          {orden.folioLibro ? (
+                            <span className="ml-1 text-xs font-medium text-slate-500">
+                              · folio {orden.folioLibro}
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-slate-600">
+                          {orden.clienteNombre}
+                        </p>
 
                         <p className="mt-2 line-clamp-2 text-xs text-slate-500">
                           {orden.items.map((item) => item.descripcion).join(' · ')}
                         </p>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                           <span
                             className={`rounded px-1.5 py-0.5 font-semibold ${
                               orden.atrasada
@@ -205,40 +205,42 @@ const TallerBoardPage = () => {
                           )}
                         </div>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-1">
+                        <div className="mt-3 grid gap-1">
                           {siguiente && (
                             <button
                               type="button"
-                              className="rounded-md bg-brand-600 px-2 py-1 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                              className="rounded-md bg-brand-600 px-2 py-1 text-xs font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
                               disabled={procesando === orden.id}
                               onClick={() => void mover(orden, siguiente)}
                             >
                               → {ETIQUETAS_ESTADO[siguiente]}
                             </button>
                           )}
-                          {orden.saldoClp > 0 && orden.estado !== 'ENTREGADO' && (
-                            <button
-                              type="button"
-                              className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                              onClick={() => {
-                                setCobro(orden)
-                                setMonto(orden.saldoClp)
-                                setErrorCobro(null)
-                              }}
-                            >
-                              Cobrar saldo
-                            </button>
-                          )}
-                          {wa && (
-                            <a
-                              className="rounded-md border border-emerald-300 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
-                              href={wa}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              WhatsApp
-                            </a>
-                          )}
+                          <div className="flex flex-wrap gap-1">
+                            {orden.saldoClp > 0 && orden.estado !== 'ENTREGADO' && (
+                              <button
+                                type="button"
+                                className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                onClick={() => {
+                                  setCobro(orden)
+                                  setMonto(orden.saldoClp)
+                                  setErrorCobro(null)
+                                }}
+                              >
+                                Cobrar saldo
+                              </button>
+                            )}
+                            {wa && (
+                              <a
+                                className="flex-1 rounded-md border border-emerald-300 px-2 py-1 text-center text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                                href={wa}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                WhatsApp
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </article>
                     )
