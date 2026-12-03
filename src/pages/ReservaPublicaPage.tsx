@@ -85,8 +85,9 @@ const ReservaPublicaPage = () => {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-marca-900 via-marca-700 to-sky-500 px-4 py-10">
-      <div className="mx-auto grid w-full max-w-lg gap-5">
+    <main className="min-h-screen bg-brand-950 px-4 py-10">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_20%,#254eeb55,transparent_55%),radial-gradient(circle_at_80%_70%,#1fa38544,transparent_50%)]" />
+      <div className="relative mx-auto grid w-full max-w-lg gap-5">
         {cargando && (
           <div className="rounded-2xl bg-white p-6 shadow-2xl">
             <Cargando texto="Cargando reserva…" />

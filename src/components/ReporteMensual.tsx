@@ -7,7 +7,7 @@ import { Cargando, MensajeError } from './Comunes'
 type Indicador = 'ventasClp' | 'costosClp' | 'utilidadClp'
 
 const indicadores: { clave: Indicador; nombre: string; color: string }[] = [
-  { clave: 'ventasClp', nombre: 'Ventas', color: 'bg-marca-600' },
+  { clave: 'ventasClp', nombre: 'Ventas', color: 'bg-brand-600' },
   { clave: 'costosClp', nombre: 'Costos', color: 'bg-slate-500' },
   { clave: 'utilidadClp', nombre: 'Utilidad', color: 'bg-emerald-600' },
 ]
@@ -67,7 +67,7 @@ const ReporteMensual = ({ revision }: { revision: number }) => {
           </div>
           <div className="overflow-x-auto">
             <button type="button"
-              className="block w-full min-w-[700px] rounded-lg p-1 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca-600"
+              className="block w-full min-w-[700px] rounded-lg p-1 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
               aria-label={`Gráfico de ${seleccionado.nombre}. Cambiar a ${siguiente.nombre}`}
               onClick={() => setIndicador(siguiente.clave)}>
               <span className="flex justify-between text-xs text-slate-500">

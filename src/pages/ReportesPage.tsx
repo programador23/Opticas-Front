@@ -169,7 +169,7 @@ const ReportesPage = () => {
               {
                 etiqueta: 'Margen',
                 valor: `${reporte.margenPorcentaje.toFixed(1)}%`,
-                clase: 'text-marca-700',
+                clase: 'text-brand-700',
               },
             ].map((tarjeta) => (
               <div key={tarjeta.etiqueta} className="tarjeta p-4">
@@ -210,7 +210,7 @@ const ReportesPage = () => {
                         <div>{formatoClp(linea.costoClp)}</div>
                         <button
                           type="button"
-                          className="text-xs font-semibold text-marca-700 underline disabled:opacity-50"
+                          className="text-xs font-semibold text-brand-700 underline disabled:opacity-50"
                           aria-label={`Editar costos de la orden ${linea.numeroOrden}`}
                           disabled={cargandoOrden !== null}
                           onClick={() => void editarCostos(linea.ordenId)}

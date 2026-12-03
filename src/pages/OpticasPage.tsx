@@ -163,8 +163,8 @@ const OpticasPage = () => {
               <tr>
                 <th>Óptica</th>
                 <th>RUT</th>
-                <th>Comuna</th>
-                <th>Teléfono</th>
+                <th className="hidden xl:table-cell">Comuna</th>
+                <th className="hidden xl:table-cell">Teléfono</th>
                 <th>Estado</th>
                 <th />
               </tr>
@@ -174,11 +174,14 @@ const OpticasPage = () => {
                 <tr key={optica.id}>
                   <td>
                     <p className="font-semibold text-slate-900">{optica.nombre}</p>
-                    <p className="text-xs text-slate-500">{optica.direccion}</p>
+                    <p className="text-xs text-slate-500">
+                      {optica.direccion}
+                      <span className="xl:hidden"> · {optica.comuna}</span>
+                    </p>
                   </td>
                   <td className="whitespace-nowrap">{optica.rutEmpresaFormateado}</td>
-                  <td>{optica.comuna}</td>
-                  <td>{optica.telefono ?? '—'}</td>
+                  <td className="hidden xl:table-cell">{optica.comuna}</td>
+                  <td className="hidden whitespace-nowrap xl:table-cell">{optica.telefono ?? '—'}</td>
                   <td>
                     <span
                       className={`chip ${
@@ -191,24 +194,24 @@ const OpticasPage = () => {
                     </span>
                   </td>
                   <td className="whitespace-nowrap text-right">
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-1.5">
                       <button
                         type="button"
-                        className="boton-secundario"
+                        className="boton-mini"
                         onClick={() => abrirEdicion(optica)}
                       >
                         Editar
                       </button>
                       <button
                         type="button"
-                        className="boton-secundario"
+                        className="boton-mini"
                         onClick={() => setOpticaDeUsuarios(optica)}
                       >
                         Usuarios
                       </button>
                       <button
                         type="button"
-                        className="boton-secundario"
+                        className="boton-mini"
                         onClick={() => void entrar(optica)}
                         disabled={!optica.activa}
                       >

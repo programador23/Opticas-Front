@@ -159,7 +159,7 @@ const InventarioCajaPage = () => {
                   type="button"
                   className={`px-3 py-2 text-xs font-semibold ${
                     modoCaja === modo
-                      ? 'bg-marca-600 text-white'
+                      ? 'bg-brand-600 text-white'
                       : 'bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                   onClick={() => setModoCaja(modo)}
@@ -398,25 +398,36 @@ const InventarioCajaPage = () => {
             <table className="tabla">
               <thead>
                 <tr>
-                  <th>SKU</th>
-                  <th>Tipo</th>
+                  <th className="hidden xl:table-cell">SKU</th>
+                  <th className="hidden xl:table-cell">Tipo</th>
                   <th>Descripción</th>
                   <th className="text-right">Precio</th>
-                  <th className="text-right">Costo</th>
+                  <th className="hidden text-right 2xl:table-cell">Costo</th>
                   <th className="text-center">Stock</th>
-                  <th className="text-center">Mínimo</th>
-                  <th>Estado</th>
+                  <th className="hidden text-center 2xl:table-cell">Mínimo</th>
+                  <th className="hidden xl:table-cell">Estado</th>
                   {esAdmin && <th className="text-right">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
                 {productos.map((producto) => (
                   <tr key={producto.id}>
-                    <td className="text-xs text-slate-500">{producto.sku ?? '—'}</td>
-                    <td className="text-xs">{producto.tipo}</td>
-                    <td>{producto.descripcion}</td>
-                    <td className="text-right">{formatoClp(producto.precioVentaClp)}</td>
-                    <td className="text-right text-slate-500">{formatoClp(producto.costoClp)}</td>
+                    <td className="hidden text-xs text-slate-500 xl:table-cell">
+                      {producto.sku ?? '—'}
+                    </td>
+                    <td className="hidden text-xs xl:table-cell">{producto.tipo}</td>
+                    <td className="max-w-[16rem]">
+                      <p className="truncate font-medium text-slate-900">{producto.descripcion}</p>
+                      <p className="text-xs text-slate-500 xl:hidden">
+                        {producto.sku ?? '—'} · mínimo {producto.stockMinimo}
+                      </p>
+                    </td>
+                    <td className="whitespace-nowrap text-right">
+                      {formatoClp(producto.precioVentaClp)}
+                    </td>
+                    <td className="hidden whitespace-nowrap text-right text-slate-500 2xl:table-cell">
+                      {formatoClp(producto.costoClp)}
+                    </td>
                     <td
                       className={`text-center font-bold ${
                         producto.stockBajo ? 'text-rose-700' : 'text-slate-800'
@@ -424,8 +435,10 @@ const InventarioCajaPage = () => {
                     >
                       {producto.stockActual}
                     </td>
-                    <td className="text-center text-slate-500">{producto.stockMinimo}</td>
-                    <td>
+                    <td className="hidden text-center text-slate-500 2xl:table-cell">
+                      {producto.stockMinimo}
+                    </td>
+                    <td className="hidden xl:table-cell">
                       <span
                         className={`chip ${
                           producto.activo
@@ -440,7 +453,7 @@ const InventarioCajaPage = () => {
                       <td className="text-right">
                         <button
                           type="button"
-                          className="text-xs font-semibold text-marca-700 hover:underline"
+                          className="text-xs font-semibold text-brand-700 hover:underline"
                           onClick={() => abrirFormulario(producto)}
                         >
                           Editar

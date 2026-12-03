@@ -329,7 +329,7 @@ const MesonPage = () => {
   return (
     <div className="grid min-w-0 gap-5">
       <header className="border-b border-slate-200 pb-5">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-marca-700">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">
           Atención en tienda
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Mesón</h1>
@@ -346,7 +346,7 @@ const MesonPage = () => {
           {/* Bloque 1: cliente y receta */}
           <section className="tarjeta min-w-0 rounded-2xl p-4 sm:p-5">
             <h2 className="mb-4 flex items-center gap-3 text-base font-semibold text-slate-900">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca-50 text-sm font-bold text-marca-700 ring-1 ring-marca-100">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">
                 1
               </span>
               Cliente y receta
@@ -377,7 +377,7 @@ const MesonPage = () => {
           {/* Bloque 2: armazon y cristales */}
           <section className="tarjeta min-w-0 rounded-2xl p-4 sm:p-5">
             <h2 className="mb-4 flex items-center gap-3 text-base font-semibold text-slate-900">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca-50 text-sm font-bold text-marca-700 ring-1 ring-marca-100">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">
                 2
               </span>
               Armazón y cristales
@@ -416,30 +416,30 @@ const MesonPage = () => {
                               ? agregarProducto(producto, 'ARMAZON')
                               : agregarArmazonSinStock(producto)
                           }
-                          className="group flex min-h-[72px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-marca-400 hover:bg-marca-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
+                          className="group flex min-h-[72px] w-full min-w-0 flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-brand-400 hover:bg-brand-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
                         >
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-marca-800">
-                              {producto.descripcion}
-                            </span>
-                            <span className="mt-1 block text-sm font-bold text-slate-900">
+                          <span className="block w-full truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-brand-800">
+                            {producto.descripcion}
+                          </span>
+                          <span className="flex w-full flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-slate-900">
                               {formatoClp(producto.precioVentaClp)}
                             </span>
-                          </span>
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                              producto.stockActual <= 0
-                                ? 'bg-slate-100 text-slate-600'
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                producto.stockActual <= 0
+                                  ? 'bg-slate-100 text-slate-600'
+                                  : producto.stockBajo
+                                    ? 'bg-amber-50 text-amber-800'
+                                    : 'bg-emerald-50 text-emerald-800'
+                              }`}
+                            >
+                              {producto.stockActual <= 0
+                                ? 'Bajo pedido'
                                 : producto.stockBajo
-                                  ? 'bg-amber-50 text-amber-800'
-                                  : 'bg-emerald-50 text-emerald-800'
-                            }`}
-                          >
-                            {producto.stockActual <= 0
-                              ? 'Bajo pedido'
-                              : producto.stockBajo
-                                ? `Stock bajo · ${producto.stockActual}`
-                                : `${producto.stockActual} disponibles`}
+                                  ? `Stock bajo · ${producto.stockActual}`
+                                  : `${producto.stockActual} disponibles`}
+                            </span>
                           </span>
                         </button>
                       ))}
@@ -461,30 +461,30 @@ const MesonPage = () => {
                           type="button"
                           disabled={producto.stockActual <= 0}
                           onClick={() => agregarProducto(producto, 'CRISTAL_STOCK')}
-                          className="group flex min-h-[72px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-marca-400 hover:bg-marca-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
+                          className="group flex min-h-[72px] w-full min-w-0 flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-brand-400 hover:bg-brand-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
                         >
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-marca-800">
-                              {producto.descripcion}
-                            </span>
-                            <span className="mt-1 block text-sm font-bold text-slate-900">
+                          <span className="block w-full truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-brand-800">
+                            {producto.descripcion}
+                          </span>
+                          <span className="flex w-full flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-slate-900">
                               {formatoClp(producto.precioVentaClp)}
                             </span>
-                          </span>
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                              producto.stockActual <= 0
-                                ? 'bg-slate-100 text-slate-600'
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                producto.stockActual <= 0
+                                  ? 'bg-slate-100 text-slate-600'
+                                  : producto.stockBajo
+                                    ? 'bg-amber-50 text-amber-800'
+                                    : 'bg-emerald-50 text-emerald-800'
+                              }`}
+                            >
+                              {producto.stockActual <= 0
+                                ? 'Sin stock'
                                 : producto.stockBajo
-                                  ? 'bg-amber-50 text-amber-800'
-                                  : 'bg-emerald-50 text-emerald-800'
-                            }`}
-                          >
-                            {producto.stockActual <= 0
-                              ? 'Sin stock'
-                              : producto.stockBajo
-                                ? `Stock bajo · ${producto.stockActual}`
-                                : `${producto.stockActual} disponibles`}
+                                  ? `Stock bajo · ${producto.stockActual}`
+                                  : `${producto.stockActual} disponibles`}
+                            </span>
                           </span>
                         </button>
                       ))}
@@ -684,7 +684,7 @@ const MesonPage = () => {
         <aside className="grid min-w-0 content-start gap-4 lg:sticky lg:top-24 lg:self-start">
           <section className="tarjeta min-w-0 rounded-2xl p-4 shadow-md sm:p-5">
             <h2 className="mb-4 flex items-center gap-3 text-base font-semibold text-slate-900">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca-50 text-sm font-bold text-marca-700 ring-1 ring-marca-100">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">
                 3
               </span>
               Resumen y abonos

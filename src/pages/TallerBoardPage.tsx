@@ -209,7 +209,7 @@ const TallerBoardPage = () => {
                           {siguiente && (
                             <button
                               type="button"
-                              className="rounded-md bg-marca-600 px-2 py-1 text-xs font-semibold text-white hover:bg-marca-700 disabled:opacity-50"
+                              className="rounded-md bg-brand-600 px-2 py-1 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                               disabled={procesando === orden.id}
                               onClick={() => void mover(orden, siguiente)}
                             >
