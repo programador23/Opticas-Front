@@ -296,6 +296,17 @@ const OpticasPage = () => {
                         <p className="text-xs text-slate-500">
                           {optica.suscripcion.ciclo === 'ANUAL' ? 'Anual' : 'Mensual'}
                         </p>
+                        <p
+                          className={`text-xs lg:hidden ${
+                            optica.suscripcion.diasRestantes <= 5
+                              ? 'font-semibold text-rose-600'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {optica.suscripcion.diasRestantes === 0
+                            ? 'Vence hoy'
+                            : `${optica.suscripcion.diasRestantes} días`}
+                        </p>
                       </div>
                     ) : (
                       <span className="text-slate-400">—</span>
