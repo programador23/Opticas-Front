@@ -64,16 +64,25 @@ export const Modal = ({
   titulo,
   children,
   onCerrar,
+  ancho = 'lg',
 }: {
   abierto: boolean
   titulo: string
   children: ReactNode
   onCerrar: () => void
+  /** Ancho maximo del panel. 'lg' por defecto; 'amplio' para formularios anchos. */
+  ancho?: 'lg' | 'amplio' | 'completo'
 }) => {
   if (!abierto) return null
+  const claseAncho =
+    ancho === 'completo'
+      ? 'max-w-6xl'
+      : ancho === 'amplio'
+        ? 'max-w-4xl'
+        : 'max-w-lg'
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4">
-      <div className="mt-10 w-full max-w-lg rounded-xl bg-white shadow-xl">
+      <div className={`mt-10 w-full ${claseAncho} rounded-xl bg-white shadow-xl`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h2 className="text-base font-bold text-slate-900">{titulo}</h2>
           <button

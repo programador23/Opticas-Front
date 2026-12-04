@@ -145,7 +145,7 @@ const RecetasTecnologoPage = () => {
         </div>
       )}
 
-      <Modal abierto={modalAbierto} titulo="Ingresar receta" onCerrar={cerrar}>
+      <Modal abierto={modalAbierto} titulo="Ingresar receta" onCerrar={cerrar} ancho="completo">
         <div className="grid gap-4">
           <BuscadorCliente cliente={cliente} onSeleccionar={setCliente} />
 

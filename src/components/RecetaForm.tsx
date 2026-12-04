@@ -235,12 +235,12 @@ const RecetaForm = ({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-max w-full text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-1 py-1 text-left">Ojo</th>
+                  <th className="w-12 px-1 py-1 text-left">Ojo</th>
                   {COLUMNAS.map((columna) => (
-                    <th key={columna.campo} className="whitespace-nowrap px-1 py-1">
+                    <th key={columna.campo} className="px-1 py-1">
                       {columna.titulo}
                       {columna.sufijo && (
                         <span className="ml-0.5 font-normal normal-case text-slate-400">
@@ -277,7 +277,7 @@ const RecetaForm = ({
                       return (
                         <td key={campo} className="px-1 py-1">
                           <input
-                            className={`campo px-2 py-1 text-center ${
+                            className={`campo min-w-0 px-2 py-1 text-center ${
                               tieneError ? 'border-rose-400 bg-rose-50' : ''
                             }`}
                             inputMode={columna.soloEntero ? 'numeric' : 'decimal'}
