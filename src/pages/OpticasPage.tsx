@@ -311,7 +311,7 @@ const OpticasPage = () => {
               <input
                 id="rutEmpresa"
                 className="campo"
-                placeholder="76.543.210-3"
+                placeholder="76543210-3"
                 value={formulario.rutEmpresa}
                 onChange={(evento) => actualizar('rutEmpresa', formatearRut(evento.target.value))}
                 required

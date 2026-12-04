@@ -113,7 +113,7 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
           <input
             id="rut-cliente"
             className={`campo ${rutValido === false ? 'border-rose-400' : ''}`}
-            placeholder="12.345.678-5"
+            placeholder="12345678-5"
             maxLength={12}
             aria-describedby={errorLongitudRut ? 'error-longitud-rut' : undefined}
             value={rut}

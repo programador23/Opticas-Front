@@ -4,7 +4,7 @@ import { Aviso, Cargando, MensajeError } from '../components/Comunes'
 import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { Isotipo } from '../components/Marca'
-import { formatoFecha, hoyIso, normalizarTelefonoChile, validarRut } from '../lib/formato'
+import { formatearRut, formatoFecha, hoyIso, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { aplicarColorMarca } from '../lib/paleta'
 import { urlLogoOptica } from '../services/apiClientes'
 import { crearReservaPublica, obtenerReservaPublica, type ReservaPublica } from '../services/apiAgenda'
@@ -188,8 +188,8 @@ const ReservaPublicaPage = () => {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="etiqueta" htmlFor="reserva-rut">RUT (opcional)</label>
-                    <input id="reserva-rut" className="campo" placeholder="12.345.678-5" value={rut}
-                      onChange={(evento) => setRut(evento.target.value)} />
+                    <input id="reserva-rut" className="campo" placeholder="12345678-5" value={rut}
+                      onChange={(evento) => setRut(formatearRut(evento.target.value))} />
                   </div>
                   <div>
                     <label className="etiqueta" htmlFor="reserva-telefono">Teléfono</label>

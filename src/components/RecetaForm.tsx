@@ -214,7 +214,7 @@ const RecetaForm = ({
                 className="campo"
                 value={nueva.profesionalRut ?? ''}
                 onChange={(evento) => actualizar({ profesionalRut: formatearRut(evento.target.value) })}
-                placeholder="11.111.111-1"
+                placeholder="11111111-1"
               />
             </div>
           </div>
