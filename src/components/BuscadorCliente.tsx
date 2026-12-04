@@ -3,6 +3,7 @@ import { crearCliente, clientePorRut } from '../services/apiClientes'
 import { formatearRut, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { ErrorApi } from '../services/clienteHttp'
 import TelefonoChileInput from './TelefonoChileInput'
+import { IconoIntercambiar } from './Iconos'
 
 export interface ClienteSeleccionado {
   id: number
@@ -96,7 +97,12 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
             {cliente.telefonoWhatsapp ? ` · ${cliente.telefonoWhatsapp}` : ''}
           </p>
         </div>
-        <button type="button" className="boton-secundario" onClick={() => onSeleccionar(null)}>
+        <button
+          type="button"
+          className="boton-secundario inline-flex items-center gap-1.5"
+          onClick={() => onSeleccionar(null)}
+        >
+          <IconoIntercambiar className="h-4 w-4" />
           Cambiar
         </button>
       </div>
