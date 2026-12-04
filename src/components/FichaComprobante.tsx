@@ -172,6 +172,17 @@ const FichaComprobante = ({ atencion }: { atencion: Atencion }) => (
         <div className="border-t border-slate-400 pt-1">Timbre</div>
       </div>
     </div>
+
+    {atencion.hashSha256 ? (
+      <div className="mt-6 border-t border-slate-300 pt-2 text-[10px] leading-tight text-slate-500">
+        <p className="font-semibold uppercase tracking-wide">Firma electrónica simple</p>
+        <p className="mt-1 break-all font-mono">SHA-256: {atencion.hashSha256}</p>
+        <p className="mt-1">
+          Firmado el {formatoFechaHora(atencion.firmadoEn ?? atencion.creadoEn)}
+          {atencion.firmaValida ? ' · Integridad verificada' : ' · ADVERTENCIA: contenido alterado'}
+        </p>
+      </div>
+    ) : null}
   </div>
 )
 

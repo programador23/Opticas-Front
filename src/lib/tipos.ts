@@ -432,6 +432,10 @@ export interface Atencion {
   derivado: boolean
   motivoDerivacion: string | null
   creadoEn: string
+  hashSha256: string | null
+  firmadoEn: string | null
+  firmadoPor: number | null
+  firmaValida: boolean
 }
 
 export interface AtencionSolicitud {
