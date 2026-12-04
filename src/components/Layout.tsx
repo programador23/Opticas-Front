@@ -7,6 +7,7 @@ import { Isotipo } from './Marca'
 import {
   IconoAgenda,
   IconoAuditoria,
+  IconoInicio,
   IconoCerrar,
   IconoInventario,
   IconoMenu,
@@ -22,7 +23,7 @@ const operacion = [
   { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson, soloMostrador: true },
   { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller, soloMostrador: true },
   { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas, soloMostrador: true },
-  { ruta: '/inicio', etiqueta: 'Inicio', Icono: IconoMeson, soloTecnologo: true },
+  { ruta: '/inicio', etiqueta: 'Inicio', Icono: IconoInicio, soloTecnologo: true },
   { ruta: '/mis-recetas', etiqueta: 'Mis Recetas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/mis-fichas', etiqueta: 'Mis Fichas Clínicas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario, soloMostrador: true },

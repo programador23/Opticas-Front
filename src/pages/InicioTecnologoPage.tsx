@@ -3,11 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Cargando, MensajeError, Modal } from '../components/Comunes'
 import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
+import { IconoChevron } from '../components/Iconos'
 import FichaClinicaPage from './FichaClinicaPage'
 import { formatoFechaHora } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
 import type { Atencion, Cita } from '../lib/tipos'
 import { misAtenciones } from '../services/apiAtenciones'
+import { clientePorRut } from '../services/apiClientes'
 import { solicitar } from '../services/clienteHttp'
 
 const hoy = () => new Date().toISOString().slice(0, 10)
@@ -21,6 +23,7 @@ const InicioTecnologoPage = () => {
   const [error, setError] = useState<unknown>(null)
   const [pacienteSeleccionado, setPacienteSeleccionado] = useState<ClienteSeleccionado | null>(null)
   const [fichaDe, setFichaDe] = useState<{ id: number; nombre: string } | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -35,6 +38,31 @@ const InicioTecnologoPage = () => {
   }, [])
 
   useEffect(cargar, [cargar])
+
+  /**
+   * Busca al paciente de la cita por su RUT y abre su ficha. Si la cita no
+   * tiene RUT no hay nada que buscar: se avisa al usuario.
+   */
+  const buscarPorRut = async (rut: string | null) => {
+    if (!rut) {
+      setAviso('Esta cita no tiene RUT registrado. Búsquelo por nombre.')
+      return
+    }
+    setAviso(null)
+    try {
+      const encontrado = await clientePorRut(rut)
+      setPacienteSeleccionado({
+        id: encontrado.id,
+        rut: encontrado.rut,
+        rutFormateado: encontrado.rutFormateado,
+        nombreCompleto: encontrado.nombreCompleto,
+        telefonoWhatsapp: encontrado.telefonoWhatsapp,
+      })
+      setFichaDe({ id: encontrado.id, nombre: encontrado.nombreCompleto })
+    } catch {
+      setAviso(`No se encontró un paciente con RUT ${rut}.`)
+    }
+  }
 
   const atencionesHoy = atenciones.filter(
     (atencion) => atencion.fechaHora.slice(0, 10) === hoy(),
@@ -56,6 +84,10 @@ const InicioTecnologoPage = () => {
       </header>
 
       {error != null && <MensajeError error={error} onReintentar={cargar} />}
+
+      {aviso ? (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{aviso}</p>
+      ) : null}
 
       <section className="tarjeta p-4">
         <p className="mb-3 text-sm font-semibold text-slate-700">Buscar o agregar paciente</p>
@@ -96,17 +128,31 @@ const InicioTecnologoPage = () => {
                   {citas.slice(0, 5).map((cita) => (
                     <li
                       key={cita.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm"
                     >
-                      <div>
-                        <p className="font-semibold text-slate-800">{cita.pacienteNombre}</p>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-800">
+                          {cita.pacienteNombre}
+                        </p>
                         <p className="text-xs text-slate-500">
                           {cita.inicio.slice(11, 16)}
+                          {cita.pacienteRut ? ` · ${cita.pacienteRut}` : ''}
                         </p>
                       </div>
-                      <span className="chip bg-slate-100 text-slate-700 ring-slate-200">
-                        {cita.estado}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="chip bg-slate-100 text-slate-700 ring-slate-200">
+                          {cita.estado}
+                        </span>
+                        <button
+                          type="button"
+                          className="rounded-md p-1 text-brand-700 transition hover:bg-brand-50"
+                          title="Buscar la ficha de este paciente"
+                          aria-label={`Buscar la ficha de ${cita.pacienteNombre}`}
+                          onClick={() => buscarPorRut(cita.pacienteRut)}
+                        >
+                          <IconoChevron className="h-4 w-4" />
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
