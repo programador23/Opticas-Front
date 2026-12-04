@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Cargando, MensajeError } from '../components/Comunes'
+import { Cargando, MensajeError, Modal } from '../components/Comunes'
+import FichaClinicaPage from './FichaClinicaPage'
 import { formatoFechaHora } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
-import type { Atencion, Cita } from '../lib/tipos'
+import type { Atencion, Cita, Cliente } from '../lib/tipos'
 import { misAtenciones } from '../services/apiAtenciones'
+import { buscarClientes } from '../services/apiClientes'
 import { solicitar } from '../services/clienteHttp'
 
 const hoy = () => new Date().toISOString().slice(0, 10)
@@ -15,6 +17,10 @@ const InicioTecnologoPage = () => {
   const [atenciones, setAtenciones] = useState<Atencion[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
+  const [texto, setTexto] = useState('')
+  const [pacientes, setPacientes] = useState<Cliente[]>([])
+  const [buscando, setBuscando] = useState(false)
+  const [fichaDe, setFichaDe] = useState<{ id: number; nombre: string } | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -29,6 +35,22 @@ const InicioTecnologoPage = () => {
   }, [])
 
   useEffect(cargar, [cargar])
+
+  useEffect(() => {
+    const limpio = texto.trim()
+    if (limpio.length < 2) {
+      setPacientes([])
+      return
+    }
+    setBuscando(true)
+    const temporizador = setTimeout(() => {
+      buscarClientes(limpio, 0, 8)
+        .then((pagina) => setPacientes(pagina.contenido))
+        .catch(() => setPacientes([]))
+        .finally(() => setBuscando(false))
+    }, 300)
+    return () => clearTimeout(temporizador)
+  }, [texto])
 
   const atencionesHoy = atenciones.filter(
     (atencion) => atencion.fechaHora.slice(0, 10) === hoy(),
@@ -50,6 +72,46 @@ const InicioTecnologoPage = () => {
       </header>
 
       {error != null && <MensajeError error={error} onReintentar={cargar} />}
+
+      <section className="tarjeta p-4">
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium text-slate-600">Buscar paciente</span>
+          <input
+            className="campo"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder="Nombre o RUT del paciente"
+          />
+        </label>
+        {texto.trim().length >= 2 ? (
+          <div className="mt-3 grid gap-2">
+            {buscando ? (
+              <p className="text-sm text-slate-500">Buscando…</p>
+            ) : pacientes.length === 0 ? (
+              <p className="text-sm text-slate-500">Sin resultados para «{texto.trim()}».</p>
+            ) : (
+              pacientes.map((paciente) => (
+                <button
+                  key={paciente.id}
+                  type="button"
+                  className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-left text-sm transition hover:border-brand-300 hover:bg-slate-50"
+                  onClick={() =>
+                    setFichaDe({ id: paciente.id, nombre: paciente.nombreCompleto })
+                  }
+                >
+                  <span>
+                    <span className="font-semibold text-slate-800">
+                      {paciente.nombreCompleto}
+                    </span>
+                    <span className="ml-2 text-xs text-slate-500">{paciente.rut}</span>
+                  </span>
+                  <span className="text-xs font-semibold text-brand-700">Ver ficha</span>
+                </button>
+              ))
+            )}
+          </div>
+        ) : null}
+      </section>
 
       {cargando ? (
         <Cargando texto="Cargando resumen…" />
@@ -131,14 +193,29 @@ const InicioTecnologoPage = () => {
               )}
             </article>
           </section>
-
-          <section className="grid gap-3 sm:grid-cols-3">
-            <Acceso ruta="/mis-recetas" titulo="Ingresar receta" detalle="Emitir una receta nueva" />
-            <Acceso ruta="/mis-fichas" titulo="Fichas clínicas" detalle="Historial de sus pacientes" />
-            <Acceso ruta="/agenda" titulo="Agenda" detalle="Citas y horario" />
-          </section>
         </>
       )}
+
+      <Modal
+        abierto={fichaDe !== null}
+        titulo="Ficha clínica"
+        onCerrar={() => {
+          setFichaDe(null)
+          cargar()
+        }}
+        ancho="completo"
+      >
+        {fichaDe ? (
+          <FichaClinicaPage
+            clienteId={fichaDe.id}
+            clienteNombre={fichaDe.nombre}
+            onCerrar={() => {
+              setFichaDe(null)
+              cargar()
+            }}
+          />
+        ) : null}
+      </Modal>
     </div>
   )
 }
@@ -166,14 +243,5 @@ const Tarjeta = ({
   </div>
 )
 
-const Acceso = ({ ruta, titulo, detalle }: { ruta: string; titulo: string; detalle: string }) => (
-  <Link
-    to={ruta}
-    className="tarjeta flex flex-col gap-1 p-4 transition hover:border-brand-300 hover:shadow-sm"
-  >
-    <span className="text-sm font-semibold text-slate-800">{titulo}</span>
-    <span className="text-xs text-slate-500">{detalle}</span>
-  </Link>
-)
 
 export default InicioTecnologoPage
