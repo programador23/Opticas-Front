@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { formatoFecha } from '../lib/formato'
 import { useSuscripcion } from '../lib/useSuscripcion'
 
@@ -75,9 +76,16 @@ const ResumenSuscripcion = () => {
 
       {porVencer && (
         <p className="mt-1 text-[11px] leading-snug text-rose-600">
-          Contacta al administrador master para renovar y no perder el acceso.
+          Renueva ahora para no perder el acceso.
         </p>
       )}
+
+      <Link
+        to="/pago"
+        className="mt-2 block rounded-lg bg-brand-600 px-3 py-1.5 text-center text-xs font-semibold text-white transition hover:bg-brand-700"
+      >
+        {suscripcion.estado === 'PRUEBA' ? 'Contratar plan' : 'Renovar plan'}
+      </Link>
     </div>
   )
 }

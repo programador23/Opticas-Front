@@ -11,6 +11,7 @@ import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
 import OpticasPage from './pages/OpticasPage'
 import PlanesPage from './pages/PlanesPage'
+import PagoPage from './pages/PagoPage'
 import ReservaPublicaPage from './pages/ReservaPublicaPage'
 import RegistroPage from './pages/RegistroPage'
 
@@ -105,6 +106,14 @@ const App = () => {
         />
         <Route path="opticas" element={<OpticasPage />} />
         <Route path="planes" element={<PlanesPage />} />
+        <Route
+          path="pago"
+          element={
+            <RutaConOptica>
+              <PagoPage />
+            </RutaConOptica>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to={autenticado ? destinoInicial : '/login'} replace />} />
     </Routes>

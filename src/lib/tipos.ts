@@ -211,6 +211,25 @@ export interface RegistroCreado {
   diasPrueba: number
 }
 
+export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'CANCELADO' | 'EXPIRADO'
+
+export interface Pago {
+  id: number
+  opticaId: number
+  suscripcionId: number | null
+  planCodigo: string
+  planNombre: string
+  ciclo: CicloSuscripcion
+  montoClp: number
+  descuentoClp: number
+  estado: EstadoPago
+  proveedor: string
+  urlCheckout: string | null
+  simulado: boolean
+  creadoEn: string
+  pagadoEn: string | null
+}
+
 export interface Pagina<T> {
   contenido: T[]
   pagina: number
