@@ -23,6 +23,7 @@ const operacion = [
   { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller, soloMostrador: true },
   { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas, soloMostrador: true },
   { ruta: '/mis-recetas', etiqueta: 'Mis Recetas', Icono: IconoRecetas, soloTecnologo: true },
+  { ruta: '/mis-fichas', etiqueta: 'Mis Fichas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario, soloMostrador: true },
   { ruta: '/agenda', etiqueta: 'Agenda', Icono: IconoAgenda },
 ]

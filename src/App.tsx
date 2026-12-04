@@ -7,6 +7,7 @@ import MesonPage from './pages/MesonPage'
 import TallerBoardPage from './pages/TallerBoardPage'
 import LibroRecetasPage from './pages/LibroRecetasPage'
 import RecetasTecnologoPage from './pages/RecetasTecnologoPage'
+import MisFichasPage from './pages/MisFichasPage'
 import InventarioCajaPage from './pages/InventarioCajaPage'
 import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
@@ -110,6 +111,14 @@ const App = () => {
           element={
             <RutaConOptica>
               <RecetasTecnologoPage />
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="mis-fichas"
+          element={
+            <RutaConOptica>
+              <MisFichasPage />
             </RutaConOptica>
           }
         />
