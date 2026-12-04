@@ -103,6 +103,54 @@ export interface RespuestaLogin {
   sesion: Sesion
 }
 
+export interface Plan {
+  id: number
+  codigo: string
+  nombre: string
+  descripcion: string | null
+  precioMensualClp: number
+  precioAnualClp: number
+  maxUsuarios?: number | null
+  destacado: boolean
+}
+
+export type CicloSuscripcion = 'MENSUAL' | 'ANUAL'
+
+export type EstadoSuscripcion = 'PRUEBA' | 'ACTIVA' | 'VENCIDA' | 'CANCELADA'
+
+export interface Suscripcion {
+  id: number
+  opticaId: number
+  planCodigo: string
+  planNombre: string
+  ciclo: CicloSuscripcion
+  estado: EstadoSuscripcion
+  inicio: string
+  fin: string
+  montoClp: number
+  diasRestantes: number
+  vigente: boolean
+}
+
+export interface SolicitudRegistro {
+  nombreOptica: string
+  rutEmpresa: string
+  direccion: string
+  comuna: string
+  telefono?: string
+  colorMarca: string
+  adminNombre: string
+  adminEmail: string
+  adminPassword: string
+}
+
+export interface RegistroCreado {
+  opticaId: number
+  nombre: string
+  slug: string
+  diasPrueba: number
+}
+
 export interface Pagina<T> {
   contenido: T[]
   pagina: number

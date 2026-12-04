@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useSesion } from '../lib/SesionContexto'
 import { ErrorApi } from '../services/clienteHttp'
 import { Isotipo } from '../components/Marca'
@@ -243,6 +243,12 @@ const LoginPage = () => {
 
           <p className="mt-8 text-center text-xs text-slate-400">
             Enfoca · Software para ópticas
+          </p>
+          <p className="mt-2 text-center text-xs text-slate-500">
+            ¿Todavía no tienes cuenta?{' '}
+            <Link to="/registro" className="font-semibold text-brand-700 hover:underline">
+              Regístrate gratis
+            </Link>
           </p>
         </div>
       </div>

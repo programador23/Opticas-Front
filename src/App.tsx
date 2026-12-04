@@ -11,6 +11,7 @@ import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
 import OpticasPage from './pages/OpticasPage'
 import ReservaPublicaPage from './pages/ReservaPublicaPage'
+import RegistroPage from './pages/RegistroPage'
 
 const RutaProtegida = ({ children }: { children: ReactNode }) => {
   const { autenticado } = useSesion()
@@ -36,6 +37,10 @@ const App = () => {
   return (
     <Routes>
       <Route path="/agenda/:slug" element={<ReservaPublicaPage />} />
+      <Route
+        path="/registro"
+        element={autenticado ? <Navigate to={destinoInicial} replace /> : <RegistroPage />}
+      />
       <Route
         path="/login"
         element={autenticado ? <Navigate to={destinoInicial} replace /> : <LoginPage />}

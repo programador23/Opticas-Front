@@ -8,14 +8,21 @@ import {
   subirLogoOptica,
   urlLogoOptica,
 } from '../services/apiClientes'
+import { activarSuscripcion, listarPlanes } from '../services/apiSuscripciones'
 import { ErrorApi } from '../services/clienteHttp'
-import { normalizarTelefonoChile } from '../lib/formato'
+import { formatoClp, normalizarTelefonoChile } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
 import { Isotipo } from '../components/Marca'
-import type { Optica, SolicitudActualizacionOptica, SolicitudOptica } from '../lib/tipos'
+import type {
+  CicloSuscripcion,
+  Optica,
+  Plan,
+  SolicitudActualizacionOptica,
+  SolicitudOptica,
+} from '../lib/tipos'
 
 const formularioVacio: SolicitudOptica = {
   nombre: '',
@@ -45,6 +52,12 @@ const OpticasPage = () => {
   const [subiendoLogo, setSubiendoLogo] = useState(false)
   const [errorLogo, setErrorLogo] = useState<string | null>(null)
   const entradaLogo = useRef<HTMLInputElement>(null)
+  const [planes, setPlanes] = useState<Plan[]>([])
+  const [opticaDePlan, setOpticaDePlan] = useState<Optica | null>(null)
+  const [planElegido, setPlanElegido] = useState('PRO')
+  const [cicloElegido, setCicloElegido] = useState<CicloSuscripcion>('MENSUAL')
+  const [activando, setActivando] = useState(false)
+  const [errorPlan, setErrorPlan] = useState<string | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -58,6 +71,38 @@ const OpticasPage = () => {
   useEffect(() => {
     if (esMaster) cargar()
   }, [esMaster, cargar])
+
+  useEffect(() => {
+    if (!esMaster) return
+    listarPlanes()
+      .then(setPlanes)
+      .catch(() => setPlanes([]))
+  }, [esMaster])
+
+  const abrirPlan = (optica: Optica) => {
+    setOpticaDePlan(optica)
+    setPlanElegido('PRO')
+    setCicloElegido('MENSUAL')
+    setErrorPlan(null)
+  }
+
+  const confirmarPlan = async () => {
+    if (!opticaDePlan) return
+    setActivando(true)
+    setErrorPlan(null)
+    try {
+      const suscripcion = await activarSuscripcion(opticaDePlan.id, planElegido, cicloElegido)
+      setAviso(
+        `Suscripción de "${opticaDePlan.nombre}" activada: ${suscripcion.planNombre} ` +
+          `${suscripcion.ciclo.toLowerCase()} hasta ${suscripcion.fin}`,
+      )
+      setOpticaDePlan(null)
+    } catch (ex) {
+      setErrorPlan(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible activar la suscripción')
+    } finally {
+      setActivando(false)
+    }
+  }
 
   const abrirFormulario = () => {
     setOpticaEnEdicion(null)
@@ -266,6 +311,13 @@ const OpticasPage = () => {
                         onClick={() => setOpticaDeUsuarios(optica)}
                       >
                         Usuarios
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-mini"
+                        onClick={() => abrirPlan(optica)}
+                      >
+                        Plan
                       </button>
                       <button
                         type="button"
@@ -559,6 +611,102 @@ const OpticasPage = () => {
         optica={opticaDeUsuarios}
         onCerrar={() => setOpticaDeUsuarios(null)}
       />
+
+      <Modal
+        abierto={opticaDePlan !== null}
+        titulo={`Plan de ${opticaDePlan?.nombre ?? ''}`}
+        onCerrar={() => setOpticaDePlan(null)}
+      >
+        <div className="grid gap-3">
+          <p className="text-sm text-slate-600">
+            Active o renueve el cobro de esta óptica. La suscripción anterior queda cerrada.
+          </p>
+
+          <div>
+            <p className="etiqueta">Plan</p>
+            <div className="grid gap-2">
+              {planes.map((plan) => (
+                <label
+                  key={plan.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${
+                    planElegido === plan.codigo
+                      ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-300'
+                      : 'border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="plan"
+                    className="mt-1"
+                    checked={planElegido === plan.codigo}
+                    onChange={() => setPlanElegido(plan.codigo)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-slate-900">{plan.nombre}</span>
+                      <span className="text-sm font-bold text-slate-900">
+                        {formatoClp(plan.precioMensualClp)}
+                        <span className="text-xs font-medium text-slate-500"> /mes</span>
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      {plan.maxUsuarios == null
+                        ? 'Usuarios ilimitados'
+                        : `Hasta ${plan.maxUsuarios} usuarios`}
+                      {' · '}
+                      {formatoClp(plan.precioAnualClp)} al año
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="etiqueta">Ciclo de cobro</p>
+            <div className="flex gap-2">
+              {(['MENSUAL', 'ANUAL'] as const).map((ciclo) => (
+                <button
+                  key={ciclo}
+                  type="button"
+                  onClick={() => setCicloElegido(ciclo)}
+                  className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                    cicloElegido === ciclo
+                      ? 'border-brand-500 bg-brand-600 text-white'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {ciclo === 'MENSUAL' ? 'Mensual' : 'Anual'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {errorPlan && (
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+              {errorPlan}
+            </p>
+          )}
+
+          <div className="mt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setOpticaDePlan(null)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-primario"
+              disabled={activando || planes.length === 0}
+              onClick={() => void confirmarPlan()}
+            >
+              {activando ? 'Activando…' : 'Activar suscripción'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
