@@ -8,6 +8,7 @@ import TallerBoardPage from './pages/TallerBoardPage'
 import LibroRecetasPage from './pages/LibroRecetasPage'
 import RecetasTecnologoPage from './pages/RecetasTecnologoPage'
 import MisFichasPage from './pages/MisFichasPage'
+import InicioTecnologoPage from './pages/InicioTecnologoPage'
 import InventarioCajaPage from './pages/InventarioCajaPage'
 import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
@@ -57,7 +58,7 @@ const App = () => {
   const { autenticado, esMaster, sesion } = useSesion()
   const destinoInicial =
     sesion?.rol === 'TECNOLOGO'
-      ? '/agenda'
+      ? '/inicio'
       : esMaster && sesion?.opticaId == null
         ? '/opticas'
         : '/meson'
@@ -119,6 +120,14 @@ const App = () => {
           element={
             <RutaConOptica>
               <MisFichasPage />
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="inicio"
+          element={
+            <RutaConOptica>
+              <InicioTecnologoPage />
             </RutaConOptica>
           }
         />

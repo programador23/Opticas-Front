@@ -12,7 +12,8 @@ export const obtenerAtencion = (id: number) => solicitar<Atencion>(`/api/atencio
 export const historialClinico = (clienteId: number) =>
   solicitar<Atencion[]>(`/api/atenciones/cliente/${clienteId}`)
 
-export const misAtenciones = () => solicitar<Atencion[]>('/api/atenciones/mias')
+export const misAtenciones = (texto?: string) =>
+  solicitar<Atencion[]>('/api/atenciones/mias', texto ? { texto } : undefined)
 
 export const permisoFicha = () =>
   solicitar<{ puedeCrear: boolean }>('/api/atenciones/permiso')

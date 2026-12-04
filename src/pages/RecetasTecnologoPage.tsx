@@ -29,15 +29,16 @@ const RecetasTecnologoPage = () => {
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
   const [detalle, setDetalle] = useState<Receta | null>(null)
   const [fichaDe, setFichaDe] = useState<{ id: number; nombre: string } | null>(null)
+  const [texto, setTexto] = useState('')
 
   const cargar = useCallback(() => {
     setCargando(true)
     setError(null)
-    libroRecetas({ pagina: 0, tamano: 50 })
+    libroRecetas({ texto: texto || undefined, pagina: 0, tamano: 50 })
       .then((pagina) => setRecetas(pagina.contenido))
       .catch(setError)
       .finally(() => setCargando(false))
-  }, [])
+  }, [texto])
 
   useEffect(() => {
     cargar()
@@ -101,6 +102,18 @@ const RecetasTecnologoPage = () => {
           + Ingresar receta
         </button>
       </header>
+
+      <section className="tarjeta p-3">
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium text-slate-600">Buscar paciente</span>
+          <input
+            className="campo"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder="Nombre o RUT del paciente"
+          />
+        </label>
+      </section>
 
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error != null && <MensajeError error={error} onReintentar={cargar} />}

@@ -14,15 +14,16 @@ const MisFichasPage = () => {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
   const [fichaDe, setFichaDe] = useState<{ id: number; nombre: string } | null>(null)
+  const [texto, setTexto] = useState('')
 
   const cargar = useCallback(() => {
     setCargando(true)
     setError(null)
-    misAtenciones()
+    misAtenciones(texto || undefined)
       .then(setAtenciones)
       .catch(setError)
       .finally(() => setCargando(false))
-  }, [])
+  }, [texto])
 
   useEffect(cargar, [cargar])
 
@@ -41,6 +42,18 @@ const MisFichasPage = () => {
           </p>
         </div>
       </header>
+
+      <section className="tarjeta p-3">
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium text-slate-600">Buscar paciente</span>
+          <input
+            className="campo"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder="Nombre o RUT del paciente"
+          />
+        </label>
+      </section>
 
       {error != null && <MensajeError error={error} onReintentar={cargar} />}
 
