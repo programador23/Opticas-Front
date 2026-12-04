@@ -395,3 +395,74 @@ export interface Auditoria {
   agente: string | null
   ocurridoEn: string
 }
+
+export interface Atencion {
+  id: number
+  clienteId: number
+  clienteNombre: string
+  clienteRut: string
+  profesionalId: number
+  profesionalNombre: string
+  citaId: number | null
+  fechaHora: string
+  motivoConsulta: string | null
+  antecedentes: string | null
+  usaLentes: boolean
+  cirugiaRefractiva: boolean
+  diabetes: boolean
+  avLejosOdSc: number | null
+  avLejosOiSc: number | null
+  avLejosOdCc: number | null
+  avLejosOiCc: number | null
+  avCercaOdSc: number | null
+  avCercaOiSc: number | null
+  avCercaOdCc: number | null
+  avCercaOiCc: number | null
+  objOdEsfera: number | null
+  objOdCilindro: number | null
+  objOdEje: number | null
+  objOiEsfera: number | null
+  objOiCilindro: number | null
+  objOiEje: number | null
+  pioOd: number | null
+  pioOi: number | null
+  diagnosticoCie10: string | null
+  diagnosticoTexto: string | null
+  plan: string | null
+  derivado: boolean
+  motivoDerivacion: string | null
+  creadoEn: string
+}
+
+export interface AtencionSolicitud {
+  clienteId: number
+  profesionalId?: number | null
+  citaId?: number | null
+  fechaHora?: string | null
+  motivoConsulta?: string | null
+  antecedentes?: string | null
+  usaLentes: boolean
+  cirugiaRefractiva: boolean
+  diabetes: boolean
+  avLejosOdSc?: number | null
+  avLejosOiSc?: number | null
+  avLejosOdCc?: number | null
+  avLejosOiCc?: number | null
+  avCercaOdSc?: number | null
+  avCercaOiSc?: number | null
+  avCercaOdCc?: number | null
+  avCercaOiCc?: number | null
+  objOdEsfera?: number | null
+  objOdCilindro?: number | null
+  objOdEje?: number | null
+  objOiEsfera?: number | null
+  objOiCilindro?: number | null
+  objOiEje?: number | null
+  pioOd?: number | null
+  pioOi?: number | null
+  diagnosticoCie10?: string | null
+  diagnosticoTexto?: string | null
+  plan?: string | null
+  derivado: boolean
+  motivoDerivacion?: string | null
+}

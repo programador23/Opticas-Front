@@ -4,6 +4,7 @@ import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaComprobante from '../components/RecetaComprobante'
 import RecetaForm from '../components/RecetaForm'
+import FichaClinicaPage from './FichaClinicaPage'
 import { formatoFecha, formatoFechaHora } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
 import type { Receta, RecetaSolicitud } from '../lib/tipos'
@@ -27,6 +28,7 @@ const RecetasTecnologoPage = () => {
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
   const [detalle, setDetalle] = useState<Receta | null>(null)
+  const [fichaDe, setFichaDe] = useState<{ id: number; nombre: string } | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -149,6 +151,15 @@ const RecetasTecnologoPage = () => {
                     >
                       Ver
                     </button>
+                    <button
+                      type="button"
+                      className="ml-3 text-xs font-semibold text-slate-600 hover:underline"
+                      onClick={() =>
+                        setFichaDe({ id: receta.clienteId, nombre: receta.clienteNombre ?? '' })
+                      }
+                    >
+                      Ficha
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -156,6 +167,21 @@ const RecetasTecnologoPage = () => {
           </table>
         </div>
       )}
+
+      <Modal
+        abierto={fichaDe !== null}
+        titulo="Ficha clínica"
+        onCerrar={() => setFichaDe(null)}
+        ancho="completo"
+      >
+        {fichaDe ? (
+          <FichaClinicaPage
+            clienteId={fichaDe.id}
+            clienteNombre={fichaDe.nombre}
+            onCerrar={() => setFichaDe(null)}
+          />
+        ) : null}
+      </Modal>
 
       <Modal
         abierto={detalle !== null}
