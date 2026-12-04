@@ -13,3 +13,6 @@ export const historialClinico = (clienteId: number) =>
   solicitar<Atencion[]>(`/api/atenciones/cliente/${clienteId}`)
 
 export const misAtenciones = () => solicitar<Atencion[]>('/api/atenciones/mias')
+
+export const permisoFicha = () =>
+  solicitar<{ puedeCrear: boolean }>('/api/atenciones/permiso')

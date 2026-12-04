@@ -3,7 +3,7 @@ import { Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comun
 import FichaClinicaForm from '../components/FichaClinicaForm'
 import { formatoFechaHora } from '../lib/formato'
 import type { Atencion, AtencionSolicitud } from '../lib/tipos'
-import { historialClinico, registrarAtencion } from '../services/apiAtenciones'
+import { historialClinico, permisoFicha, registrarAtencion } from '../services/apiAtenciones'
 
 interface Props {
   clienteId: number
@@ -17,6 +17,13 @@ const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar }: Props) => {
   const [error, setError] = useState<unknown>(null)
   const [nueva, setNueva] = useState(false)
   const [detalle, setDetalle] = useState<Atencion | null>(null)
+  const [puedeCrear, setPuedeCrear] = useState(false)
+
+  useEffect(() => {
+    permisoFicha()
+      .then((permiso) => setPuedeCrear(permiso.puedeCrear))
+      .catch(() => setPuedeCrear(false))
+  }, [])
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -46,9 +53,11 @@ const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar }: Props) => {
           <button type="button" className="boton-secundario" onClick={onCerrar}>
             Cerrar
           </button>
-          <button type="button" className="boton-primario" onClick={() => setNueva(true)}>
-            + Nueva atención
-          </button>
+          {puedeCrear ? (
+            <button type="button" className="boton-primario" onClick={() => setNueva(true)}>
+              + Nueva atención
+            </button>
+          ) : null}
         </div>
       </div>
 
