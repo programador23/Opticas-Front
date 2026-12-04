@@ -81,6 +81,7 @@ const sumarMinutos = (inicio: string, minutos: number): string => {
 const AgendaPage = () => {
   const { sesion } = useSesion()
   const puedeAdministrar = sesion?.rol === 'MASTER' || sesion?.rol === 'ADMIN_OPTICA'
+  const esTecnologo = sesion?.rol === 'TECNOLOGO'
   const [fecha, setFecha] = useState(hoyIso())
   const [citas, setCitas] = useState<Cita[]>([])
   const [cargando, setCargando] = useState(true)
@@ -261,6 +262,12 @@ const AgendaPage = () => {
               Tecnólogos y horarios
             </button>
           )}
+          {esTecnologo && (
+            <button type="button" className="boton-secundario"
+              disabled={cargandoProfesionales || errorProfesionales != null} onClick={() => setGestionAbierta(true)}>
+              Mi horario
+            </button>
+          )}
           <button type="button" className="boton-primario" onClick={abrirNueva}>
             + Nueva cita
           </button>
@@ -344,6 +351,7 @@ const AgendaPage = () => {
       )}
 
       <GestionProfesionales abierto={gestionAbierta} profesionales={profesionales}
+        soloProfesionalId={esTecnologo ? sesion?.profesionalId ?? null : null}
         onCerrar={() => setGestionAbierta(false)} onGuardado={cargarProfesionales} />
 
       <Modal abierto={modalAbierto} titulo="Nueva cita" onCerrar={() => setModalAbierto(false)}>

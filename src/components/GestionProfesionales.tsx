@@ -9,6 +9,8 @@ interface Props {
   profesionales: Profesional[]
   onCerrar: () => void
   onGuardado: () => void
+  /** Cuando se indica, solo se muestra y edita ese profesional. */
+  soloProfesionalId?: number | null
 }
 
 const nuevo = (): DatosProfesional => ({
@@ -18,11 +20,17 @@ const nuevo = (): DatosProfesional => ({
   horarios: [],
 })
 
-const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: Props) => {
+const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
+  soloProfesionalId }: Props) => {
   const [formulario, setFormulario] = useState<DatosProfesional | null>(null)
   const [id, setId] = useState<number | undefined>()
   const [error, setError] = useState<unknown>(null)
   const [guardando, setGuardando] = useState(false)
+
+  // El tecnologo solo ve su propio profesional; el admin ve todos.
+  const visibles = soloProfesionalId == null
+    ? profesionales
+    : profesionales.filter((profesional) => profesional.id === soloProfesionalId)
 
   const erroresHorarios = dias.map((_, indice) => {
     const bloques = formulario?.horarios.filter((horario) => horario.diaSemana === indice + 1) ?? []
@@ -75,8 +83,8 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: 
       {!formulario ? (
         <div className="grid gap-3">
           <p className="text-sm text-slate-600">Configure la duración y los bloques semanales de cada tecnólogo de esta óptica.</p>
-          {profesionales.length === 0 && <Aviso>No hay tecnólogos registrados.</Aviso>}
-          {profesionales.map((profesional) => (
+          {visibles.length === 0 && <Aviso>No hay tecnólogos registrados.</Aviso>}
+          {visibles.map((profesional) => (
             <div key={profesional.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div>
                 <p className="font-semibold">{profesional.nombre}</p>
@@ -85,7 +93,9 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: 
               <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
             </div>
           ))}
-          <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar tecnólogo</button>
+          {soloProfesionalId == null && (
+            <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar tecnólogo</button>
+          )}
         </div>
       ) : (
         <form className="grid gap-4" onSubmit={(evento) => void guardar(evento)}>

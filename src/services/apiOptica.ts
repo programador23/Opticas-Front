@@ -84,6 +84,10 @@ export const anularReceta = (id: number, motivo: string) =>
     cuerpo: { motivo },
   })
 
+/** Emite una receta con folio. El tecnologo emite a su propio nombre. */
+export const emitirReceta = (datos: RecetaSolicitud) =>
+  solicitar<Receta>('/api/libro-recetas', undefined, { metodo: 'POST', cuerpo: datos })
+
 export const exportarLibroRecetas = (
   formato: 'pdf' | 'excel',
   filtros: { folio?: number | null; texto?: string; estado?: string; desde?: string; hasta?: string },

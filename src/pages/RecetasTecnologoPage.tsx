@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import BuscadorCliente from '../components/BuscadorCliente'
+import type { ClienteSeleccionado } from '../components/BuscadorCliente'
+import RecetaForm from '../components/RecetaForm'
+import { formatoFecha } from '../lib/formato'
+import { useSesion } from '../lib/SesionContexto'
+import type { Receta, RecetaSolicitud } from '../lib/tipos'
+import { emitirReceta, libroRecetas } from '../services/apiOptica'
+import { ErrorApi } from '../services/clienteHttp'
+
+/**
+ * Libro de recetas del tecnologo. Ve solo las recetas que emitio el y puede
+ * ingresar nuevas a su propio nombre.
+ */
+const RecetasTecnologoPage = () => {
+  const { sesion } = useSesion()
+  const [recetas, setRecetas] = useState<Receta[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<unknown>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  const [modalAbierto, setModalAbierto] = useState(false)
+  const [cliente, setCliente] = useState<ClienteSeleccionado | null>(null)
+  const [recetaNueva, setRecetaNueva] = useState<RecetaSolicitud | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
+
+  const cargar = useCallback(() => {
+    setCargando(true)
+    setError(null)
+    libroRecetas({ pagina: 0, tamano: 50 })
+      .then((pagina) => setRecetas(pagina.contenido))
+      .catch(setError)
+      .finally(() => setCargando(false))
+  }, [])
+
+  useEffect(() => {
+    cargar()
+  }, [cargar])
+
+  const abrirNueva = () => {
+    setCliente(null)
+    setRecetaNueva(null)
+    setErrorFormulario(null)
+    setModalAbierto(true)
+  }
+
+  const cerrar = () => {
+    setModalAbierto(false)
+    setCliente(null)
+    setRecetaNueva(null)
+    setErrorFormulario(null)
+  }
+
+  const guardar = async () => {
+    if (!cliente || !recetaNueva) {
+      setErrorFormulario('Seleccione el paciente y complete la receta.')
+      return
+    }
+    setGuardando(true)
+    setErrorFormulario(null)
+    try {
+      const creada = await emitirReceta({
+        ...recetaNueva,
+        clienteId: cliente.id,
+        // El backend usa el profesional del token; se envia igual para el admin.
+        profesionalNombre: recetaNueva.profesionalNombre || sesion?.nombre || '',
+      })
+      setAviso(`Receta emitida con folio ${creada.folioLibro ?? '—'}`)
+      cerrar()
+      cargar()
+    } catch (ex) {
+      setErrorFormulario(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible emitir la receta',
+      )
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div className="grid gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            Libro de recetas
+          </p>
+          <h1 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
+            Mis recetas
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Recetas emitidas por {sesion?.nombre ?? 'usted'}.
+          </p>
+        </div>
+        <button type="button" className="boton-primario" onClick={abrirNueva}>
+          + Ingresar receta
+        </button>
+      </header>
+
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+      {error != null && <MensajeError error={error} onReintentar={cargar} />}
+
+      {cargando ? (
+        <Cargando texto="Cargando recetas…" />
+      ) : recetas.length === 0 ? (
+        <MensajeVacio>
+          Aún no ha emitido recetas. Use «Ingresar receta» para registrar la primera.
+        </MensajeVacio>
+      ) : (
+        <div className="tarjeta overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                <th className="px-3 py-2">Folio</th>
+                <th className="px-3 py-2">Paciente</th>
+                <th className="px-3 py-2">Tipo</th>
+                <th className="px-3 py-2">Emisión</th>
+                <th className="px-3 py-2">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recetas.map((receta) => (
+                <tr key={receta.id} className="border-b border-slate-100 last:border-0">
+                  <td className="px-3 py-2 font-mono text-xs text-slate-700">
+                    {receta.folioLibro ?? '—'}
+                  </td>
+                  <td className="px-3 py-2">
+                    <p className="font-semibold text-slate-900">{receta.clienteNombre}</p>
+                    <p className="text-xs text-slate-500">{receta.clienteRut}</p>
+                  </td>
+                  <td className="px-3 py-2 text-slate-700">{receta.tipoUso}</td>
+                  <td className="px-3 py-2 text-slate-700">
+                    {formatoFecha(receta.fechaEmision)}
+                  </td>
+                  <td className="px-3 py-2">
+                    <span className="chip bg-slate-100 text-slate-700 ring-slate-200">
+                      {receta.estado}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Modal abierto={modalAbierto} titulo="Ingresar receta" onCerrar={cerrar}>
+        <div className="grid gap-4">
+          <BuscadorCliente cliente={cliente} onSeleccionar={setCliente} />
+
+          {cliente && (
+            <RecetaForm
+              clienteId={cliente.id}
+              recetaExistente={null}
+              recetasDisponibles={[]}
+              onCambiar={() => undefined}
+              recetaNueva={recetaNueva}
+              onRecetaNueva={setRecetaNueva}
+            />
+          )}
+
+          {errorFormulario && (
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+              {errorFormulario}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <button type="button" className="boton-secundario" onClick={cerrar}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-primario"
+              onClick={guardar}
+              disabled={guardando || !cliente || !recetaNueva}
+            >
+              {guardando ? 'Emitiendo…' : 'Emitir receta'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
+export default RecetasTecnologoPage

@@ -20,7 +20,8 @@ import {
 const operacion = [
   { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson, soloMostrador: true },
   { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller, soloMostrador: true },
-  { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas },
+  { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas, soloMostrador: true },
+  { ruta: '/mis-recetas', etiqueta: 'Mis Recetas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario, soloMostrador: true },
   { ruta: '/agenda', etiqueta: 'Agenda', Icono: IconoAgenda },
 ]
@@ -63,6 +64,7 @@ const Layout = () => {
   const operacionVisible = operacion.filter((enlace) => {
     // El tecnologo no opera mostrador, taller ni caja: solo agenda y recetas.
     if (enlace.soloMostrador) return !esTecnologo
+    if (enlace.soloTecnologo) return esTecnologo
     return true
   })
 

@@ -32,6 +32,7 @@ export interface Sesion {
   opticaNombre: string | null
   opticaColor: string | null
   opticaLogoHash: string | null
+  profesionalId: number | null
 }
 
 export interface Optica {
@@ -241,6 +242,7 @@ export interface RecetaSolicitud {
   fechaEmision: string
   fechaDespacho?: string
   profesionalNombre: string
+  profesionalId?: number | null
   profesionalRut?: string
   tipoUso: TipoUso
   odEsfera?: number | null
