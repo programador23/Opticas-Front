@@ -9,7 +9,7 @@ import {
   urlLogoOptica,
 } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
-import { normalizarTelefonoChile } from '../lib/formato'
+import { formatearRut, normalizarTelefonoChile } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
@@ -313,7 +313,7 @@ const OpticasPage = () => {
                 className="campo"
                 placeholder="76.543.210-3"
                 value={formulario.rutEmpresa}
-                onChange={(evento) => actualizar('rutEmpresa', evento.target.value)}
+                onChange={(evento) => actualizar('rutEmpresa', formatearRut(evento.target.value))}
                 required
               />
             </div>

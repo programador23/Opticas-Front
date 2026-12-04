@@ -3,7 +3,7 @@ import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../component
 import GestionProfesionales from '../components/GestionProfesionales'
 import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
-import { enlaceWhatsapp, formatoFecha, hoyIso, normalizarTelefonoChile } from '../lib/formato'
+import { enlaceWhatsapp, formatearRut, formatoFecha, hoyIso, normalizarTelefonoChile } from '../lib/formato'
 import { mensajeWhatsappCita } from '../lib/mensajes'
 import { useSesion } from '../lib/SesionContexto'
 import type { Cita, EstadoCita } from '../lib/tipos'
@@ -377,7 +377,9 @@ const AgendaPage = () => {
                 id="cita-rut"
                 className="campo"
                 value={formulario.pacienteRut}
-                onChange={(evento) => setFormulario({ ...formulario, pacienteRut: evento.target.value })}
+                onChange={(evento) =>
+                  setFormulario({ ...formulario, pacienteRut: formatearRut(evento.target.value) })
+                }
               />
             </div>
             <div>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Receta, RecetaSolicitud, TipoUso } from '../lib/tipos'
-import { formatoFecha } from '../lib/formato'
+import { formatearRut, formatoFecha } from '../lib/formato'
 import {
   aNumero,
   avisoDpTotal,
@@ -213,7 +213,7 @@ const RecetaForm = ({
               <input
                 className="campo"
                 value={nueva.profesionalRut ?? ''}
-                onChange={(evento) => actualizar({ profesionalRut: evento.target.value })}
+                onChange={(evento) => actualizar({ profesionalRut: formatearRut(evento.target.value) })}
                 placeholder="11.111.111-1"
               />
             </div>

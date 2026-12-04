@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { crearCliente, clientePorRut } from '../services/apiClientes'
-import { normalizarTelefonoChile, validarRut } from '../lib/formato'
+import { formatearRut, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { ErrorApi } from '../services/clienteHttp'
 import TelefonoChileInput from './TelefonoChileInput'
 
@@ -119,12 +119,12 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
             value={rut}
             onChange={(evento) => {
               const valor = evento.target.value
-              if (valor.replace(/[.\s-]/g, '').length > 9) {
+              if (valor.replace(/[^0-9kK]/g, '').length > 9) {
                 setErrorLongitudRut(true)
                 return
               }
               setErrorLongitudRut(false)
-              setRut(valor)
+              setRut(formatearRut(valor))
             }}
             onKeyDown={(evento) => evento.key === 'Enter' && void buscar()}
           />
