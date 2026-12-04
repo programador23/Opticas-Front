@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import FichaClinicaForm from '../components/FichaClinicaForm'
+import FichaComprobante from '../components/FichaComprobante'
 import { formatoFechaHora } from '../lib/formato'
 import type { Atencion, AtencionSolicitud } from '../lib/tipos'
 import { historialClinico, permisoFicha, registrarAtencion } from '../services/apiAtenciones'
@@ -152,111 +153,22 @@ const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar, onEmitirReceta }
         onCerrar={() => setDetalle(null)}
         ancho="amplio"
       >
-        {detalle ? <DetalleAtencion atencion={detalle} /> : null}
+        {detalle ? (
+          <div className="grid gap-4">
+            <FichaComprobante atencion={detalle} />
+            <div className="flex justify-end gap-2">
+              <button type="button" className="boton-secundario" onClick={() => setDetalle(null)}>
+                Cerrar
+              </button>
+              <button type="button" className="boton-primario" onClick={() => window.print()}>
+                Imprimir
+              </button>
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   )
 }
-
-const valor = (dato: number | null) => (dato == null ? '—' : String(dato))
-
-const DetalleAtencion = ({ atencion }: { atencion: Atencion }) => (
-  <div className="grid gap-4 text-sm">
-    <dl className="grid gap-2 sm:grid-cols-2">
-      <div>
-        <dt className="text-xs font-semibold uppercase text-slate-500">Fecha</dt>
-        <dd className="text-slate-800">{formatoFechaHora(atencion.fechaHora)}</dd>
-      </div>
-      <div>
-        <dt className="text-xs font-semibold uppercase text-slate-500">Profesional</dt>
-        <dd className="text-slate-800">{atencion.profesionalNombre}</dd>
-      </div>
-      <div>
-        <dt className="text-xs font-semibold uppercase text-slate-500">Motivo</dt>
-        <dd className="text-slate-800">{atencion.motivoConsulta ?? '—'}</dd>
-      </div>
-      <div>
-        <dt className="text-xs font-semibold uppercase text-slate-500">Antecedentes</dt>
-        <dd className="text-slate-800">{atencion.antecedentes ?? '—'}</dd>
-      </div>
-    </dl>
-
-    <div className="flex flex-wrap gap-2 text-xs">
-      {atencion.usaLentes ? <span className="chip bg-slate-100 text-slate-700">Usa lentes</span> : null}
-      {atencion.cirugiaRefractiva ? (
-        <span className="chip bg-slate-100 text-slate-700">Cirugía refractiva</span>
-      ) : null}
-      {atencion.diabetes ? <span className="chip bg-slate-100 text-slate-700">Diabetes</span> : null}
-    </div>
-
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-          <tr>
-            <th className="px-3 py-2">Agudeza visual</th>
-            <th className="px-3 py-2">OD</th>
-            <th className="px-3 py-2">OI</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          <tr>
-            <td className="px-3 py-2 text-slate-600">Lejos sin corrección</td>
-            <td className="px-3 py-2">{valor(atencion.avLejosOdSc)}</td>
-            <td className="px-3 py-2">{valor(atencion.avLejosOiSc)}</td>
-          </tr>
-          <tr>
-            <td className="px-3 py-2 text-slate-600">Lejos con corrección</td>
-            <td className="px-3 py-2">{valor(atencion.avLejosOdCc)}</td>
-            <td className="px-3 py-2">{valor(atencion.avLejosOiCc)}</td>
-          </tr>
-          <tr>
-            <td className="px-3 py-2 text-slate-600">Cerca sin corrección</td>
-            <td className="px-3 py-2">{valor(atencion.avCercaOdSc)}</td>
-            <td className="px-3 py-2">{valor(atencion.avCercaOiSc)}</td>
-          </tr>
-          <tr>
-            <td className="px-3 py-2 text-slate-600">Cerca con corrección</td>
-            <td className="px-3 py-2">{valor(atencion.avCercaOdCc)}</td>
-            <td className="px-3 py-2">{valor(atencion.avCercaOiCc)}</td>
-          </tr>
-          <tr>
-            <td className="px-3 py-2 text-slate-600">Refracción objetiva</td>
-            <td className="px-3 py-2">
-              {valor(atencion.objOdEsfera)} / {valor(atencion.objOdCilindro)} × {valor(atencion.objOdEje)}
-            </td>
-            <td className="px-3 py-2">
-              {valor(atencion.objOiEsfera)} / {valor(atencion.objOiCilindro)} × {valor(atencion.objOiEje)}
-            </td>
-          </tr>
-          <tr>
-            <td className="px-3 py-2 text-slate-600">Presión intraocular</td>
-            <td className="px-3 py-2">{valor(atencion.pioOd)} mmHg</td>
-            <td className="px-3 py-2">{valor(atencion.pioOi)} mmHg</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <dl className="grid gap-2">
-      <div>
-        <dt className="text-xs font-semibold uppercase text-slate-500">Diagnóstico</dt>
-        <dd className="text-slate-800">
-          {atencion.diagnosticoCie10 ? `${atencion.diagnosticoCie10} — ` : ''}
-          {atencion.diagnosticoTexto ?? '—'}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-xs font-semibold uppercase text-slate-500">Plan</dt>
-        <dd className="text-slate-800">{atencion.plan ?? '—'}</dd>
-      </div>
-      {atencion.derivado ? (
-        <div className="rounded-lg bg-amber-50 px-3 py-2">
-          <dt className="text-xs font-semibold uppercase text-amber-800">Derivación</dt>
-          <dd className="text-amber-900">{atencion.motivoDerivacion ?? '—'}</dd>
-        </div>
-      ) : null}
-    </dl>
-  </div>
-)
 
 export default FichaClinicaPage
