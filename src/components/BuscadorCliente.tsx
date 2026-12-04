@@ -106,7 +106,7 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-end gap-2">
-        <div className="w-full max-w-[220px]">
+        <div className="min-w-[180px] flex-1">
           <label className="etiqueta" htmlFor="rut-cliente">
             RUT del cliente
           </label>
