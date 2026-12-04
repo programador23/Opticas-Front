@@ -9,9 +9,11 @@ interface Props {
   clienteId: number
   clienteNombre: string
   onCerrar: () => void
+  /** Si se indica, tras guardar la ficha se abre la receta precargada. */
+  onEmitirReceta?: (atencion: Atencion) => void
 }
 
-const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar }: Props) => {
+const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar, onEmitirReceta }: Props) => {
   const [atenciones, setAtenciones] = useState<Atencion[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -37,9 +39,10 @@ const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar }: Props) => {
   useEffect(cargar, [cargar])
 
   const guardar = async (solicitud: AtencionSolicitud) => {
-    await registrarAtencion(solicitud)
+    const creada = await registrarAtencion(solicitud)
     setNueva(false)
     cargar()
+    return creada
   }
 
   return (
@@ -127,6 +130,11 @@ const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar }: Props) => {
           clienteNombre={clienteNombre}
           onGuardar={guardar}
           onCancelar={() => setNueva(false)}
+          onGuardada={(atencion) => {
+            if (onEmitirReceta) {
+              onEmitirReceta(atencion)
+            }
+          }}
         />
       </Modal>
 

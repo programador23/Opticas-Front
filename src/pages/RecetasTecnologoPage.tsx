@@ -5,11 +5,30 @@ import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaComprobante from '../components/RecetaComprobante'
 import RecetaForm from '../components/RecetaForm'
 import FichaClinicaPage from './FichaClinicaPage'
+import { useLocation } from 'react-router-dom'
 import { formatoFecha, formatoFechaHora } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
-import type { Receta, RecetaSolicitud } from '../lib/tipos'
+import type { Atencion, Receta, RecetaSolicitud } from '../lib/tipos'
 import { emitirReceta, libroRecetas } from '../services/apiOptica'
 import { ErrorApi } from '../services/clienteHttp'
+
+/**
+ * Precarga la receta con la refraccion objetiva de la atencion, para que el
+ * tecnologo no digite dos veces los mismos valores.
+ */
+const recetaDesdeAtencion = (atencion: Atencion): RecetaSolicitud => ({
+  clienteId: atencion.clienteId,
+  fechaEmision: new Date().toISOString().slice(0, 10),
+  profesionalNombre: atencion.profesionalNombre,
+  profesionalId: atencion.profesionalId,
+  tipoUso: 'LEJOS',
+  odEsfera: atencion.objOdEsfera,
+  odCilindro: atencion.objOdCilindro,
+  odEje: atencion.objOdEje,
+  oiEsfera: atencion.objOiEsfera,
+  oiCilindro: atencion.objOiCilindro,
+  oiEje: atencion.objOiEje,
+})
 
 /**
  * Libro de recetas del tecnologo. Ve solo las recetas que emitio el y puede
@@ -17,6 +36,7 @@ import { ErrorApi } from '../services/clienteHttp'
  */
 const RecetasTecnologoPage = () => {
   const { sesion } = useSesion()
+  const ubicacion = useLocation()
   const [recetas, setRecetas] = useState<Receta[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -43,6 +63,26 @@ const RecetasTecnologoPage = () => {
   useEffect(() => {
     cargar()
   }, [cargar])
+
+  // Si venimos de guardar una ficha, abre la receta precargada.
+  useEffect(() => {
+    const estado = ubicacion.state as { atencion?: Atencion } | null
+    const atencion = estado?.atencion
+    if (!atencion) {
+      return
+    }
+    setCliente({
+      id: atencion.clienteId,
+      rut: atencion.clienteRut,
+      rutFormateado: atencion.clienteRut,
+      nombreCompleto: atencion.clienteNombre,
+      telefonoWhatsapp: null,
+    })
+    setRecetaNueva(recetaDesdeAtencion(atencion))
+    setErrorFormulario(null)
+    setModalAbierto(true)
+    window.history.replaceState({}, '')
+  }, [ubicacion.state])
 
   const abrirNueva = () => {
     setCliente(null)
@@ -192,6 +232,19 @@ const RecetasTecnologoPage = () => {
             clienteId={fichaDe.id}
             clienteNombre={fichaDe.nombre}
             onCerrar={() => setFichaDe(null)}
+            onEmitirReceta={(atencion) => {
+              setFichaDe(null)
+              setCliente({
+                id: atencion.clienteId,
+                rut: atencion.clienteRut,
+                rutFormateado: atencion.clienteRut,
+                nombreCompleto: atencion.clienteNombre,
+                telefonoWhatsapp: null,
+              })
+              setRecetaNueva(recetaDesdeAtencion(atencion))
+              setErrorFormulario(null)
+              setModalAbierto(true)
+            }}
           />
         ) : null}
       </Modal>

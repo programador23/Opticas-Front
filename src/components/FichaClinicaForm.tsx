@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import type { AtencionSolicitud } from '../lib/tipos'
+import type { Atencion, AtencionSolicitud } from '../lib/tipos'
 
 interface Props {
   clienteId: number
   clienteNombre: string
-  onGuardar: (solicitud: AtencionSolicitud) => Promise<void>
+  onGuardar: (solicitud: AtencionSolicitud) => Promise<Atencion>
   onCancelar: () => void
+  /** Se invoca tras guardar, con la atencion creada, para encadenar la receta. */
+  onGuardada?: (atencion: Atencion) => void
 }
 
 const CIE10 = [
@@ -25,7 +27,7 @@ const numero = (valor: string): number | null => {
   return Number.isFinite(n) ? n : null
 }
 
-const FichaClinicaForm = ({ clienteId, clienteNombre, onGuardar, onCancelar }: Props) => {
+const FichaClinicaForm = ({ clienteId, clienteNombre, onGuardar, onCancelar, onGuardada }: Props) => {
   const [motivo, setMotivo] = useState('')
   const [antecedentes, setAntecedentes] = useState('')
   const [usaLentes, setUsaLentes] = useState(false)
@@ -49,15 +51,40 @@ const FichaClinicaForm = ({ clienteId, clienteNombre, onGuardar, onCancelar }: P
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
+  const tieneDatosClinicos = () => {
+    const algunNumero = (valores: Record<string, string>) =>
+      Object.values(valores).some((valor) => valor.trim() !== '')
+    return (
+      motivo.trim() !== '' ||
+      antecedentes.trim() !== '' ||
+      usaLentes ||
+      cirugia ||
+      diabetes ||
+      algunNumero(av) ||
+      algunNumero(obj) ||
+      algunNumero(pio) ||
+      cie10 !== '' ||
+      diagnostico.trim() !== '' ||
+      plan.trim() !== ''
+    )
+  }
+
   const enviar = async () => {
     if (derivado && motivoDerivacion.trim() === '') {
       setError('Indique el motivo de la derivación al oftalmólogo.')
       return
     }
+    if (!tieneDatosClinicos()) {
+      setError(
+        'Registre al menos un dato clínico: motivo de consulta, agudeza visual, ' +
+          'refracción objetiva, presión intraocular o diagnóstico.',
+      )
+      return
+    }
     setError(null)
     setGuardando(true)
     try {
-      await onGuardar({
+      const creada = await onGuardar({
         clienteId,
         motivoConsulta: motivo.trim() || null,
         antecedentes: antecedentes.trim() || null,
@@ -86,6 +113,9 @@ const FichaClinicaForm = ({ clienteId, clienteNombre, onGuardar, onCancelar }: P
         derivado,
         motivoDerivacion: derivado ? motivoDerivacion.trim() : null,
       })
+      if (onGuardada) {
+        onGuardada(creada)
+      }
     } catch (ex) {
       setError(ex instanceof Error ? ex.message : 'No se pudo guardar la ficha.')
     } finally {

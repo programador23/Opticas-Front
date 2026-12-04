@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import { formatoFechaHora } from '../lib/formato'
 import type { Atencion } from '../lib/tipos'
@@ -10,6 +11,7 @@ import FichaClinicaPage from './FichaClinicaPage'
  * aqui abre el historial completo del paciente y agrega nuevas atenciones.
  */
 const MisFichasPage = () => {
+  const navegar = useNavigate()
   const [atenciones, setAtenciones] = useState<Atencion[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -145,6 +147,10 @@ const MisFichasPage = () => {
             onCerrar={() => {
               setFichaDe(null)
               cargar()
+            }}
+            onEmitirReceta={(atencion) => {
+              setFichaDe(null)
+              navegar('/mis-recetas', { state: { atencion } })
             }}
           />
         ) : null}

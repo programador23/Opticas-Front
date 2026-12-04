@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Cargando, MensajeError, Modal } from '../components/Comunes'
 import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
@@ -14,6 +14,7 @@ const hoy = () => new Date().toISOString().slice(0, 10)
 
 const InicioTecnologoPage = () => {
   const { sesion } = useSesion()
+  const navegar = useNavigate()
   const [citas, setCitas] = useState<Cita[]>([])
   const [atenciones, setAtenciones] = useState<Atencion[]>([])
   const [cargando, setCargando] = useState(true)
@@ -168,6 +169,11 @@ const InicioTecnologoPage = () => {
             onCerrar={() => {
               setFichaDe(null)
               cargar()
+            }}
+            onEmitirReceta={() => {
+              setFichaDe(null)
+              cargar()
+              navegar('/mis-recetas')
             }}
           />
         ) : null}
