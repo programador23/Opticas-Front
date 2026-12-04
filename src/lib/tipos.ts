@@ -30,6 +30,8 @@ export interface Sesion {
   rol: Rol
   opticaId: number | null
   opticaNombre: string | null
+  opticaColor: string | null
+  opticaLogoHash: string | null
 }
 
 export interface Optica {
@@ -41,6 +43,9 @@ export interface Optica {
   comuna: string
   telefono: string | null
   activa: boolean
+  colorMarca: string
+  tieneLogo: boolean
+  logoHash: string | null
   creadoEn: string
 }
 
@@ -50,6 +55,7 @@ export interface SolicitudOptica {
   direccion: string
   comuna: string
   telefono?: string
+  colorMarca: string
   administradorNombre: string
   administradorEmail: string
   administradorPassword: string
@@ -61,6 +67,7 @@ export interface SolicitudActualizacionOptica {
   direccion: string
   comuna: string
   telefono?: string
+  colorMarca: string
   activa: boolean
 }
 

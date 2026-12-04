@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
-import { actualizarOptica, crearOptica, listarOpticas } from '../services/apiClientes'
+import {
+  actualizarOptica,
+  crearOptica,
+  listarOpticas,
+  quitarLogoOptica,
+  subirLogoOptica,
+  urlLogoOptica,
+} from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
 import { normalizarTelefonoChile } from '../lib/formato'
+import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
+import { Isotipo } from '../components/Marca'
 import type { Optica, SolicitudActualizacionOptica, SolicitudOptica } from '../lib/tipos'
 
 const formularioVacio: SolicitudOptica = {
@@ -14,6 +23,7 @@ const formularioVacio: SolicitudOptica = {
   direccion: '',
   comuna: '',
   telefono: '',
+  colorMarca: COLOR_MARCA_POR_DEFECTO,
   administradorNombre: '',
   administradorEmail: '',
   administradorPassword: '',
@@ -32,6 +42,9 @@ const OpticasPage = () => {
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [opticaDeUsuarios, setOpticaDeUsuarios] = useState<Optica | null>(null)
+  const [subiendoLogo, setSubiendoLogo] = useState(false)
+  const [errorLogo, setErrorLogo] = useState<string | null>(null)
+  const entradaLogo = useRef<HTMLInputElement>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -62,6 +75,7 @@ const OpticasPage = () => {
       direccion: optica.direccion,
       comuna: optica.comuna,
       telefono: optica.telefono ?? '',
+      colorMarca: optica.colorMarca,
       administradorNombre: '',
       administradorEmail: '',
       administradorPassword: '',
@@ -74,6 +88,40 @@ const OpticasPage = () => {
   const cerrarFormulario = () => {
     setModalAbierto(false)
     setOpticaEnEdicion(null)
+    setErrorLogo(null)
+  }
+
+  const subirLogo = async (archivo: File) => {
+    if (!opticaEnEdicion) return
+    setSubiendoLogo(true)
+    setErrorLogo(null)
+    try {
+      const actualizada = await subirLogoOptica(opticaEnEdicion.id, archivo)
+      setOpticaEnEdicion(actualizada)
+      setAviso(`Logo de "${actualizada.nombre}" actualizado correctamente`)
+      cargar()
+    } catch (ex) {
+      setErrorLogo(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible subir el logo')
+    } finally {
+      setSubiendoLogo(false)
+      if (entradaLogo.current) entradaLogo.current.value = ''
+    }
+  }
+
+  const quitarLogo = async () => {
+    if (!opticaEnEdicion) return
+    setSubiendoLogo(true)
+    setErrorLogo(null)
+    try {
+      const actualizada = await quitarLogoOptica(opticaEnEdicion.id)
+      setOpticaEnEdicion(actualizada)
+      setAviso(`Logo de "${actualizada.nombre}" eliminado`)
+      cargar()
+    } catch (ex) {
+      setErrorLogo(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible quitar el logo')
+    } finally {
+      setSubiendoLogo(false)
+    }
   }
 
   const actualizar = (campo: keyof SolicitudOptica, valor: string) =>
@@ -92,13 +140,14 @@ const OpticasPage = () => {
           direccion: formulario.direccion,
           comuna: formulario.comuna,
           telefono,
-                  activa: opticaActiva,
+          colorMarca: formulario.colorMarca,
+          activa: opticaActiva,
         }
         const actualizada = await actualizarOptica(opticaEnEdicion.id, cuerpo)
-                setAviso(
-                  `Óptica "${actualizada.nombre}" actualizada correctamente` +
-                    (actualizada.activa ? '' : ' (quedó desactivada)'),
-                )
+        setAviso(
+          `Óptica "${actualizada.nombre}" actualizada correctamente` +
+            (actualizada.activa ? '' : ' (quedó desactivada)'),
+        )
       } else {
         const creada = await crearOptica({ ...formulario, telefono })
         setAviso(`Óptica "${creada.nombre}" creada correctamente`)
@@ -163,8 +212,8 @@ const OpticasPage = () => {
               <tr>
                 <th>Óptica</th>
                 <th>RUT</th>
-                <th>Comuna</th>
-                <th>Teléfono</th>
+                <th className="hidden xl:table-cell">Comuna</th>
+                <th className="hidden xl:table-cell">Teléfono</th>
                 <th>Estado</th>
                 <th />
               </tr>
@@ -173,12 +222,24 @@ const OpticasPage = () => {
               {opticas.map((optica) => (
                 <tr key={optica.id}>
                   <td>
-                    <p className="font-semibold text-slate-900">{optica.nombre}</p>
-                    <p className="text-xs text-slate-500">{optica.direccion}</p>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full ring-1 ring-slate-300"
+                        style={{ backgroundColor: optica.colorMarca }}
+                        aria-hidden
+                      />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">{optica.nombre}</p>
+                        <p className="text-xs text-slate-500">
+                          {optica.direccion}
+                          <span className="xl:hidden"> · {optica.comuna}</span>
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   <td className="whitespace-nowrap">{optica.rutEmpresaFormateado}</td>
-                  <td>{optica.comuna}</td>
-                  <td>{optica.telefono ?? '—'}</td>
+                  <td className="hidden xl:table-cell">{optica.comuna}</td>
+                  <td className="hidden whitespace-nowrap xl:table-cell">{optica.telefono ?? '—'}</td>
                   <td>
                     <span
                       className={`chip ${
@@ -191,24 +252,24 @@ const OpticasPage = () => {
                     </span>
                   </td>
                   <td className="whitespace-nowrap text-right">
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-1.5">
                       <button
                         type="button"
-                        className="boton-secundario"
+                        className="boton-mini"
                         onClick={() => abrirEdicion(optica)}
                       >
                         Editar
                       </button>
                       <button
                         type="button"
-                        className="boton-secundario"
+                        className="boton-mini"
                         onClick={() => setOpticaDeUsuarios(optica)}
                       >
                         Usuarios
                       </button>
                       <button
                         type="button"
-                        className="boton-secundario"
+                        className="boton-mini"
                         onClick={() => void entrar(optica)}
                         disabled={!optica.activa}
                       >
@@ -294,6 +355,112 @@ const OpticasPage = () => {
               />
             </div>
           </div>
+
+          <div>
+            <label className="etiqueta" htmlFor="colorMarca">
+              Color de la interfaz
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="colorMarca"
+                type="color"
+                className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
+                value={formulario.colorMarca}
+                onChange={(evento) => actualizar('colorMarca', evento.target.value.toUpperCase())}
+                aria-label="Color de la interfaz"
+              />
+              <input
+                className="campo w-28 font-mono uppercase"
+                value={formulario.colorMarca}
+                onChange={(evento) => actualizar('colorMarca', evento.target.value.toUpperCase())}
+                maxLength={7}
+                pattern="^#[0-9A-Fa-f]{6}$"
+                aria-label="Código de color hexadecimal"
+                required
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {COLORES_SUGERIDOS.map(({ nombre, valor }) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    title={nombre}
+                    aria-label={nombre}
+                    aria-pressed={formulario.colorMarca.toUpperCase() === valor}
+                    onClick={() => actualizar('colorMarca', valor)}
+                    className={`h-7 w-7 rounded-full ring-2 ring-offset-2 transition ${
+                      formulario.colorMarca.toUpperCase() === valor
+                        ? 'ring-slate-900'
+                        : 'ring-transparent hover:ring-slate-300'
+                    }`}
+                    style={{ backgroundColor: valor }}
+                  />
+                ))}
+              </div>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Define el color de los botones, enlaces y menús de esta óptica.
+            </p>
+          </div>
+
+          {opticaEnEdicion && (
+            <div>
+              <p className="etiqueta">Logo de la óptica</p>
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <Isotipo
+                  tamano={48}
+                  logoUrl={
+                    opticaEnEdicion.tieneLogo
+                      ? urlLogoOptica(opticaEnEdicion.id, opticaEnEdicion.logoHash)
+                      : null
+                  }
+                  color={formulario.colorMarca}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-800">
+                    {opticaEnEdicion.tieneLogo ? 'Logo cargado' : 'Sin logo propio'}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    PNG, JPG o SVG de hasta 512 KB. Si no hay logo se usa el isotipo de Enfoca.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    ref={entradaLogo}
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml"
+                    className="hidden"
+                    onChange={(evento) => {
+                      const archivo = evento.target.files?.[0]
+                      if (archivo) void subirLogo(archivo)
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="boton-mini"
+                    disabled={subiendoLogo}
+                    onClick={() => entradaLogo.current?.click()}
+                  >
+                    {subiendoLogo ? 'Subiendo…' : opticaEnEdicion.tieneLogo ? 'Cambiar' : 'Subir logo'}
+                  </button>
+                  {opticaEnEdicion.tieneLogo && (
+                    <button
+                      type="button"
+                      className="boton-mini-peligro"
+                      disabled={subiendoLogo}
+                      onClick={() => void quitarLogo()}
+                    >
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              </div>
+              {errorLogo && (
+                <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                  {errorLogo}
+                </p>
+              )}
+            </div>
+          )}
 
           {!opticaEnEdicion && (
             <>

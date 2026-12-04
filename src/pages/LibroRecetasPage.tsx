@@ -263,7 +263,7 @@ const LibroRecetasPage = () => {
                   <td className="text-right">
                     <button
                       type="button"
-                      className="mr-2 text-xs font-semibold text-marca-700 hover:underline"
+                      className="mr-2 text-xs font-semibold text-brand-700 hover:underline"
                       onClick={() => setDetalle(receta)}
                     >
                       Ver

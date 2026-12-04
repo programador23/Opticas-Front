@@ -216,14 +216,14 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                     </span>
                     <button
                       type="button"
-                      className="boton-secundario"
+                      className="boton-mini"
                       onClick={() => abrirEdicion(usuario)}
                     >
                       Editar
                     </button>
                     <button
                       type="button"
-                      className="boton-secundario"
+                      className="boton-mini"
                       onClick={() => {
                         setCambiandoPassword(usuario)
                         setPasswordNueva('')
@@ -235,7 +235,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                     </button>
                     <button
                       type="button"
-                      className="boton-peligro"
+                      className="boton-mini-peligro"
                       onClick={() => {
                         setEliminando(usuario)
                         setErrorFormulario(null)

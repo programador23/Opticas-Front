@@ -162,7 +162,7 @@ const RecetaForm = ({
               <button
                 key={receta.id}
                 type="button"
-                className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-left text-sm hover:bg-marca-50"
+                className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-left text-sm hover:bg-brand-50"
                 onClick={() => {
                   onCambiar(receta)
                   onRecetaNueva(null)
@@ -188,7 +188,7 @@ const RecetaForm = ({
           + Ingresar receta nueva
         </button>
       ) : (
-        <div className="grid gap-3 rounded-lg border border-marca-200 bg-marca-50 p-3">
+        <div className="grid gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="etiqueta">Fecha emisión</label>

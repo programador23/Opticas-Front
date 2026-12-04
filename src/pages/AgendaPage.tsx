@@ -50,7 +50,7 @@ const nuevoFormulario = (fecha: string): FormularioCita => ({
 
 const horaDe = (valor: string) => valor.slice(11, 16)
 
-const claseEnlaceReserva = 'boton border border-marca-100 bg-marca-50 text-marca-700 hover:bg-marca-100 focus:ring-marca-500'
+const claseEnlaceReserva = 'boton border border-brand-100 bg-brand-50 text-brand-700 hover:bg-brand-100 focus:ring-brand-500'
 const contenidoEnlaceReserva = (
   <>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -307,7 +307,7 @@ const AgendaPage = () => {
                   {cita.estado === 'AGENDADA' && (
                     <button
                       type="button"
-                      className="rounded-md bg-marca-600 px-2 py-1 text-xs font-semibold text-white hover:bg-marca-700"
+                      className="rounded-md bg-brand-600 px-2 py-1 text-xs font-semibold text-white hover:bg-brand-700"
                       onClick={() => void cambiarEstado(cita, 'CONFIRMADA')}
                     >
                       Confirmar
@@ -329,7 +329,7 @@ const AgendaPage = () => {
                       rel="noreferrer"
                       className={`rounded-md border px-2 py-1 text-xs font-semibold ${
                         cita.estado === 'ATENDIDA'
-                          ? 'border-marca-300 bg-marca-50 text-marca-700 hover:bg-marca-100'
+                          ? 'border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100'
                           : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
                       }`}
                     >

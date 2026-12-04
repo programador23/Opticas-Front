@@ -42,17 +42,15 @@ const SelectorOptica = () => {
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <label className="etiqueta mb-0 hidden shrink-0 sm:block" htmlFor={idSelector}>
-        Óptica
-      </label>
+    <div className="min-w-0">
       <select
         id={idSelector}
-        className="campo max-w-[16rem] py-1.5 text-sm"
+        className="w-full cursor-pointer truncate rounded-md border-0 bg-transparent p-0 text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-brand-500"
         value={sesion?.opticaId ?? ''}
         onChange={(evento) => void cambiar(evento.target.value)}
         disabled={cambiando}
         title={error ?? 'Cambiar de óptica'}
+        aria-label="Óptica activa"
       >
         <option value="" disabled>
           {opticas.length === 0 ? 'Sin ópticas' : 'Seleccione una óptica'}

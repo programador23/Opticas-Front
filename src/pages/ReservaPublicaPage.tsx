@@ -5,6 +5,8 @@ import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { Isotipo } from '../components/Marca'
 import { formatoFecha, hoyIso, normalizarTelefonoChile, validarRut } from '../lib/formato'
+import { aplicarColorMarca } from '../lib/paleta'
+import { urlLogoOptica } from '../services/apiClientes'
 import { crearReservaPublica, obtenerReservaPublica, type ReservaPublica } from '../services/apiAgenda'
 
 const ReservaPublicaPage = () => {
@@ -49,6 +51,11 @@ const ReservaPublicaPage = () => {
     [optica],
   )
 
+  // La pagina publica usa el color de la optica, no el de la sesion.
+  useEffect(() => {
+    aplicarColorMarca(optica?.colorMarca)
+  }, [optica?.colorMarca])
+
   useEffect(() => {
     if (unicoProfesional) setProfesionalId(String(unicoProfesional.id))
   }, [unicoProfesional])
@@ -85,8 +92,9 @@ const ReservaPublicaPage = () => {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-marca-900 via-marca-700 to-sky-500 px-4 py-10">
-      <div className="mx-auto grid w-full max-w-lg gap-5">
+    <main className="min-h-screen bg-brand-950 px-4 py-10">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_20%,#254eeb55,transparent_55%),radial-gradient(circle_at_80%_70%,#1fa38544,transparent_50%)]" />
+      <div className="relative mx-auto grid w-full max-w-lg gap-5">
         {cargando && (
           <div className="rounded-2xl bg-white p-6 shadow-2xl">
             <Cargando texto="Cargando reserva…" />
@@ -100,7 +108,12 @@ const ReservaPublicaPage = () => {
         {!cargando && optica && (
           <>
             <header className="text-center">
-              <Isotipo tamano={56} className="mx-auto mb-3" />
+              <Isotipo
+                tamano={56}
+                className="mx-auto mb-3"
+                logoUrl={optica.logoHash ? urlLogoOptica(optica.opticaId, optica.logoHash) : null}
+                color={optica.colorMarca}
+              />
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
                 Reserva de horas
               </p>
