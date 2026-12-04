@@ -259,6 +259,8 @@ const OpticasPage = () => {
                 <th>RUT</th>
                 <th className="hidden xl:table-cell">Comuna</th>
                 <th className="hidden xl:table-cell">Teléfono</th>
+                <th>Plan</th>
+                <th className="hidden lg:table-cell">Vence</th>
                 <th>Estado</th>
                 <th />
               </tr>
@@ -285,6 +287,40 @@ const OpticasPage = () => {
                   <td className="whitespace-nowrap">{optica.rutEmpresaFormateado}</td>
                   <td className="hidden xl:table-cell">{optica.comuna}</td>
                   <td className="hidden whitespace-nowrap xl:table-cell">{optica.telefono ?? '—'}</td>
+                  <td className="whitespace-nowrap">
+                    {optica.suscripcion ? (
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">
+                          {optica.suscripcion.planNombre}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {optica.suscripcion.ciclo === 'ANUAL' ? 'Anual' : 'Mensual'}
+                        </p>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
+                  </td>
+                  <td className="hidden whitespace-nowrap lg:table-cell">
+                    {optica.suscripcion ? (
+                      <div className="min-w-0">
+                        <p className="text-slate-900">{optica.suscripcion.fin}</p>
+                        <p
+                          className={`text-xs ${
+                            optica.suscripcion.diasRestantes <= 5
+                              ? 'font-semibold text-rose-600'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {optica.suscripcion.diasRestantes === 0
+                            ? 'Vence hoy'
+                            : `${optica.suscripcion.diasRestantes} días`}
+                        </p>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
+                  </td>
                   <td>
                     <span
                       className={`chip ${

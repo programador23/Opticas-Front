@@ -47,6 +47,7 @@ export interface Optica {
   tieneLogo: boolean
   logoHash: string | null
   creadoEn: string
+  suscripcion?: Suscripcion | null
 }
 
 export interface SolicitudOptica {
