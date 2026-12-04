@@ -106,6 +106,26 @@ export const solicitarLista = async <T>(
   }
   return datos as T[]}
 
+/** Igual que solicitar, pero envia un formulario multipart (archivos). */
+export const solicitarFormulario = async <T>(
+  ruta: string,
+  formulario: FormData,
+  opciones: { metodo?: 'POST' | 'PUT'; autenticado?: boolean } = {},
+): Promise<T> => {
+  const { metodo = 'POST', autenticado = true } = opciones
+  const cabeceras: Record<string, string> = { Accept: 'application/json' }
+  if (autenticado) {
+    const token = leerToken()
+    if (token) cabeceras.Authorization = `Bearer ${token}`
+  }
+  const respuesta = await fetch(construirUrl(ruta), {
+    method: metodo,
+    headers: cabeceras,
+    body: formulario,
+  })
+  return procesarRespuesta<T>(respuesta, autenticado)
+}
+
 export const descargar = async (
   ruta: string,
   parametros?: Record<string, unknown>,

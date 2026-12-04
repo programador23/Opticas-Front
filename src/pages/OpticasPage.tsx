@@ -1,12 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
-import { actualizarOptica, crearOptica, listarOpticas } from '../services/apiClientes'
+import {
+  actualizarOptica,
+  crearOptica,
+  listarOpticas,
+  quitarLogoOptica,
+  subirLogoOptica,
+  urlLogoOptica,
+} from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
 import { normalizarTelefonoChile } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
+import { Isotipo } from '../components/Marca'
 import type { Optica, SolicitudActualizacionOptica, SolicitudOptica } from '../lib/tipos'
 
 const formularioVacio: SolicitudOptica = {
@@ -34,6 +42,9 @@ const OpticasPage = () => {
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [opticaDeUsuarios, setOpticaDeUsuarios] = useState<Optica | null>(null)
+  const [subiendoLogo, setSubiendoLogo] = useState(false)
+  const [errorLogo, setErrorLogo] = useState<string | null>(null)
+  const entradaLogo = useRef<HTMLInputElement>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -77,6 +88,40 @@ const OpticasPage = () => {
   const cerrarFormulario = () => {
     setModalAbierto(false)
     setOpticaEnEdicion(null)
+    setErrorLogo(null)
+  }
+
+  const subirLogo = async (archivo: File) => {
+    if (!opticaEnEdicion) return
+    setSubiendoLogo(true)
+    setErrorLogo(null)
+    try {
+      const actualizada = await subirLogoOptica(opticaEnEdicion.id, archivo)
+      setOpticaEnEdicion(actualizada)
+      setAviso(`Logo de "${actualizada.nombre}" actualizado correctamente`)
+      cargar()
+    } catch (ex) {
+      setErrorLogo(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible subir el logo')
+    } finally {
+      setSubiendoLogo(false)
+      if (entradaLogo.current) entradaLogo.current.value = ''
+    }
+  }
+
+  const quitarLogo = async () => {
+    if (!opticaEnEdicion) return
+    setSubiendoLogo(true)
+    setErrorLogo(null)
+    try {
+      const actualizada = await quitarLogoOptica(opticaEnEdicion.id)
+      setOpticaEnEdicion(actualizada)
+      setAviso(`Logo de "${actualizada.nombre}" eliminado`)
+      cargar()
+    } catch (ex) {
+      setErrorLogo(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible quitar el logo')
+    } finally {
+      setSubiendoLogo(false)
+    }
   }
 
   const actualizar = (campo: keyof SolicitudOptica, valor: string) =>
@@ -356,6 +401,66 @@ const OpticasPage = () => {
               Define el color de los botones, enlaces y menús de esta óptica.
             </p>
           </div>
+
+          {opticaEnEdicion && (
+            <div>
+              <p className="etiqueta">Logo de la óptica</p>
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <Isotipo
+                  tamano={48}
+                  logoUrl={
+                    opticaEnEdicion.tieneLogo
+                      ? urlLogoOptica(opticaEnEdicion.id, opticaEnEdicion.logoHash)
+                      : null
+                  }
+                  color={formulario.colorMarca}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-800">
+                    {opticaEnEdicion.tieneLogo ? 'Logo cargado' : 'Sin logo propio'}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    PNG, JPG o SVG de hasta 512 KB. Si no hay logo se usa el isotipo de Enfoca.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    ref={entradaLogo}
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml"
+                    className="hidden"
+                    onChange={(evento) => {
+                      const archivo = evento.target.files?.[0]
+                      if (archivo) void subirLogo(archivo)
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="boton-mini"
+                    disabled={subiendoLogo}
+                    onClick={() => entradaLogo.current?.click()}
+                  >
+                    {subiendoLogo ? 'Subiendo…' : opticaEnEdicion.tieneLogo ? 'Cambiar' : 'Subir logo'}
+                  </button>
+                  {opticaEnEdicion.tieneLogo && (
+                    <button
+                      type="button"
+                      className="boton-mini-peligro"
+                      disabled={subiendoLogo}
+                      onClick={() => void quitarLogo()}
+                    >
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              </div>
+              {errorLogo && (
+                <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                  {errorLogo}
+                </p>
+              )}
+            </div>
+          )}
 
           {!opticaEnEdicion && (
             <>

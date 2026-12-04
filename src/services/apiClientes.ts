@@ -1,4 +1,4 @@
-import { solicitar, solicitarLista } from './clienteHttp'
+import { solicitar, solicitarFormulario, solicitarLista } from './clienteHttp'
 import type {
   Cliente,
   Optica,
@@ -59,6 +59,19 @@ export const cambiarPasswordUsuario = (opticaId: number, id: number, password: s
 
 export const eliminarUsuario = (opticaId: number, id: number) =>
   solicitar<void>(`/api/opticas/${opticaId}/usuarios/${id}`, undefined, { metodo: 'DELETE' })
+
+export const subirLogoOptica = (opticaId: number, archivo: File) => {
+  const formulario = new FormData()
+  formulario.append('archivo', archivo)
+  return solicitarFormulario<Optica>(`/api/opticas/${opticaId}/logo`, formulario)
+}
+
+export const quitarLogoOptica = (opticaId: number) =>
+  solicitar<Optica>(`/api/opticas/${opticaId}/logo`, undefined, { metodo: 'DELETE' })
+
+/** URL publica del logo. El hash fuerza la recarga cuando la imagen cambia. */
+export const urlLogoOptica = (opticaId: number, hash?: string | null) =>
+  `/api/opticas/${opticaId}/logo${hash ? `?v=${hash.slice(0, 12)}` : ''}`
 
 export const buscarClientes = (texto: string, pagina = 0, tamano = 20) =>
   solicitar<Pagina<Cliente>>('/api/clientes', { texto, pagina, tamano })

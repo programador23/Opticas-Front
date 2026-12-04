@@ -6,6 +6,7 @@ import TelefonoChileInput from '../components/TelefonoChileInput'
 import { Isotipo } from '../components/Marca'
 import { formatoFecha, hoyIso, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { aplicarColorMarca } from '../lib/paleta'
+import { urlLogoOptica } from '../services/apiClientes'
 import { crearReservaPublica, obtenerReservaPublica, type ReservaPublica } from '../services/apiAgenda'
 
 const ReservaPublicaPage = () => {
@@ -107,7 +108,12 @@ const ReservaPublicaPage = () => {
         {!cargando && optica && (
           <>
             <header className="text-center">
-              <Isotipo tamano={56} className="mx-auto mb-3" />
+              <Isotipo
+                tamano={56}
+                className="mx-auto mb-3"
+                logoUrl={optica.logoHash ? urlLogoOptica(optica.opticaId, optica.logoHash) : null}
+                color={optica.colorMarca}
+              />
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
                 Reserva de horas
               </p>

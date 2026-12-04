@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
+import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
 import { Isotipo } from './Marca'
 import {
@@ -39,6 +40,7 @@ const iniciales = (nombre: string) =>
 
 const Layout = () => {
   const { sesion, esMaster, cerrar } = useSesion()
+  const logoUrl = useLogoOptica()
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
 
@@ -161,7 +163,7 @@ const Layout = () => {
       <div className="flex min-h-screen">
         <aside className="no-imprimir sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
           <div className="flex items-center gap-2.5 px-5 py-5">
-            <Isotipo tamano={36} className="shrink-0" />
+            <Isotipo tamano={36} className="shrink-0" logoUrl={logoUrl} color={sesion?.opticaColor} />
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold tracking-tight text-slate-900">Enfoca</p>
               <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
@@ -186,7 +188,7 @@ const Layout = () => {
               <IconoMenu className="h-5 w-5" />
             </button>
             <div className="flex min-w-0 items-center gap-2">
-              <Isotipo tamano={28} className="shrink-0" />
+              <Isotipo tamano={28} className="shrink-0" logoUrl={logoUrl} color={sesion?.opticaColor} />
               <p className="truncate text-sm font-bold text-slate-900">
                 {sesion?.opticaNombre ?? (esMaster ? 'Administración master' : 'Enfoca')}
               </p>
@@ -216,7 +218,7 @@ const Layout = () => {
           />
           <div className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-white shadow-xl">
             <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-4">
-              <Isotipo tamano={32} className="shrink-0" />
+              <Isotipo tamano={32} className="shrink-0" logoUrl={logoUrl} color={sesion?.opticaColor} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-extrabold tracking-tight text-slate-900">
                   Enfoca

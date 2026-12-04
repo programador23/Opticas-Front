@@ -31,6 +31,7 @@ export interface Sesion {
   opticaId: number | null
   opticaNombre: string | null
   opticaColor: string | null
+  opticaLogoHash: string | null
 }
 
 export interface Optica {
@@ -43,6 +44,8 @@ export interface Optica {
   telefono: string | null
   activa: boolean
   colorMarca: string
+  tieneLogo: boolean
+  logoHash: string | null
   creadoEn: string
 }
 

@@ -23,8 +23,10 @@ export interface ProfesionalPublico {
 }
 
 export interface ReservaPublica {
+  opticaId: number
   nombre: string
   colorMarca: string
+  logoHash: string | null
   profesionales: ProfesionalPublico[]
 }
 
