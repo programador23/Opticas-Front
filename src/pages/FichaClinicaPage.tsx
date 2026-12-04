@@ -66,6 +66,14 @@ const FichaClinicaPage = ({ clienteId, clienteNombre, onCerrar, onEmitirReceta }
 
       {error ? <MensajeError error={error} /> : null}
 
+      <p className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+        <span aria-hidden="true">🔒</span>
+        <span>
+          Este acceso queda registrado en la auditoría con su usuario, fecha y dirección IP
+          (Ley 21.719 sobre datos personales).
+        </span>
+      </p>
+
       {cargando ? (
         <Cargando />
       ) : atenciones.length === 0 ? (
