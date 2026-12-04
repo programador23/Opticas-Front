@@ -10,6 +10,7 @@ import {
   validarReceta,
 } from '../lib/receta'
 import type { ValoresOjo } from '../lib/receta'
+import { IconoBasura } from './Iconos'
 
 const TIPOS_USO: TipoUso[] = ['LEJOS', 'CERCA', 'BIFOCAL', 'MULTIFOCAL', 'CONTACTO']
 
@@ -143,6 +144,7 @@ const RecetaForm = ({
             </p>
           </div>
           <button type="button" className="boton-secundario" onClick={() => onCambiar(null)}>
+            <IconoBasura className="h-4 w-4" />
             Quitar
           </button>
         </div>

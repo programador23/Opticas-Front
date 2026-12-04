@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Aviso, MensajeError, Modal } from './Comunes'
+import { IconoBasura } from './Iconos'
 import { guardarProfesional, type DatosProfesional, type Profesional } from '../services/apiAgenda'
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -151,7 +152,10 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
                         })} />
                     </label>
                     <button type="button" className="boton-secundario" aria-label={`Eliminar bloque ${dia} ${horario.inicio}`}
-                      onClick={() => setFormulario({ ...formulario, horarios: formulario.horarios.filter((_, i) => i !== posicion) })}>Quitar</button>
+                      onClick={() => setFormulario({ ...formulario, horarios: formulario.horarios.filter((_, i) => i !== posicion) })}>
+                      <IconoBasura className="h-3.5 w-3.5" />
+                      Quitar
+                    </button>
                   </div>
                 ))}
                 {erroresHorarios[indice] && (

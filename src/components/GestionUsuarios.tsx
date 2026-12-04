@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from './Comunes'
+import { IconoLlave } from './Iconos'
 import {
   actualizarUsuario,
   cambiarPasswordUsuario,
@@ -466,7 +467,14 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
               Cancelar
             </button>
             <button type="submit" className="boton-primario" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Cambiar contraseña'}
+              {guardando ? (
+                'Guardando…'
+              ) : (
+                <>
+                  <IconoLlave className="h-4 w-4" />
+                  Cambiar contraseña
+                </>
+              )}
             </button>
           </div>
         </form>

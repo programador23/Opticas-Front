@@ -12,6 +12,7 @@ import { ErrorApi } from '../services/clienteHttp'
 import { formatearRut, normalizarTelefonoChile } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import { IconoBasura, IconoIntercambiar } from '../components/Iconos'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
 import { Isotipo } from '../components/Marca'
@@ -440,7 +441,16 @@ const OpticasPage = () => {
                     disabled={subiendoLogo}
                     onClick={() => entradaLogo.current?.click()}
                   >
-                    {subiendoLogo ? 'Subiendo…' : opticaEnEdicion.tieneLogo ? 'Cambiar' : 'Subir logo'}
+                    {subiendoLogo ? (
+                      'Subiendo…'
+                    ) : opticaEnEdicion.tieneLogo ? (
+                      <>
+                        <IconoIntercambiar className="h-3.5 w-3.5" />
+                        Cambiar
+                      </>
+                    ) : (
+                      'Subir logo'
+                    )}
                   </button>
                   {opticaEnEdicion.tieneLogo && (
                     <button
@@ -449,6 +459,7 @@ const OpticasPage = () => {
                       disabled={subiendoLogo}
                       onClick={() => void quitarLogo()}
                     >
+                      <IconoBasura className="h-3.5 w-3.5" />
                       Quitar
                     </button>
                   )}
