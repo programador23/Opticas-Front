@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Cargando, MensajeError, Modal } from '../components/Comunes'
 import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
-import { IconoChevron } from '../components/Iconos'
+import { IconoChevronDerecha } from '../components/Iconos'
 import FichaClinicaPage from './FichaClinicaPage'
 import { formatoFechaHora } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
@@ -150,7 +150,7 @@ const InicioTecnologoPage = () => {
                           aria-label={`Buscar la ficha de ${cita.pacienteNombre}`}
                           onClick={() => buscarPorRut(cita.pacienteRut)}
                         >
-                          <IconoChevron className="h-4 w-4" />
+                          <IconoChevronDerecha className="h-4 w-4" />
                         </button>
                       </div>
                     </li>
