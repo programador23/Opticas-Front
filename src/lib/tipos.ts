@@ -379,3 +379,19 @@ export interface CostosOrden {
     costoUnitarioClp: number
   }[]
 }
+
+export interface Auditoria {
+  id: number
+  opticaId: number | null
+  opticaNombre: string | null
+  usuarioId: number | null
+  usuarioEmail: string
+  usuarioRol: string
+  recurso: string
+  recursoId: number | null
+  accion: string
+  resultado: 'OK' | 'DENEGADO'
+  ip: string | null
+  agente: string | null
+  ocurridoEn: string
+}

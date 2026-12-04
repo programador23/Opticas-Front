@@ -6,6 +6,7 @@ import SelectorOptica from './SelectorOptica'
 import { Isotipo } from './Marca'
 import {
   IconoAgenda,
+  IconoAuditoria,
   IconoCerrar,
   IconoInventario,
   IconoMenu,
@@ -29,6 +30,7 @@ const operacion = [
 const administracion = [
   { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
   { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
+  { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true },
 ]
 
 const iniciales = (nombre: string) =>

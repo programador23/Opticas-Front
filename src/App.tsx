@@ -10,6 +10,7 @@ import RecetasTecnologoPage from './pages/RecetasTecnologoPage'
 import InventarioCajaPage from './pages/InventarioCajaPage'
 import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
+import AuditoriaPage from './pages/AuditoriaPage'
 import OpticasPage from './pages/OpticasPage'
 import ReservaPublicaPage from './pages/ReservaPublicaPage'
 
@@ -38,6 +39,15 @@ const RutaDeMostrador = ({ children }: { children: ReactNode }) => {
   const { sesion } = useSesion()
   if (sesion?.rol === 'TECNOLOGO') {
     return <Navigate to="/agenda" replace />
+  }
+  return <>{children}</>
+}
+
+/** La auditoria es global y solo la consulta el master. */
+const RutaDeMaster = ({ children }: { children: ReactNode }) => {
+  const { esMaster } = useSesion()
+  if (!esMaster) {
+    return <Navigate to="/meson" replace />
   }
   return <>{children}</>
 }
@@ -127,6 +137,14 @@ const App = () => {
             <RutaConOptica>
               <ReportesPage />
             </RutaConOptica>
+          }
+        />
+        <Route
+          path="auditoria"
+          element={
+            <RutaDeMaster>
+              <AuditoriaPage />
+            </RutaDeMaster>
           }
         />
         <Route path="opticas" element={<OpticasPage />} />
