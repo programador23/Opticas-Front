@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
+import RecetaComprobante from '../components/RecetaComprobante'
 import RecetaForm from '../components/RecetaForm'
-import { formatoFecha } from '../lib/formato'
+import { formatoFecha, formatoFechaHora } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
 import type { Receta, RecetaSolicitud } from '../lib/tipos'
 import { emitirReceta, libroRecetas } from '../services/apiOptica'
@@ -25,6 +26,7 @@ const RecetasTecnologoPage = () => {
   const [recetaNueva, setRecetaNueva] = useState<RecetaSolicitud | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
+  const [detalle, setDetalle] = useState<Receta | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -117,6 +119,7 @@ const RecetasTecnologoPage = () => {
                 <th className="px-3 py-2">Tipo</th>
                 <th className="px-3 py-2">Emisión</th>
                 <th className="px-3 py-2">Estado</th>
+                <th className="px-3 py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -138,12 +141,44 @@ const RecetasTecnologoPage = () => {
                       {receta.estado}
                     </span>
                   </td>
+                  <td className="px-3 py-2 text-right">
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-brand-700 hover:underline"
+                      onClick={() => setDetalle(receta)}
+                    >
+                      Ver
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      <Modal
+        abierto={detalle !== null}
+        titulo={`Comprobante folio ${detalle?.folioLibro ?? ''}`}
+        onCerrar={() => setDetalle(null)}
+      >
+        {detalle && (
+          <div className="grid gap-4">
+            <RecetaComprobante receta={detalle} />
+            <p className="text-xs text-slate-400">
+              Registrada el {formatoFechaHora(detalle.creadoEn)}
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="boton-secundario" onClick={() => setDetalle(null)}>
+                Cerrar
+              </button>
+              <button type="button" className="boton-primario" onClick={() => window.print()}>
+                Imprimir
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal abierto={modalAbierto} titulo="Ingresar receta" onCerrar={cerrar} ancho="completo">
         <div className="grid gap-4">
