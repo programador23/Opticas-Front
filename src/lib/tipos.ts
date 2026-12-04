@@ -113,6 +113,65 @@ export interface Plan {
   precioAnualClp: number
   maxUsuarios?: number | null
   destacado: boolean
+  orden: number
+  activo: boolean
+  ofertaMensualClp?: number | null
+  ofertaAnualClp?: number | null
+  ofertaHasta?: string | null
+  ofertaVigente?: boolean
+}
+
+export type TipoPromocion = 'PORCENTAJE' | 'MONTO_FIJO'
+
+export interface Promocion {
+  id: number
+  codigo: string
+  nombre: string
+  descripcion: string | null
+  planId: number | null
+  tipo: TipoPromocion
+  valor: number
+  vigenteDesde: string
+  vigenteHasta: string
+  activo: boolean
+  vigenteHoy: boolean
+}
+
+export interface SolicitudPlan {
+  codigo: string
+  nombre: string
+  descripcion?: string
+  precioMensualClp: number
+  precioAnualClp: number
+  maxUsuarios?: number | null
+  destacado: boolean
+  orden: number
+  activo: boolean
+  ofertaMensualClp?: number | null
+  ofertaAnualClp?: number | null
+  ofertaHasta?: string | null
+}
+
+export interface SolicitudPromocion {
+  codigo: string
+  nombre: string
+  descripcion?: string
+  planId?: number | null
+  tipo: TipoPromocion
+  valor: number
+  vigenteDesde: string
+  vigenteHasta: string
+  activo: boolean
+}
+
+export interface PlanHistorial {
+  id: number
+  planId: number
+  campo: string
+  valorAnterior: string | null
+  valorNuevo: string | null
+  usuarioId: number | null
+  creadaEn: string
 }
 
 export type CicloSuscripcion = 'MENSUAL' | 'ANUAL'
