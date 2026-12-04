@@ -228,6 +228,8 @@ export interface Pago {
   simulado: boolean
   creadoEn: string
   pagadoEn: string | null
+  suscripcionFin: string | null
+  pagoExternoId: string | null
 }
 
 export interface Pagina<T> {

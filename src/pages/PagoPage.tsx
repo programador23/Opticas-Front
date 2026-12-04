@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useSesion } from '../lib/SesionContexto'
-import { formatoClp } from '../lib/formato'
+import { formatoClp, formatoFecha, formatoFechaHora } from '../lib/formato'
 import { listarPlanes } from '../services/apiSuscripciones'
 import { iniciarCheckout, obtenerPago, simularAprobacion } from '../services/apiPagos'
 import { ErrorApi } from '../services/clienteHttp'
@@ -139,7 +139,18 @@ const PagoPage = () => {
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-slate-500">Monto</span>
+              <span className="text-sm text-slate-500">Plan</span>
+              <span className="text-sm font-semibold text-slate-900">
+                {pago.planNombre}
+                <span className="font-medium text-slate-500">
+                  {' · '}
+                  {pago.ciclo === 'ANUAL' ? 'Anual' : 'Mensual'}
+                </span>
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-slate-500">Monto pagado</span>
               <span className="text-lg font-extrabold text-slate-900">
                 {formatoClp(pago.montoClp)}
               </span>
@@ -154,9 +165,33 @@ const PagoPage = () => {
               </div>
             )}
 
+            {pago.estado === 'APROBADO' && pago.suscripcionFin && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-slate-500">Vigente hasta</span>
+                <span className="text-sm font-semibold text-slate-900">
+                  {formatoFecha(pago.suscripcionFin)}
+                </span>
+              </div>
+            )}
+
+            {pago.estado === 'APROBADO' && pago.pagadoEn && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-slate-500">Fecha del pago</span>
+                <span className="text-sm text-slate-700">{formatoFechaHora(pago.pagadoEn)}</span>
+              </div>
+            )}
+
+            {pago.estado === 'APROBADO' && pago.pagoExternoId && !pago.simulado && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-slate-500">N° de operación</span>
+                <span className="font-mono text-xs text-slate-600">{pago.pagoExternoId}</span>
+              </div>
+            )}
+
             {pago.estado === 'APROBADO' && (
               <Aviso tipo="exito">
-                Pago aprobado. La suscripción de la óptica quedó activa.
+                Pago aprobado. La suscripción de la óptica quedó activa
+                {pago.suscripcionFin ? ` hasta el ${formatoFecha(pago.suscripcionFin)}` : ''}.
               </Aviso>
             )}
 
