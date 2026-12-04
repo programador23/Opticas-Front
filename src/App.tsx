@@ -29,9 +29,26 @@ const RutaConOptica = ({ children }: { children: ReactNode }) => {
   return <>{children}</>
 }
 
+/**
+ * Rutas de mostrador (meson, taller, caja). El tecnologo no las opera: se le
+ * redirige a su agenda.
+ */
+const RutaDeMostrador = ({ children }: { children: ReactNode }) => {
+  const { sesion } = useSesion()
+  if (sesion?.rol === 'TECNOLOGO') {
+    return <Navigate to="/agenda" replace />
+  }
+  return <>{children}</>
+}
+
 const App = () => {
   const { autenticado, esMaster, sesion } = useSesion()
-  const destinoInicial = esMaster && sesion?.opticaId == null ? '/opticas' : '/meson'
+  const destinoInicial =
+    sesion?.rol === 'TECNOLOGO'
+      ? '/agenda'
+      : esMaster && sesion?.opticaId == null
+        ? '/opticas'
+        : '/meson'
 
   return (
     <Routes>
@@ -53,7 +70,9 @@ const App = () => {
           path="meson"
           element={
             <RutaConOptica>
-              <MesonPage />
+              <RutaDeMostrador>
+                <MesonPage />
+              </RutaDeMostrador>
             </RutaConOptica>
           }
         />
@@ -61,7 +80,9 @@ const App = () => {
           path="taller"
           element={
             <RutaConOptica>
-              <TallerBoardPage />
+              <RutaDeMostrador>
+                <TallerBoardPage />
+              </RutaDeMostrador>
             </RutaConOptica>
           }
         />
@@ -77,7 +98,9 @@ const App = () => {
           path="inventario-caja"
           element={
             <RutaConOptica>
-              <InventarioCajaPage />
+              <RutaDeMostrador>
+                <InventarioCajaPage />
+              </RutaDeMostrador>
             </RutaConOptica>
           }
         />

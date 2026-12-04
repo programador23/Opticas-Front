@@ -18,10 +18,10 @@ import {
 } from './Iconos'
 
 const operacion = [
-  { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson },
-  { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller },
+  { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson, soloMostrador: true },
+  { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller, soloMostrador: true },
   { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas },
-  { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario },
+  { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario, soloMostrador: true },
   { ruta: '/agenda', etiqueta: 'Agenda', Icono: IconoAgenda },
 ]
 
@@ -54,9 +54,15 @@ const Layout = () => {
   }
 
   const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || esMaster
+  const esTecnologo = sesion?.rol === 'TECNOLOGO'
   const visibles = administracion.filter((enlace) => {
     if (enlace.soloMaster) return esMaster
     if (enlace.soloAdmin) return esAdmin
+    return true
+  })
+  const operacionVisible = operacion.filter((enlace) => {
+    // El tecnologo no opera mostrador, taller ni caja: solo agenda y recetas.
+    if (enlace.soloMostrador) return !esTecnologo
     return true
   })
 
@@ -65,7 +71,9 @@ const Layout = () => {
       ? 'Administrador master'
       : sesion?.rol === 'ADMIN_OPTICA'
         ? 'Administrador'
-        : 'Vendedor'
+        : sesion?.rol === 'TECNOLOGO'
+          ? 'Tecnólogo'
+          : 'Vendedor'
 
   const claseEnlace = ({ isActive }: { isActive: boolean }) =>
     `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${
@@ -82,7 +90,7 @@ const Layout = () => {
       <p className="px-2 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
         Operación
       </p>
-      {operacion.map(({ ruta, etiqueta, Icono }) => (
+      {operacionVisible.map(({ ruta, etiqueta, Icono }) => (
         <NavLink key={ruta} to={ruta} className={claseEnlace} onClick={() => setMenuAbierto(false)}>
           {({ isActive }) => (
             <>

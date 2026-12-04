@@ -30,8 +30,8 @@ export interface ReservaPublica {
   profesionales: ProfesionalPublico[]
 }
 
-export const listarProfesionales = () =>
-  solicitarLista<Profesional>('/api/agenda/profesionales')
+export const listarProfesionales = (opticaId?: number) =>
+  solicitarLista<Profesional>('/api/agenda/profesionales', opticaId ? { opticaId } : undefined)
 
 export const obtenerEnlaceAgenda = () =>
   solicitar<{ slug: string }>('/api/agenda/enlace')

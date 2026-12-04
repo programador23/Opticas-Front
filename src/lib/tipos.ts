@@ -1,4 +1,4 @@
-export type Rol = 'MASTER' | 'ADMIN_OPTICA' | 'VENDEDOR'
+export type Rol = 'MASTER' | 'ADMIN_OPTICA' | 'VENDEDOR' | 'TECNOLOGO'
 
 export type EstadoOrden =
   | 'COTIZACION'
@@ -79,20 +79,26 @@ export interface Usuario {
   activo: boolean
   opticaId: number | null
   opticaNombre: string | null
+  profesionalId: number | null
+  profesionalNombre: string | null
   creadoEn: string
 }
+
+export type RolAsignable = 'ADMIN_OPTICA' | 'VENDEDOR' | 'TECNOLOGO'
 
 export interface SolicitudUsuario {
   nombre: string
   email: string
   password: string
-  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+  rol: RolAsignable
+  profesionalId?: number | null
 }
 
 export interface SolicitudActualizacionUsuario {
   nombre: string
   email: string
-  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+  rol: RolAsignable
+  profesionalId?: number | null
   activo: boolean
 }
 

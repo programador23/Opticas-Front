@@ -8,7 +8,9 @@ import {
   listarUsuarios,
 } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
-import type { Optica, Rol, Usuario } from '../lib/tipos'
+import { listarProfesionales } from '../services/apiAgenda'
+import type { Profesional } from '../services/apiAgenda'
+import type { Optica, Rol, RolAsignable, Usuario } from '../lib/tipos'
 
 interface Props {
   abierto: boolean
@@ -20,7 +22,8 @@ interface FormularioUsuario {
   nombre: string
   email: string
   password: string
-  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+  rol: RolAsignable
+  profesionalId: number | null
   activo: boolean
 }
 
@@ -29,14 +32,22 @@ const formularioVacio: FormularioUsuario = {
   email: '',
   password: '',
   rol: 'VENDEDOR',
+  profesionalId: null,
   activo: true,
 }
 
 const etiquetaRol = (rol: Rol) =>
-  rol === 'MASTER' ? 'Administrador master' : rol === 'ADMIN_OPTICA' ? 'Administrador' : 'Vendedor'
+  rol === 'MASTER'
+    ? 'Administrador master'
+    : rol === 'ADMIN_OPTICA'
+      ? 'Administrador'
+      : rol === 'TECNOLOGO'
+        ? 'Tecnólogo'
+        : 'Vendedor'
 
 const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
+  const [profesionales, setProfesionales] = useState<Profesional[]>([])
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [formulario, setFormulario] = useState<FormularioUsuario | null>(null)
@@ -62,6 +73,13 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
     if (abierto && optica) cargar()
   }, [abierto, optica, cargar])
 
+  useEffect(() => {
+    if (!abierto || !optica) return
+    listarProfesionales(optica.id)
+      .then((lista) => setProfesionales(lista.filter((profesional) => profesional.activo)))
+      .catch(() => setProfesionales([]))
+  }, [abierto, optica])
+
   const cerrar = () => {
     setFormulario(null)
     setUsuarioEnEdicion(null)
@@ -86,14 +104,20 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
       nombre: usuario.nombre,
       email: usuario.email,
       password: '',
-      rol: usuario.rol === 'ADMIN_OPTICA' ? 'ADMIN_OPTICA' : 'VENDEDOR',
+      rol:
+        usuario.rol === 'ADMIN_OPTICA'
+          ? 'ADMIN_OPTICA'
+          : usuario.rol === 'TECNOLOGO'
+            ? 'TECNOLOGO'
+            : 'VENDEDOR',
+      profesionalId: usuario.profesionalId,
       activo: usuario.activo,
     })
     setErrorFormulario(null)
     setAviso(null)
   }
 
-  const actualizar = (campo: keyof FormularioUsuario, valor: string | boolean) =>
+  const actualizar = (campo: keyof FormularioUsuario, valor: string | boolean | number | null) =>
     setFormulario((actual) => (actual ? { ...actual, [campo]: valor } : actual))
 
   const guardar = async (evento: React.FormEvent) => {
@@ -107,6 +131,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           nombre: formulario.nombre,
           email: formulario.email,
           rol: formulario.rol,
+          profesionalId: formulario.rol === 'TECNOLOGO' ? formulario.profesionalId : null,
           activo: formulario.activo,
         })
         setAviso(`Usuario "${actualizado.nombre}" actualizado correctamente`)
@@ -116,6 +141,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           email: formulario.email,
           password: formulario.password,
           rol: formulario.rol,
+          profesionalId: formulario.rol === 'TECNOLOGO' ? formulario.profesionalId : null,
         })
         setAviso(`Usuario "${creado.nombre}" creado correctamente`)
       }
@@ -315,12 +341,47 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
               id="usuario-rol"
               className="campo"
               value={formulario.rol}
-              onChange={(evento) => actualizar('rol', evento.target.value)}
+              onChange={(evento) => {
+                const rol = evento.target.value as RolAsignable
+                actualizar('rol', rol)
+                if (rol !== 'TECNOLOGO') actualizar('profesionalId', null)
+              }}
             >
               <option value="VENDEDOR">Vendedor</option>
               <option value="ADMIN_OPTICA">Administrador</option>
+              <option value="TECNOLOGO">Tecnólogo</option>
             </select>
           </div>
+
+          {formulario.rol === 'TECNOLOGO' && (
+            <div>
+              <label className="etiqueta" htmlFor="usuario-profesional">
+                Profesional de agenda
+              </label>
+              <select
+                id="usuario-profesional"
+                className="campo"
+                value={formulario.profesionalId ?? ''}
+                onChange={(evento) =>
+                  actualizar(
+                    'profesionalId',
+                    evento.target.value === '' ? null : Number(evento.target.value),
+                  )
+                }
+                required
+              >
+                <option value="">Seleccione un profesional</option>
+                {profesionales.map((profesional) => (
+                  <option key={profesional.id} value={profesional.id}>
+                    {profesional.nombre}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-slate-500">
+                El tecnólogo verá solo la agenda y las recetas de este profesional.
+              </p>
+            </div>
+          )}
 
           {usuarioEnEdicion && (
             <label className="flex items-center gap-2 text-sm text-slate-700">
