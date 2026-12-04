@@ -170,10 +170,10 @@ const InicioTecnologoPage = () => {
               setFichaDe(null)
               cargar()
             }}
-            onEmitirReceta={() => {
+            onEmitirReceta={(atencion) => {
               setFichaDe(null)
               cargar()
-              navegar('/mis-recetas')
+              navegar('/mis-recetas', { state: { atencion } })
             }}
           />
         ) : null}
