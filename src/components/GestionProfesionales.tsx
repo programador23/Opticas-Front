@@ -34,11 +34,19 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
   const [guardando, setGuardando] = useState(false)
   const [eliminando, setEliminando] = useState<Profesional | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  // Profesionales cuyo horario se acaba de borrar: se ocultan de la lista
+  // hasta que se les configure uno nuevo.
+  const [sinHorario, setSinHorario] = useState<number[]>([])
+  const [mostrarSinHorario, setMostrarSinHorario] = useState(false)
 
   // El tecnologo solo ve su propio profesional; el admin ve todos.
-  const visibles = soloProfesionalId == null
+  const propios = soloProfesionalId == null
     ? profesionales
     : profesionales.filter((profesional) => profesional.id === soloProfesionalId)
+  const ocultos = propios.filter((profesional) => sinHorario.includes(profesional.id))
+  const visibles = mostrarSinHorario
+    ? propios
+    : propios.filter((profesional) => !sinHorario.includes(profesional.id))
 
   const erroresHorarios = dias.map((_, indice) => {
     const bloques = formulario?.horarios.filter((horario) => horario.diaSemana === indice + 1) ?? []
@@ -76,7 +84,11 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     setError(null)
     setGuardando(true)
     try {
-      await guardarProfesional(formulario, id)
+      const guardado = await guardarProfesional(formulario, id)
+      // Si se le configuro horario, vuelve a la lista.
+      if (guardado.horarios.length > 0) {
+        setSinHorario((previos) => previos.filter((otro) => otro !== guardado.id))
+      }
       setFormulario(null)
       onGuardado()
     } catch (ex) {
@@ -92,6 +104,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     setGuardando(true)
     try {
       const resultado = await limpiarHorarioProfesional(eliminando.id)
+      setSinHorario((previos) => [...previos, eliminando.id])
       setEliminando(null)
       setAviso(resultado.mensaje)
       onGuardado()
@@ -135,6 +148,17 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
               </div>
             </div>
           ))}
+          {ocultos.length > 0 && (
+            <button
+              type="button"
+              className="justify-self-start text-xs font-semibold text-brand-700 hover:underline"
+              onClick={() => setMostrarSinHorario((previo) => !previo)}
+            >
+              {mostrarSinHorario
+                ? 'Ocultar los que no tienen horario'
+                : `Mostrar ${ocultos.length} sin horario`}
+            </button>
+          )}
           {soloProfesionalId == null && (
             <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar tecnólogo</button>
           )}
