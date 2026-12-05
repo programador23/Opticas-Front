@@ -69,8 +69,7 @@ export const Modal = ({
   abierto: boolean
   titulo: string
   children: ReactNode
-  /** Sin manejador no se muestra la ✕: el panel es la vista, no un dialogo. */
-  onCerrar?: () => void
+  onCerrar: () => void
   /** Ancho maximo del panel. 'lg' por defecto; 'amplio' para formularios anchos. */
   ancho?: 'lg' | 'amplio' | 'completo'
 }) => {
@@ -86,16 +85,14 @@ export const Modal = ({
       <div className={`mt-10 w-full ${claseAncho} rounded-xl bg-white shadow-xl`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h2 className="text-base font-bold text-slate-900">{titulo}</h2>
-          {onCerrar && (
-            <button
-              type="button"
-              onClick={onCerrar}
-              className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              aria-label="Cerrar"
-            >
-              ✕
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Cerrar"
+          >
+            ✕
+          </button>
         </div>
         <div className="px-5 py-4">{children}</div>
       </div>

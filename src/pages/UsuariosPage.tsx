@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useSesion } from '../lib/SesionContexto'
 import GestionUsuarios from '../components/GestionUsuarios'
 import type { Optica } from '../lib/tipos'
@@ -8,6 +9,7 @@ import type { Optica } from '../lib/tipos'
  */
 const UsuariosPage = () => {
   const { sesion } = useSesion()
+  const navegar = useNavigate()
 
   // GestionUsuarios solo necesita id y nombre para operar.
   const optica = sesion?.opticaId == null
@@ -26,7 +28,7 @@ const UsuariosPage = () => {
         </p>
       </header>
 
-      <GestionUsuarios abierto optica={optica} />
+      <GestionUsuarios abierto optica={optica} onCerrar={() => navegar('/meson')} />
     </div>
   )
 }

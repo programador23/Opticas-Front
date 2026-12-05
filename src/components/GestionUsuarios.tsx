@@ -18,8 +18,7 @@ import type { Optica, Rol, RolAsignable, Usuario } from '../lib/tipos'
 interface Props {
   abierto: boolean
   optica: Optica | null
-  /** Sin manejador el panel es la vista completa y no muestra la ✕. */
-  onCerrar?: () => void
+  onCerrar: () => void
 }
 
 interface FormularioUsuario {
@@ -100,7 +99,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
     setEliminando(null)
     setErrorFormulario(null)
     setAviso(null)
-    onCerrar?.()
+    onCerrar()
   }
 
   const abrirAlta = () => {
@@ -217,7 +216,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
     <Modal
       abierto={abierto}
       titulo={optica ? `Usuarios · ${optica.nombre}` : 'Usuarios'}
-      onCerrar={onCerrar ? cerrar : undefined}
+      onCerrar={cerrar}
     >
       {!formulario && !cambiandoPassword && !eliminando && (
         <div className="grid gap-3">
