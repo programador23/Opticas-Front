@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
 import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
+import ResumenSuscripcion from './ResumenSuscripcion'
 import { Isotipo } from './Marca'
 import { Modal } from './Comunes'
 import {
@@ -15,6 +16,7 @@ import {
   IconoMenu,
   IconoMeson,
   IconoOpticas,
+  IconoPlan,
   IconoRecetas,
   IconoReportes,
   IconoSalir,
@@ -37,6 +39,7 @@ const administracion = [
   { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
   { ruta: '/usuarios', etiqueta: 'Usuarios', Icono: IconoUsuarios, soloAdmin: true },
   { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
+  { ruta: '/planes', etiqueta: 'Planes', Icono: IconoPlan, soloMaster: true },
   { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true, conCandado: true },
 ]
 
@@ -201,6 +204,8 @@ const Layout = () => {
     </div>
   )
 
+  const resumenSuscripcion = !esMaster && sesion?.opticaId ? <ResumenSuscripcion /> : null
+
   return (
     <div className="min-h-screen bg-[#f6f8fb]">
       <div className="flex min-h-screen">
@@ -216,6 +221,7 @@ const Layout = () => {
           </div>
 
           {tarjetaOptica}
+          {resumenSuscripcion}
           {navegacion}
           {pieUsuario}
         </aside>
@@ -295,6 +301,7 @@ const Layout = () => {
               )}
             </div>
 
+            {resumenSuscripcion}
             {navegacion}
             {pieUsuario}
           </div>

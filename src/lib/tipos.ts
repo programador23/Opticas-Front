@@ -48,6 +48,7 @@ export interface Optica {
   tieneLogo: boolean
   logoHash: string | null
   creadoEn: string
+  suscripcion?: Suscripcion | null
 }
 
 export interface SolicitudOptica {
@@ -112,6 +113,134 @@ export interface RespuestaLogin {
   tipo: string
   expiraEnSegundos: number
   sesion: Sesion
+}
+
+export interface Plan {
+  id: number
+  codigo: string
+  nombre: string
+  descripcion: string | null
+  precioMensualClp: number
+  precioAnualClp: number
+  maxUsuarios?: number | null
+  destacado: boolean
+  orden: number
+  activo: boolean
+  ofertaMensualClp?: number | null
+  ofertaAnualClp?: number | null
+  ofertaHasta?: string | null
+  ofertaVigente?: boolean
+}
+
+export type TipoPromocion = 'PORCENTAJE' | 'MONTO_FIJO'
+
+export interface Promocion {
+  id: number
+  codigo: string
+  nombre: string
+  descripcion: string | null
+  planId: number | null
+  tipo: TipoPromocion
+  valor: number
+  vigenteDesde: string
+  vigenteHasta: string
+  activo: boolean
+  vigenteHoy: boolean
+}
+
+export interface SolicitudPlan {
+  codigo: string
+  nombre: string
+  descripcion?: string
+  precioMensualClp: number
+  precioAnualClp: number
+  maxUsuarios?: number | null
+  destacado: boolean
+  orden: number
+  activo: boolean
+  ofertaMensualClp?: number | null
+  ofertaAnualClp?: number | null
+  ofertaHasta?: string | null
+}
+
+export interface SolicitudPromocion {
+  codigo: string
+  nombre: string
+  descripcion?: string
+  planId?: number | null
+  tipo: TipoPromocion
+  valor: number
+  vigenteDesde: string
+  vigenteHasta: string
+  activo: boolean
+}
+
+export interface PlanHistorial {
+  id: number
+  planId: number
+  campo: string
+  valorAnterior: string | null
+  valorNuevo: string | null
+  usuarioId: number | null
+  creadaEn: string
+}
+
+export type CicloSuscripcion = 'MENSUAL' | 'ANUAL'
+
+export type EstadoSuscripcion = 'PRUEBA' | 'ACTIVA' | 'VENCIDA' | 'CANCELADA'
+
+export interface Suscripcion {
+  id: number
+  opticaId: number
+  planCodigo: string
+  planNombre: string
+  ciclo: CicloSuscripcion
+  estado: EstadoSuscripcion
+  inicio: string
+  fin: string
+  montoClp: number
+  diasRestantes: number
+  vigente: boolean
+}
+
+export interface SolicitudRegistro {
+  nombreOptica: string
+  rutEmpresa: string
+  direccion: string
+  comuna: string
+  telefono?: string
+  colorMarca: string
+  adminNombre: string
+  adminEmail: string
+  adminPassword: string
+}
+
+export interface RegistroCreado {
+  opticaId: number
+  nombre: string
+  slug: string
+  diasPrueba: number
+}
+
+export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'CANCELADO' | 'EXPIRADO'
+
+export interface Pago {
+  id: number
+  opticaId: number
+  suscripcionId: number | null
+  planCodigo: string
+  planNombre: string
+  ciclo: CicloSuscripcion
+  montoClp: number
+  descuentoClp: number
+  estado: EstadoPago
+  proveedor: string
+  urlCheckout: string | null
+  simulado: boolean
+  creadoEn: string
+  pagadoEn: string | null
+  suscripcionFin: string | null
+  pagoExternoId: string | null
 }
 
 export interface Pagina<T> {
