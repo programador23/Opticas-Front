@@ -4,9 +4,11 @@ import { useSesion } from '../lib/SesionContexto'
 import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
 import { Isotipo } from './Marca'
+import { Modal } from './Comunes'
 import {
   IconoAgenda,
   IconoAuditoria,
+  IconoCandado,
   IconoInicio,
   IconoCerrar,
   IconoInventario,
@@ -33,7 +35,7 @@ const operacion = [
 const administracion = [
   { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
   { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
-  { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true },
+  { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true, conCandado: true },
 ]
 
 const iniciales = (nombre: string) =>
@@ -49,6 +51,7 @@ const Layout = () => {
   const logoUrl = useLogoOptica()
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [confirmarAuditoria, setConfirmarAuditoria] = useState(false)
 
   useEffect(() => {
     setMenuAbierto(false)
@@ -69,6 +72,9 @@ const Layout = () => {
   const operacionVisible = operacion.filter((enlace) => {
     // El tecnologo no opera mostrador, taller ni caja: solo agenda y recetas.
     if (enlace.soloMostrador) return !esTecnologo
+    // Las vistas clinicas son del tecnologo. El master no las ve: la ficha
+    // clinica es reservada (Ley 20.584 art. 13) y el master no tiene rol
+    // clinico ni base de licitud para datos sensibles de salud.
     if (enlace.soloTecnologo) return esTecnologo
     return true
   })
@@ -113,21 +119,37 @@ const Layout = () => {
           <p className="px-2 pb-1.5 pt-4 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
             Administración
           </p>
-          {visibles.map(({ ruta, etiqueta, Icono }) => (
-            <NavLink
-              key={ruta}
-              to={ruta}
-              className={claseEnlace}
-              onClick={() => setMenuAbierto(false)}
-            >
-              {({ isActive }) => (
-                <>
-                  <Icono className={claseIcono(isActive)} />
-                  {etiqueta}
-                </>
-              )}
-            </NavLink>
-          ))}
+          {visibles.map(({ ruta, etiqueta, Icono, conCandado }) =>
+            conCandado ? (
+              <button
+                key={ruta}
+                type="button"
+                className={`${claseEnlace({ isActive: false })} w-full text-left`}
+                onClick={() => {
+                  setMenuAbierto(false)
+                  setConfirmarAuditoria(true)
+                }}
+              >
+                <Icono className={claseIcono(false)} />
+                {etiqueta}
+                <IconoCandado className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-400" />
+              </button>
+            ) : (
+              <NavLink
+                key={ruta}
+                to={ruta}
+                className={claseEnlace}
+                onClick={() => setMenuAbierto(false)}
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icono className={claseIcono(isActive)} />
+                    {etiqueta}
+                  </>
+                )}
+              </NavLink>
+            ),
+          )}
         </>
       )}
     </nav>
@@ -272,6 +294,45 @@ const Layout = () => {
           </div>
         </div>
       )}
+
+      <Modal
+        abierto={confirmarAuditoria}
+        titulo="Acceso restringido"
+        onCerrar={() => setConfirmarAuditoria(false)}
+      >
+        <div className="grid gap-4">
+          <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3">
+            <IconoCandado className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <div className="text-sm text-amber-900">
+              <p className="font-semibold">Está por abrir la auditoría de accesos.</p>
+              <p className="mt-1">
+                Este registro es de solo lectura y contiene datos personales de todas las
+                ópticas. Cada consulta queda registrada con su usuario, fecha y dirección IP.
+              </p>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setConfirmarAuditoria(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-primario"
+              onClick={() => {
+                setConfirmarAuditoria(false)
+                navegar('/auditoria')
+              }}
+            >
+              <IconoCandado className="h-4 w-4" />
+              Abrir auditoría
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

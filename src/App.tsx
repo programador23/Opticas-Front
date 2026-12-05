@@ -54,6 +54,18 @@ const RutaDeMaster = ({ children }: { children: ReactNode }) => {
   return <>{children}</>
 }
 
+/**
+ * Vistas clinicas del tecnologo. El master queda fuera: la ficha clinica es
+ * reservada (Ley 20.584 art. 13) y el master no tiene rol clinico.
+ */
+const RutaClinica = ({ children }: { children: ReactNode }) => {
+  const { sesion } = useSesion()
+  if (sesion?.rol === 'MASTER') {
+    return <Navigate to="/opticas" replace />
+  }
+  return <>{children}</>
+}
+
 const App = () => {
   const { autenticado, esMaster, sesion } = useSesion()
   const destinoInicial =
@@ -111,7 +123,9 @@ const App = () => {
           path="mis-recetas"
           element={
             <RutaConOptica>
-              <RecetasTecnologoPage />
+              <RutaClinica>
+                <RecetasTecnologoPage />
+              </RutaClinica>
             </RutaConOptica>
           }
         />
@@ -119,7 +133,9 @@ const App = () => {
           path="mis-fichas"
           element={
             <RutaConOptica>
-              <MisFichasPage />
+              <RutaClinica>
+                <MisFichasPage />
+              </RutaClinica>
             </RutaConOptica>
           }
         />
@@ -127,7 +143,9 @@ const App = () => {
           path="inicio"
           element={
             <RutaConOptica>
-              <InicioTecnologoPage />
+              <RutaClinica>
+                <InicioTecnologoPage />
+              </RutaClinica>
             </RutaConOptica>
           }
         />
