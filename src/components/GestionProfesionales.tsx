@@ -34,19 +34,19 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
   const [guardando, setGuardando] = useState(false)
   const [eliminando, setEliminando] = useState<Profesional | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  // Profesionales cuyo horario se acaba de borrar: se ocultan de la lista
-  // hasta que se les configure uno nuevo.
-  const [sinHorario, setSinHorario] = useState<number[]>([])
   const [mostrarSinHorario, setMostrarSinHorario] = useState(false)
 
   // El tecnologo solo ve su propio profesional; el admin ve todos.
   const propios = soloProfesionalId == null
     ? profesionales
     : profesionales.filter((profesional) => profesional.id === soloProfesionalId)
-  const ocultos = propios.filter((profesional) => sinHorario.includes(profesional.id))
+  // Un profesional sin bloques no tiene nada que configurar aqui: se oculta
+  // para no dejar un recuadro vacio. El estado se deriva de los datos, asi
+  // que sobrevive a recargas y a la recarga de la lista.
+  const ocultos = propios.filter((profesional) => profesional.horarios.length === 0)
   const visibles = mostrarSinHorario
     ? propios
-    : propios.filter((profesional) => !sinHorario.includes(profesional.id))
+    : propios.filter((profesional) => profesional.horarios.length > 0)
 
   const erroresHorarios = dias.map((_, indice) => {
     const bloques = formulario?.horarios.filter((horario) => horario.diaSemana === indice + 1) ?? []
@@ -84,11 +84,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     setError(null)
     setGuardando(true)
     try {
-      const guardado = await guardarProfesional(formulario, id)
-      // Si se le configuro horario, vuelve a la lista.
-      if (guardado.horarios.length > 0) {
-        setSinHorario((previos) => previos.filter((otro) => otro !== guardado.id))
-      }
+      await guardarProfesional(formulario, id)
       setFormulario(null)
       onGuardado()
     } catch (ex) {
@@ -104,7 +100,6 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     setGuardando(true)
     try {
       const resultado = await limpiarHorarioProfesional(eliminando.id)
-      setSinHorario((previos) => [...previos, eliminando.id])
       setEliminando(null)
       setAviso(resultado.mensaje)
       onGuardado()
@@ -125,7 +120,13 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
           </p>
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
           {error != null && <MensajeError error={error} />}
-          {visibles.length === 0 && <Aviso>No hay tecnólogos registrados.</Aviso>}
+          {visibles.length === 0 && (
+            <Aviso>
+              {ocultos.length > 0
+                ? 'Todos los profesionales están sin horario. Use el enlace de abajo para verlos.'
+                : 'No hay profesionales registrados.'}
+            </Aviso>
+          )}
           {visibles.map((profesional) => (
             <div key={profesional.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div>
