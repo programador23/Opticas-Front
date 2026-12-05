@@ -26,7 +26,7 @@ const UsuariosPage = () => {
         </p>
       </header>
 
-      <GestionUsuarios abierto optica={optica} onCerrar={() => undefined} />
+      <GestionUsuarios abierto optica={optica} />
     </div>
   )
 }
