@@ -4,6 +4,7 @@ import { useSesion } from '../lib/SesionContexto'
 import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
 import ResumenSuscripcion from './ResumenSuscripcion'
+import ModalCambiarPassword from './ModalCambiarPassword'
 import { Isotipo } from './Marca'
 import { Modal } from './Comunes'
 import {
@@ -57,6 +58,7 @@ const Layout = () => {
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [confirmarAuditoria, setConfirmarAuditoria] = useState(false)
+  const [cambiarPassword, setCambiarPassword] = useState(false)
 
   useEffect(() => {
     setMenuAbierto(false)
@@ -176,6 +178,15 @@ const Layout = () => {
         </div>
         <button
           type="button"
+          onClick={() => setCambiarPassword(true)}
+          className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Cambiar contraseña"
+          title="Cambiar contraseña"
+        >
+          <IconoCandado className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
           onClick={salir}
           className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           aria-label="Salir"
@@ -247,8 +258,16 @@ const Layout = () => {
             </div>
             <button
               type="button"
-              onClick={salir}
+              onClick={() => setCambiarPassword(true)}
               className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              aria-label="Cambiar contraseña"
+            >
+              <IconoCandado className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={salir}
+              className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               aria-label="Salir"
             >
               <IconoSalir className="h-4 w-4" />
@@ -349,6 +368,11 @@ const Layout = () => {
           </div>
         </div>
       </Modal>
+
+      <ModalCambiarPassword
+        abierto={cambiarPassword}
+        onCerrar={() => setCambiarPassword(false)}
+      />
     </div>
   )
 }
