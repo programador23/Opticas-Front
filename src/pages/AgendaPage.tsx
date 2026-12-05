@@ -259,7 +259,7 @@ const AgendaPage = () => {
           {puedeAdministrar && (
             <button type="button" className="boton-secundario"
               disabled={cargandoProfesionales || errorProfesionales != null} onClick={() => setGestionAbierta(true)}>
-              Tecnólogos y horarios
+              Profesionales y horarios
             </button>
           )}
           {esTecnologo && (

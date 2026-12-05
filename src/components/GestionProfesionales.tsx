@@ -116,10 +116,13 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
   }
 
   return (
-    <Modal abierto={abierto} titulo="Tecnólogos y horarios" onCerrar={cerrar}>
+    <Modal abierto={abierto} titulo="Profesionales y horarios" onCerrar={cerrar}>
       {!formulario ? (
         <div className="grid gap-3">
-          <p className="text-sm text-slate-600">Configure la duración y los bloques semanales de cada tecnólogo de esta óptica.</p>
+          <p className="text-sm text-slate-600">
+            Configure la duración y los bloques semanales de cada profesional de esta óptica.
+            Esto no crea un usuario: para darle acceso al sistema, agréguelo en Ópticas → Usuarios.
+          </p>
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
           {error != null && <MensajeError error={error} />}
           {visibles.length === 0 && <Aviso>No hay tecnólogos registrados.</Aviso>}
@@ -160,13 +163,13 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
             </button>
           )}
           {soloProfesionalId == null && (
-            <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar tecnólogo</button>
+            <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar profesional</button>
           )}
         </div>
       ) : (
         <form className="grid gap-4" onSubmit={(evento) => void guardar(evento)}>
           <div>
-            <label htmlFor="profesional-nombre" className="etiqueta">Nombre del tecnólogo</label>
+            <label htmlFor="profesional-nombre" className="etiqueta">Nombre del profesional</label>
             <input id="profesional-nombre" className="campo" required maxLength={150} value={formulario.nombre}
               onChange={(evento) => setFormulario({ ...formulario, nombre: evento.target.value })} />
           </div>
