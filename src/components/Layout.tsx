@@ -19,6 +19,7 @@ import {
   IconoReportes,
   IconoSalir,
   IconoTaller,
+  IconoUsuarios,
 } from './Iconos'
 
 const operacion = [
@@ -34,6 +35,7 @@ const operacion = [
 
 const administracion = [
   { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
+  { ruta: '/usuarios', etiqueta: 'Usuarios', Icono: IconoUsuarios, soloAdmin: true },
   { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
   { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true, conCandado: true },
 ]

@@ -39,6 +39,16 @@ export const actualizarOptica = (id: number, cuerpo: SolicitudActualizacionOptic
 export const listarUsuarios = (opticaId: number) =>
   solicitarLista<Usuario>(`/api/opticas/${opticaId}/usuarios`)
 
+export interface LimiteUsuarios {
+  usados: number
+  maximo: number | null
+  puedeAgregar: boolean
+}
+
+/** Cupo de usuarios del plan. maximo nulo significa ilimitado. */
+export const limiteUsuarios = (opticaId: number) =>
+  solicitar<LimiteUsuarios>(`/api/opticas/${opticaId}/usuarios/limite`)
+
 export const crearUsuario = (opticaId: number, cuerpo: SolicitudUsuario) =>
   solicitar<Usuario>(`/api/opticas/${opticaId}/usuarios`, undefined, { metodo: 'POST', cuerpo })
 

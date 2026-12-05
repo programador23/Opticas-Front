@@ -6,8 +6,10 @@ import {
   cambiarPasswordUsuario,
   crearUsuario,
   eliminarUsuario,
+  limiteUsuarios,
   listarUsuarios,
 } from '../services/apiClientes'
+import type { LimiteUsuarios } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
 import { listarProfesionales } from '../services/apiAgenda'
 import type { Profesional } from '../services/apiAgenda'
@@ -59,13 +61,17 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [limite, setLimite] = useState<LimiteUsuarios | null>(null)
 
   const cargar = useCallback(() => {
     if (!optica) return
     setCargando(true)
     setError(null)
-    listarUsuarios(optica.id)
-      .then(setUsuarios)
+    Promise.all([listarUsuarios(optica.id), limiteUsuarios(optica.id)])
+      .then(([lista, cupo]) => {
+        setUsuarios(lista)
+        setLimite(cupo)
+      })
       .catch(setError)
       .finally(() => setCargando(false))
   }, [optica])
@@ -76,7 +82,9 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
 
   useEffect(() => {
     if (!abierto || !optica) return
-    listarProfesionales(optica.id)
+    // Sin opticaId explicito: el backend usa la optica del token. Pasar el id
+    // exige rol MASTER y rompe la gestion del administrador.
+    listarProfesionales()
       .then((lista) => setProfesionales(lista.filter((profesional) => profesional.activo)))
       .catch(() => setProfesionales([]))
   }, [abierto, optica])
@@ -217,6 +225,26 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
             Administre los usuarios que pueden ingresar a esta óptica.
           </p>
 
+          {limite && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${
+                limite.puedeAgregar
+                  ? 'border-slate-200 bg-slate-50 text-slate-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
+            >
+              <span>
+                <strong>{limite.usados}</strong>
+                {limite.maximo == null ? ' usuarios · sin límite' : ` de ${limite.maximo} usuarios`}
+              </span>
+              {!limite.puedeAgregar && (
+                <span className="text-xs font-semibold">
+                  Alcanzó el límite de su plan
+                </span>
+              )}
+            </div>
+          )}
+
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
           {error != null && <MensajeError error={error} onReintentar={cargar} />}
 
@@ -283,7 +311,17 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
             </div>
           )}
 
-          <button type="button" className="boton-primario" onClick={abrirAlta}>
+          <button
+            type="button"
+            className="boton-primario"
+            onClick={abrirAlta}
+            disabled={limite != null && !limite.puedeAgregar}
+            title={
+              limite != null && !limite.puedeAgregar
+                ? 'Alcanzó el límite de usuarios de su plan'
+                : undefined
+            }
+          >
             + Agregar usuario
           </button>
         </div>

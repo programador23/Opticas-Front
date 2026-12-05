@@ -14,6 +14,7 @@ import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
 import AuditoriaPage from './pages/AuditoriaPage'
 import OpticasPage from './pages/OpticasPage'
+import UsuariosPage from './pages/UsuariosPage'
 import ReservaPublicaPage from './pages/ReservaPublicaPage'
 
 const RutaProtegida = ({ children }: { children: ReactNode }) => {
@@ -188,6 +189,14 @@ const App = () => {
           }
         />
         <Route path="opticas" element={<OpticasPage />} />
+        <Route
+          path="usuarios"
+          element={
+            <RutaConOptica>
+              <UsuariosPage />
+            </RutaConOptica>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to={autenticado ? destinoInicial : '/login'} replace />} />
     </Routes>
