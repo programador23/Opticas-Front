@@ -47,9 +47,9 @@ export interface ResultadoEliminacion {
   mensaje: string
 }
 
-/** Elimina el profesional, o lo desactiva si tiene historial de citas o fichas. */
-export const eliminarProfesional = (id: number) =>
-  solicitar<ResultadoEliminacion>(`/api/agenda/profesionales/${id}`, undefined, {
+/** Borra el horario semanal del profesional sin eliminarlo. */
+export const limpiarHorarioProfesional = (id: number) =>
+  solicitar<ResultadoEliminacion>(`/api/agenda/profesionales/${id}/horario`, undefined, {
     metodo: 'DELETE',
   })
 

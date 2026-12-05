@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Aviso, MensajeError, Modal } from './Comunes'
 import { IconoBasura } from './Iconos'
 import {
-  eliminarProfesional,
   guardarProfesional,
+  limpiarHorarioProfesional,
   type DatosProfesional,
   type Profesional,
 } from '../services/apiAgenda'
@@ -91,7 +91,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     setError(null)
     setGuardando(true)
     try {
-      const resultado = await eliminarProfesional(eliminando.id)
+      const resultado = await limpiarHorarioProfesional(eliminando.id)
       setEliminando(null)
       setAviso(resultado.mensaje)
       onGuardado()
@@ -118,7 +118,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
               </div>
               <div className="flex shrink-0 gap-2">
                 <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
-                {soloProfesionalId == null && (
+                {soloProfesionalId == null && profesional.horarios.length > 0 && (
                   <button
                     type="button"
                     className="boton-secundario text-rose-700"
@@ -129,7 +129,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
                     }}
                   >
                     <IconoBasura className="h-4 w-4" />
-                    Eliminar
+                    Borrar horario
                   </button>
                 )}
               </div>
@@ -219,17 +219,17 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
 
       <Modal
         abierto={eliminando !== null}
-        titulo="Eliminar tecnólogo"
+        titulo="Borrar horario"
         onCerrar={() => setEliminando(null)}
       >
         <div className="grid gap-4">
           <p className="text-sm text-slate-700">
-            ¿Eliminar a <span className="font-semibold">{eliminando?.nombre}</span> y su horario?
+            ¿Borrar el horario de <span className="font-semibold">{eliminando?.nombre}</span>?
           </p>
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Si el tecnólogo ya tiene citas o fichas clínicas registradas, no se puede borrar sin
-            romper la trazabilidad legal: se desactivará y dejará de aparecer en la reserva
-            pública, conservando su historial.
+            Se eliminarán los {eliminando?.horarios.length ?? 0} bloques semanales. El tecnólogo
+            se conserva con sus citas y fichas, pero dejará de ofrecer horas hasta que le
+            configure un horario nuevo.
           </p>
           {error != null && <MensajeError error={error} />}
           <div className="flex justify-end gap-2">
@@ -243,7 +243,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
               onClick={() => void confirmarEliminar()}
             >
               <IconoBasura className="h-4 w-4" />
-              {guardando ? 'Eliminando…' : 'Eliminar'}
+              {guardando ? 'Borrando…' : 'Borrar horario'}
             </button>
           </div>
         </div>
