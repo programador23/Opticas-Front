@@ -5,14 +5,14 @@ import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import { IconoChevronDerecha } from '../components/Iconos'
 import FichaClinicaPage from './FichaClinicaPage'
-import { formatoFechaHora } from '../lib/formato'
+import { formatoFechaHora, hoyIso } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
 import type { Atencion, Cita } from '../lib/tipos'
 import { misAtenciones } from '../services/apiAtenciones'
 import { clientePorRut } from '../services/apiClientes'
 import { solicitar } from '../services/clienteHttp'
 
-const hoy = () => new Date().toISOString().slice(0, 10)
+const hoy = () => hoyIso()
 
 const InicioTecnologoPage = () => {
   const { sesion } = useSesion()

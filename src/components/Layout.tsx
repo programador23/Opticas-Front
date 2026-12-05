@@ -66,9 +66,10 @@ const Layout = () => {
 
   const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || esMaster
   const esTecnologo = sesion?.rol === 'TECNOLOGO'
-  // El admin que ademas atiende (optica de una sola persona) tiene profesional
-  // propio y necesita las vistas clinicas para firmar sus fichas y recetas.
-  const atiende = esTecnologo || (esAdmin && sesion?.profesionalId != null)
+  // Un admin que atiende no necesita las dos navegaciones a la vez: el meson y
+  // el libro completo ya cubren su operacion. Las vistas "Mis ..." son del
+  // tecnologo puro, para no duplicar entradas en el menu.
+  const soloClinico = esTecnologo
   const visibles = administracion.filter((enlace) => {
     if (enlace.soloMaster) return esMaster
     if (enlace.soloAdmin) return esAdmin
@@ -80,7 +81,7 @@ const Layout = () => {
     // Las vistas clinicas son de quien atiende. El master no las ve: la ficha
     // clinica es reservada (Ley 20.584 art. 13) y el master no tiene rol
     // clinico ni base de licitud para datos sensibles de salud.
-    if (enlace.soloTecnologo) return atiende
+    if (enlace.soloTecnologo) return soloClinico
     return true
   })
 

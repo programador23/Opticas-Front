@@ -29,7 +29,7 @@ export const MensajeError = ({ error, onReintentar }: { error: unknown; onReinte
 }
 
 export const MensajeVacio = ({ children }: { children: ReactNode }) => (
-  <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
+  <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
     {children}
   </div>
 )

@@ -144,18 +144,20 @@ const FichaClinicaForm = ({ clienteId, clienteNombre, onGuardar, onCancelar, onG
 
       <section className="grid gap-3">
         <h3 className="text-sm font-semibold text-slate-700">Motivo y antecedentes</h3>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-sm" htmlFor="atencion-motivo">
           <span className="font-medium text-slate-600">Motivo de consulta</span>
           <input
+            id="atencion-motivo"
             className="campo"
             value={motivo}
             onChange={(evento) => setMotivo(evento.target.value)}
             placeholder="Control anual, visión borrosa de lejos…"
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-sm" htmlFor="atencion-antecedentes">
           <span className="font-medium text-slate-600">Antecedentes</span>
           <textarea
+            id="atencion-antecedentes"
             className="campo min-h-[70px]"
             value={antecedentes}
             onChange={(evento) => setAntecedentes(evento.target.value)}
@@ -269,9 +271,9 @@ const FichaClinicaForm = ({ clienteId, clienteNombre, onGuardar, onCancelar, onG
       <section className="grid gap-3">
         <h3 className="text-sm font-semibold text-slate-700">Diagnóstico y plan</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-sm" htmlFor="atencion-diagnostico">
             <span className="font-medium text-slate-600">Impresión diagnóstica (CIE-10)</span>
-            <select className="campo" value={cie10} onChange={(e) => setCie10(e.target.value)}>
+            <select id="atencion-diagnostico" className="campo" value={cie10} onChange={(e) => setCie10(e.target.value)}>
               <option value="">Sin diagnóstico</option>
               {CIE10.map((item) => (
                 <option key={item.codigo} value={item.codigo}>
@@ -280,15 +282,15 @@ const FichaClinicaForm = ({ clienteId, clienteNombre, onGuardar, onCancelar, onG
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-sm" htmlFor="atencion-diagnostico-detalle">
             <span className="font-medium text-slate-600">Detalle</span>
-            <input className="campo" value={diagnostico}
+            <input id="atencion-diagnostico-detalle" className="campo" value={diagnostico}
               onChange={(e) => setDiagnostico(e.target.value)} placeholder="Miopía con astigmatismo" />
           </label>
         </div>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-sm" htmlFor="atencion-plan">
           <span className="font-medium text-slate-600">Plan</span>
-          <textarea className="campo min-h-[70px]" value={plan}
+          <textarea id="atencion-plan" className="campo min-h-[70px]" value={plan}
             onChange={(e) => setPlan(e.target.value)}
             placeholder="Se prescribe lentes monofocales. Control en 12 meses." />
         </label>

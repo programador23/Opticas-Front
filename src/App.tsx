@@ -71,6 +71,15 @@ const RutaClinica = ({ children }: { children: ReactNode }) => {
   return <>{children}</>
 }
 
+/** Solo el administrador de la optica y el master gestionan usuarios. */
+const RutaDeAdmin = ({ children }: { children: ReactNode }) => {
+  const { sesion, esMaster } = useSesion()
+  if (!esMaster && sesion?.rol !== 'ADMIN_OPTICA') {
+    return <Navigate to={sesion?.rol === 'TECNOLOGO' ? '/inicio' : '/meson'} replace />
+  }
+  return <>{children}</>
+}
+
 const App = () => {
   const { autenticado, esMaster, sesion } = useSesion()
   const destinoInicial =
@@ -176,7 +185,9 @@ const App = () => {
           path="reportes"
           element={
             <RutaConOptica>
-              <ReportesPage />
+              <RutaDeAdmin>
+                <ReportesPage />
+              </RutaDeAdmin>
             </RutaConOptica>
           }
         />
@@ -188,12 +199,21 @@ const App = () => {
             </RutaDeMaster>
           }
         />
-        <Route path="opticas" element={<OpticasPage />} />
+        <Route
+          path="opticas"
+          element={
+            <RutaDeAdmin>
+              <OpticasPage />
+            </RutaDeAdmin>
+          }
+        />
         <Route
           path="usuarios"
           element={
             <RutaConOptica>
-              <UsuariosPage />
+              <RutaDeAdmin>
+                <UsuariosPage />
+              </RutaDeAdmin>
             </RutaConOptica>
           }
         />

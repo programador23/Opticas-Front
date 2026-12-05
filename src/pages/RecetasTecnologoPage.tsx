@@ -6,7 +6,7 @@ import RecetaComprobante from '../components/RecetaComprobante'
 import RecetaForm from '../components/RecetaForm'
 import FichaClinicaPage from './FichaClinicaPage'
 import { useLocation } from 'react-router-dom'
-import { formatoFecha, formatoFechaHora } from '../lib/formato'
+import { formatoFecha, formatoFechaHora, hoyIso } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
 import type { Atencion, Receta, RecetaSolicitud } from '../lib/tipos'
 import { emitirReceta, libroRecetas } from '../services/apiOptica'
@@ -18,7 +18,7 @@ import { ErrorApi } from '../services/clienteHttp'
  */
 const recetaDesdeAtencion = (atencion: Atencion): RecetaSolicitud => ({
   clienteId: atencion.clienteId,
-  fechaEmision: new Date().toISOString().slice(0, 10),
+  fechaEmision: hoyIso(),
   profesionalNombre: atencion.profesionalNombre,
   profesionalId: atencion.profesionalId,
   tipoUso: 'LEJOS',
@@ -89,6 +89,22 @@ const RecetasTecnologoPage = () => {
     setRecetaNueva(null)
     setErrorFormulario(null)
     setModalAbierto(true)
+  }
+
+  /**
+   * Al elegir el paciente se crea el borrador de la receta. Sin esto el boton
+   * "Emitir receta" queda deshabilitado hasta que el usuario edite un campo.
+   */
+  const seleccionarCliente = (elegido: ClienteSeleccionado | null) => {
+    setCliente(elegido)
+    setRecetaNueva(elegido
+      ? {
+          clienteId: elegido.id,
+          fechaEmision: hoyIso(),
+          profesionalNombre: sesion?.nombre ?? '',
+          tipoUso: 'LEJOS',
+        }
+      : null)
   }
 
   const cerrar = () => {
@@ -274,7 +290,7 @@ const RecetasTecnologoPage = () => {
 
       <Modal abierto={modalAbierto} titulo="Ingresar receta" onCerrar={cerrar} ancho="completo">
         <div className="grid gap-4">
-          <BuscadorCliente cliente={cliente} onSeleccionar={setCliente} />
+          <BuscadorCliente cliente={cliente} onSeleccionar={seleccionarCliente} />
 
           {cliente && (
             <RecetaForm

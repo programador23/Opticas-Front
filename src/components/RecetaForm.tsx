@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Receta, RecetaSolicitud, TipoUso } from '../lib/tipos'
-import { formatearRut, formatoFecha } from '../lib/formato'
+import { formatearRut, formatoFecha, hoyIso } from '../lib/formato'
 import {
   aNumero,
   avisoDpTotal,
@@ -89,7 +89,7 @@ const RecetaForm = ({
 
   const nueva = recetaNueva ?? {
     clienteId,
-    fechaEmision: new Date().toISOString().slice(0, 10),
+    fechaEmision: hoyIso(),
     profesionalNombre: '',
     profesionalRut: '',
     tipoUso: 'LEJOS' as TipoUso,

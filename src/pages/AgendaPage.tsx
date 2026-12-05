@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import { Aviso, Cargando, MensajeError, Modal } from '../components/Comunes'
 import GestionProfesionales from '../components/GestionProfesionales'
 import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
@@ -126,7 +126,11 @@ const AgendaPage = () => {
     () => profesionales.filter((profesional) => profesional.activo),
     [profesionales],
   )
-  const unicoProfesional = profesionalesActivos.length === 1 ? profesionalesActivos[0] : null
+  // El tecnologo solo agenda para si mismo: su profesional sale del token.
+  const propio = esTecnologo
+    ? profesionalesActivos.find((profesional) => profesional.id === sesion?.profesionalId) ?? null
+    : null
+  const unicoProfesional = propio ?? (profesionalesActivos.length === 1 ? profesionalesActivos[0] : null)
 
   // Con un solo tecnologo en la optica el profesional queda determinado: se
   // fija automaticamente para no obligar a elegirlo en cada cita.
@@ -236,14 +240,6 @@ const AgendaPage = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          {enlaceReserva ? (
-            <a href={enlaceReserva} target="_blank" rel="noopener noreferrer" className={claseEnlaceReserva}
-              aria-label="Copiar enlace de reserva y abrirlo en otra pestaña" onClick={() => void copiarEnlace()}>
-              {contenidoEnlaceReserva}
-            </a>
-          ) : (
-            <button type="button" className={claseEnlaceReserva} disabled>{contenidoEnlaceReserva}</button>
-          )}
           <div>
             <label className="etiqueta" htmlFor="fecha-agenda">
               Día
@@ -271,6 +267,14 @@ const AgendaPage = () => {
           <button type="button" className="boton-primario" onClick={abrirNueva}>
             + Nueva cita
           </button>
+          {enlaceReserva ? (
+            <a href={enlaceReserva} target="_blank" rel="noopener noreferrer" className={claseEnlaceReserva}
+              aria-label="Copiar enlace de reserva y abrirlo en otra pestaña" onClick={() => void copiarEnlace()}>
+              {contenidoEnlaceReserva}
+            </a>
+          ) : (
+            <button type="button" className={claseEnlaceReserva} disabled>{contenidoEnlaceReserva}</button>
+          )}
         </div>
       </header>
 
@@ -280,7 +284,14 @@ const AgendaPage = () => {
       {errorEnlace != null && <MensajeError error={errorEnlace} onReintentar={slug ? undefined : cargarEnlace} />}
       {cargando && <Cargando texto="Cargando agenda…" />}
       {!cargando && citas.length === 0 && (
-        <MensajeVacio>No hay citas agendadas para {formatoFecha(fecha)}.</MensajeVacio>
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
+          <p className="text-sm text-slate-500">
+            No hay citas agendadas para {formatoFecha(fecha)}.
+          </p>
+          <button type="button" className="boton-secundario mt-3" onClick={abrirNueva}>
+            + Agendar la primera cita
+          </button>
+        </div>
       )}
 
       {!cargando && citas.length > 0 && (
@@ -421,7 +432,9 @@ const AgendaPage = () => {
               )}
               {unicoProfesional && (
                 <p id="cita-profesional-nota" className="mt-1 text-xs text-slate-500">
-                  Es el único tecnólogo activo de la óptica, así que queda determinado.
+                  {esTecnologo
+                    ? 'Sus citas quedan a su nombre: usted es quien atiende.'
+                    : 'Es el único tecnólogo activo de la óptica, así que queda determinado.'}
                 </p>
               )}
               {cargandoProfesionales && <p className="mt-1 text-xs text-slate-500">Cargando tecnólogos…</p>}
