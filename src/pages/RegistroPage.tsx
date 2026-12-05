@@ -6,7 +6,7 @@ import TelefonoChileInput from '../components/TelefonoChileInput'
 import { ErrorApi } from '../services/clienteHttp'
 import { formatoClp, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
-import { listarPlanes, registrarOptica } from '../services/apiSuscripciones'
+import { listarPlanes, registrarOptica, registrarOpticaConLogo } from '../services/apiSuscripciones'
 import type { Plan, RegistroCreado } from '../lib/tipos'
 
 const RegistroPage = () => {
@@ -20,6 +20,9 @@ const RegistroPage = () => {
   const [comuna, setComuna] = useState('')
   const [telefono, setTelefono] = useState('')
   const [colorMarca, setColorMarca] = useState(COLOR_MARCA_POR_DEFECTO)
+  const [logo, setLogo] = useState<File | null>(null)
+  const [vistaLogo, setVistaLogo] = useState<string | null>(null)
+  const [errorLogo, setErrorLogo] = useState<string | null>(null)
   const [adminNombre, setAdminNombre] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
@@ -44,7 +47,7 @@ const RegistroPage = () => {
     }
     setEnviando(true)
     try {
-      const resultado = await registrarOptica({
+      const datos = {
         nombreOptica: nombreOptica.trim(),
         rutEmpresa,
         direccion: direccion.trim(),
@@ -54,13 +57,36 @@ const RegistroPage = () => {
         adminNombre: adminNombre.trim(),
         adminEmail: adminEmail.trim(),
         adminPassword,
-      })
+      }
+      const resultado = logo
+        ? await registrarOpticaConLogo(datos, logo)
+        : await registrarOptica(datos)
       setCreado(resultado)
     } catch (ex) {
       setError(ex instanceof ErrorApi ? ex : new Error('No fue posible completar el registro'))
     } finally {
       setEnviando(false)
     }
+  }
+
+  /** Valida el archivo en el cliente para no esperar el rechazo del servidor. */
+  const elegirLogo = (archivo: File | null) => {
+    setErrorLogo(null)
+    if (!archivo) {
+      setLogo(null)
+      setVistaLogo(null)
+      return
+    }
+    if (archivo.size > 512 * 1024) {
+      setErrorLogo('El logo no puede superar los 512 KB.')
+      return
+    }
+    if (!['image/png', 'image/jpeg', 'image/svg+xml'].includes(archivo.type)) {
+      setErrorLogo('El archivo debe ser PNG, JPG o SVG.')
+      return
+    }
+    setLogo(archivo)
+    setVistaLogo(URL.createObjectURL(archivo))
   }
 
   if (creado) {
@@ -287,6 +313,42 @@ const RegistroPage = () => {
                 ))}
               </div>
             </div>
+          </div>
+
+          <div>
+            <p className="etiqueta">Logo de la óptica</p>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <Isotipo tamano={48} logoUrl={vistaLogo} color={colorMarca} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-800">
+                  {logo ? logo.name : 'Sin logo propio'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  PNG, JPG o SVG de hasta 512 KB. Si no subes uno se usa el isotipo de Enfoca.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <label className="boton-mini cursor-pointer">
+                  {logo ? 'Cambiar' : 'Subir logo'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml"
+                    className="hidden"
+                    onChange={(evento) => elegirLogo(evento.target.files?.[0] ?? null)}
+                  />
+                </label>
+                {logo && (
+                  <button
+                    type="button"
+                    className="boton-mini-peligro"
+                    onClick={() => elegirLogo(null)}
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            </div>
+            {errorLogo && <p className="mt-1 text-xs text-rose-600">{errorLogo}</p>}
           </div>
 
           <hr className="my-1 border-slate-200" />

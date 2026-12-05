@@ -1,4 +1,4 @@
-import { solicitar, solicitarLista } from './clienteHttp'
+import { solicitar, solicitarFormulario, solicitarLista } from './clienteHttp'
 import type {
   CicloSuscripcion,
   Plan,
@@ -22,6 +22,19 @@ export const registrarOptica = (datos: SolicitudRegistro) =>
     cuerpo: datos,
     autenticado: false,
   })
+
+/**
+ * Registro publico con logo. Va en multipart porque el archivo no cabe en
+ * JSON; el resto de los datos viaja como una parte JSON llamada "datos".
+ */
+export const registrarOpticaConLogo = (datos: SolicitudRegistro, logo: File | null) => {
+  const formulario = new FormData()
+  formulario.append('datos', new Blob([JSON.stringify(datos)], { type: 'application/json' }))
+  if (logo) formulario.append('logo', logo)
+  return solicitarFormulario<RegistroCreado>('/api/publico/registro-con-logo', formulario, {
+    autenticado: false,
+  })
+}
 
 /** Estado de la suscripcion de la optica activa. */
 export const obtenerSuscripcion = () => solicitar<Suscripcion>('/api/suscripcion')
