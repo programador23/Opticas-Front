@@ -177,7 +177,7 @@ const AgendaPage = () => {
     setErrorFormulario(null)
     const profesional = profesionales.find((item) => item.id === Number(formulario.profesionalId))
     if (!formulario.pacienteNombre.trim() || !profesional || !formulario.fecha || !formulario.hora) {
-      setErrorFormulario('Complete el nombre del paciente y seleccione un profesional y una hora disponible')
+      setErrorFormulario('Complete el nombre del paciente y seleccione un tecnólogo y una hora disponible')
       return
     }
     const inicio = `${formulario.fecha}T${formulario.hora}:00`
@@ -232,7 +232,7 @@ const AgendaPage = () => {
         <div className="min-w-0">
           <h1 className="titulo-pagina">Agenda del tecnólogo médico</h1>
           <p className="descripcion-pagina">
-            Reserva de horas por profesional y box con recordatorio por WhatsApp.
+            Reserva de horas por tecnólogo y box con recordatorio por WhatsApp.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -259,7 +259,7 @@ const AgendaPage = () => {
           {puedeAdministrar && (
             <button type="button" className="boton-secundario"
               disabled={cargandoProfesionales || errorProfesionales != null} onClick={() => setGestionAbierta(true)}>
-              Profesionales y horarios
+              Tecnólogos y horarios
             </button>
           )}
           {esTecnologo && (
@@ -393,7 +393,7 @@ const AgendaPage = () => {
               />
             </div>
             <div>
-              <label className="etiqueta" htmlFor="cita-profesional">Profesional</label>
+              <label className="etiqueta" htmlFor="cita-profesional">Tecnólogo</label>
               {unicoProfesional ? (
                 <input
                   id="cita-profesional"

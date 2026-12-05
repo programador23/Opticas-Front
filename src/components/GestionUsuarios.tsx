@@ -425,7 +425,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
               {formulario.atiende && (
                 <div>
                   <label className="etiqueta" htmlFor="usuario-profesional">
-                    Profesional de agenda
+                    Tecnólogo de agenda
                   </label>
                   <select
                     id="usuario-profesional"
@@ -452,8 +452,8 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                       ))}
                   </select>
                   <p className="mt-1 text-xs text-slate-500">
-                    Si deja &quot;Crear uno nuevo&quot;, se crea un profesional con el nombre del
-                    usuario y sin horario. Configúrelo en Profesionales y horarios.
+                    Si deja &quot;Crear uno nuevo&quot;, se crea un tecnólogo con el nombre del
+                    usuario y sin horario. Configúrelo en Tecnólogos y horarios.
                   </p>
                 </div>
               )}

@@ -19,13 +19,6 @@ interface Props {
   soloProfesionalId?: number | null
 }
 
-const nuevo = (): DatosProfesional => ({
-  nombre: '',
-  duracionMinutos: 30,
-  activo: true,
-  horarios: [],
-})
-
 const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
   soloProfesionalId }: Props) => {
   const [formulario, setFormulario] = useState<DatosProfesional | null>(null)
@@ -63,11 +56,14 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     return null
   })
 
-  const editar = (profesional?: Profesional) => {
-    setId(profesional?.id)
-    setFormulario(profesional
-      ? { nombre: profesional.nombre, duracionMinutos: profesional.duracionMinutos, activo: profesional.activo, horarios: profesional.horarios.map((horario) => ({ ...horario })) }
-      : nuevo())
+  const editar = (profesional: Profesional) => {
+    setId(profesional.id)
+    setFormulario({
+      nombre: profesional.nombre,
+      duracionMinutos: profesional.duracionMinutos,
+      activo: profesional.activo,
+      horarios: profesional.horarios.map((horario) => ({ ...horario })),
+    })
     setError(null)
   }
 
@@ -101,12 +97,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     try {
       const resultado = await limpiarHorarioProfesional(eliminando.id)
       setEliminando(null)
-      // eliminado=false significa que no se borro nada: se muestra como aviso.
-      if (resultado.eliminado) {
-        setAviso(resultado.mensaje)
-      } else {
-        setError(new Error(resultado.mensaje))
-      }
+      setAviso(resultado.mensaje)
       onGuardado()
     } catch (ex) {
       setError(ex)
@@ -116,20 +107,20 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
   }
 
   return (
-    <Modal abierto={abierto} titulo="Profesionales y horarios" onCerrar={cerrar}>
+    <Modal abierto={abierto} titulo="Tecnólogos y horarios" onCerrar={cerrar}>
       {!formulario ? (
         <div className="grid gap-3">
           <p className="text-sm text-slate-600">
-            Configure la duración y los bloques semanales de cada profesional de esta óptica.
-            Los profesionales se crean desde Ópticas → Usuarios: aquí solo se les asigna horario.
+            Asigne la duración de la cita y los bloques semanales de cada tecnólogo.
+            Para crear un tecnólogo, agréguelo como usuario en Usuarios.
           </p>
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
           {error != null && <MensajeError error={error} />}
           {visibles.length === 0 && (
             <Aviso>
               {ocultos.length > 0
-                ? 'Todos los profesionales están sin horario. Use el enlace de abajo para verlos.'
-                : 'No hay profesionales registrados.'}
+                ? 'Todos los tecnólogos están sin horario. Use el enlace de abajo para verlos.'
+                : 'Aún no hay tecnólogos. Créelos como usuarios en Usuarios.'}
             </Aviso>
           )}
           {visibles.map((profesional) => (
@@ -143,7 +134,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
               </div>
               <div className="flex shrink-0 gap-2">
                 <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
-                {soloProfesionalId == null && (
+                {soloProfesionalId == null && profesional.horarios.length > 0 && (
                   <button
                     type="button"
                     className="boton-secundario text-rose-700"
@@ -154,7 +145,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
                     }}
                   >
                     <IconoBasura className="h-4 w-4" />
-                    Eliminar
+                    Borrar horario
                   </button>
                 )}
               </div>
@@ -171,14 +162,11 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
                 : `Mostrar ${ocultos.length} sin horario`}
             </button>
           )}
-          {soloProfesionalId == null && (
-            <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar profesional</button>
-          )}
         </div>
       ) : (
         <form className="grid gap-4" onSubmit={(evento) => void guardar(evento)}>
           <div>
-            <label htmlFor="profesional-nombre" className="etiqueta">Nombre del profesional</label>
+            <label htmlFor="profesional-nombre" className="etiqueta">Nombre del tecnólogo</label>
             <input id="profesional-nombre" className="campo" required maxLength={150} value={formulario.nombre}
               onChange={(evento) => setFormulario({ ...formulario, nombre: evento.target.value })} />
           </div>
@@ -255,17 +243,17 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
 
       <Modal
         abierto={eliminando !== null}
-        titulo="Eliminar profesional"
+        titulo="Borrar horario"
         onCerrar={() => setEliminando(null)}
       >
         <div className="grid gap-4">
           <p className="text-sm text-slate-700">
-            ¿Eliminar a <span className="font-semibold">{eliminando?.nombre}</span>?
+            ¿Borrar el horario de <span className="font-semibold">{eliminando?.nombre}</span>?
           </p>
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Se eliminará el profesional y sus {eliminando?.horarios.length ?? 0} bloques semanales.
-            Si tiene fichas clínicas o un usuario asociado, se conserva y solo se le quita el
-            horario: la ficha es evidencia legal y no puede quedar sin profesional.
+            Se eliminarán los {eliminando?.horarios.length ?? 0} bloques semanales. El tecnólogo
+            se conserva con sus citas y fichas, pero dejará de ofrecer horas hasta que le
+            configure un horario nuevo.
           </p>
           {error != null && <MensajeError error={error} />}
           <div className="flex justify-end gap-2">
@@ -279,7 +267,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
               onClick={() => void confirmarEliminar()}
             >
               <IconoBasura className="h-4 w-4" />
-              {guardando ? 'Eliminando…' : 'Eliminar'}
+              {guardando ? 'Borrando…' : 'Borrar horario'}
             </button>
           </div>
         </div>
