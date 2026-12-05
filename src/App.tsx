@@ -74,6 +74,18 @@ const RutaClinica = ({ children }: { children: ReactNode }) => {
   return <>{children}</>
 }
 
+/**
+ * La suscripcion la contrata y renueva el administrador de la optica. El
+ * tecnologo no tiene acceso al pago.
+ */
+const RutaDeSuscripcion = ({ children }: { children: ReactNode }) => {
+  const { sesion, esMaster } = useSesion()
+  if (!esMaster && sesion?.rol !== 'ADMIN_OPTICA') {
+    return <Navigate to={sesion?.rol === 'TECNOLOGO' ? '/inicio' : '/meson'} replace />
+  }
+  return <>{children}</>
+}
+
 /** Solo el administrador de la optica y el master gestionan usuarios. */
 const RutaDeAdmin = ({ children }: { children: ReactNode }) => {
   const { sesion, esMaster } = useSesion()
@@ -229,7 +241,9 @@ const App = () => {
           path="pago"
           element={
             <RutaConOptica>
-              <PagoPage />
+              <RutaDeSuscripcion>
+                <PagoPage />
+              </RutaDeSuscripcion>
             </RutaConOptica>
           }
         />

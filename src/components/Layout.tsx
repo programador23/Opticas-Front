@@ -204,7 +204,10 @@ const Layout = () => {
     </div>
   )
 
-  const resumenSuscripcion = !esMaster && sesion?.opticaId ? <ResumenSuscripcion /> : null
+  // La suscripcion la contrata y renueva el administrador de la optica: el
+  // tecnologo no debe ver el aviso de vencimiento ni el enlace de pago.
+  const resumenSuscripcion =
+    sesion?.rol === 'ADMIN_OPTICA' && sesion?.opticaId ? <ResumenSuscripcion /> : null
 
   return (
     <div className="min-h-screen bg-[#f6f8fb]">
