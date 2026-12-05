@@ -82,6 +82,8 @@ export interface Usuario {
   opticaNombre: string | null
   profesionalId: number | null
   profesionalNombre: string | null
+  /** Cuenta que creo la optica: no se puede eliminar. */
+  administradorOriginal: boolean
   creadoEn: string
 }
 

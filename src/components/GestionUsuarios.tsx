@@ -294,17 +294,19 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                     >
                       Contraseña
                     </button>
-                    <button
-                      type="button"
-                      className="boton-mini-peligro"
-                      onClick={() => {
-                        setEliminando(usuario)
-                        setErrorFormulario(null)
-                        setAviso(null)
-                      }}
-                    >
-                      Eliminar
-                    </button>
+                    {!usuario.administradorOriginal && (
+                      <button
+                        type="button"
+                        className="boton-mini-peligro"
+                        onClick={() => {
+                          setEliminando(usuario)
+                          setErrorFormulario(null)
+                          setAviso(null)
+                        }}
+                      >
+                        Eliminar
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
