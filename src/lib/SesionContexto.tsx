@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import type { Sesion } from '../lib/tipos'
 import { aplicarColorMarca } from '../lib/paleta'
-import { autenticar, cambiarOptica } from '../services/apiClientes'
-import { guardarSesion, leerSesion, limpiarSesion } from '../services/sesion'
+import { autenticar, cambiarOptica, sesionActual } from '../services/apiClientes'
+import { guardarSesion, leerSesion, leerToken, limpiarSesion } from '../services/sesion'
 
 interface ContextoSesionValor {
   sesion: Sesion | null
@@ -11,6 +11,7 @@ interface ContextoSesionValor {
   esMaster: boolean
   iniciar: (email: string, password: string) => Promise<void>
   seleccionarOptica: (opticaId: number) => Promise<void>
+  refrescar: () => Promise<void>
   cerrar: () => void
 }
 
@@ -51,6 +52,31 @@ export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
     setSesion(null)
   }, [])
 
+  /**
+   * Vuelve a leer la sesion del servidor. El profesional de agenda del usuario
+   * puede cambiar sin que el token caduque (el administrador lo vincula o lo
+   * desvincula), y las rutas clinicas dependen de ese dato.
+   */
+  const refrescar = useCallback(async () => {
+    const token = leerToken()
+    if (!token) return
+    try {
+      const actual = await sesionActual()
+      setSesion((previa) => {
+        if (!previa) return previa
+        const siguiente = { ...previa, ...actual }
+        guardarSesion(token, siguiente)
+        return siguiente
+      })
+    } catch {
+      // Si el token ya no sirve, el cliente HTTP cierra la sesion.
+    }
+  }, [])
+
+  useEffect(() => {
+    void refrescar()
+  }, [refrescar])
+
   const valor = useMemo<ContextoSesionValor>(
     () => ({
       sesion,
@@ -58,9 +84,10 @@ export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
       esMaster: sesion?.rol === 'MASTER',
       iniciar,
       seleccionarOptica,
+      refrescar,
       cerrar,
     }),
-    [sesion, iniciar, seleccionarOptica, cerrar],
+    [sesion, iniciar, seleccionarOptica, refrescar, cerrar],
   )
 
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>

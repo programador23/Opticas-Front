@@ -93,6 +93,7 @@ export interface SolicitudUsuario {
   password: string
   rol: RolAsignable
   profesionalId?: number | null
+  atiende?: boolean
 }
 
 export interface SolicitudActualizacionUsuario {
@@ -100,6 +101,7 @@ export interface SolicitudActualizacionUsuario {
   email: string
   rol: RolAsignable
   profesionalId?: number | null
+  atiende?: boolean
   activo: boolean
 }
 

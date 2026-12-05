@@ -27,6 +27,7 @@ interface FormularioUsuario {
   password: string
   rol: RolAsignable
   profesionalId: number | null
+  atiende: boolean
   activo: boolean
 }
 
@@ -36,6 +37,7 @@ const formularioVacio: FormularioUsuario = {
   password: '',
   rol: 'VENDEDOR',
   profesionalId: null,
+  atiende: false,
   activo: true,
 }
 
@@ -120,6 +122,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
             ? 'TECNOLOGO'
             : 'VENDEDOR',
       profesionalId: usuario.profesionalId,
+      atiende: usuario.profesionalId != null,
       activo: usuario.activo,
     })
     setErrorFormulario(null)
@@ -140,10 +143,8 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           nombre: formulario.nombre,
           email: formulario.email,
           rol: formulario.rol,
-          profesionalId:
-            formulario.rol === 'TECNOLOGO' || formulario.rol === 'ADMIN_OPTICA'
-              ? formulario.profesionalId
-              : null,
+          profesionalId: formulario.atiende ? formulario.profesionalId : null,
+          atiende: formulario.atiende,
           activo: formulario.activo,
         })
         setAviso(`Usuario "${actualizado.nombre}" actualizado correctamente`)
@@ -153,10 +154,8 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           email: formulario.email,
           password: formulario.password,
           rol: formulario.rol,
-          profesionalId:
-            formulario.rol === 'TECNOLOGO' || formulario.rol === 'ADMIN_OPTICA'
-              ? formulario.profesionalId
-              : null,
+          profesionalId: formulario.atiende ? formulario.profesionalId : null,
+          atiende: formulario.atiende,
         })
         setAviso(`Usuario "${creado.nombre}" creado correctamente`)
       }
@@ -263,6 +262,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                     <p className="font-semibold text-slate-900">{usuario.nombre}</p>
                     <p className="text-xs text-slate-500">
                       {usuario.email} · {etiquetaRol(usuario.rol)}
+                      {usuario.profesionalNombre ? ` · Atiende como ${usuario.profesionalNombre}` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -389,7 +389,9 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
               onChange={(evento) => {
                 const rol = evento.target.value as RolAsignable
                 actualizar('rol', rol)
-                if (rol !== 'TECNOLOGO' && rol !== 'ADMIN_OPTICA') actualizar('profesionalId', null)
+                // El tecnologo siempre atiende; los demas roles parten sin atender.
+                actualizar('atiende', rol === 'TECNOLOGO')
+                if (rol === 'VENDEDOR') actualizar('profesionalId', null)
               }}
             >
               <option value="VENDEDOR">Vendedor</option>
@@ -399,38 +401,60 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           </div>
 
           {(formulario.rol === 'TECNOLOGO' || formulario.rol === 'ADMIN_OPTICA') && (
-            <div>
-              <label className="etiqueta" htmlFor="usuario-profesional">
-                Profesional de agenda
+            <div className="grid gap-2 rounded-lg border border-slate-200 p-3">
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={formulario.atiende}
+                  disabled={formulario.rol === 'TECNOLOGO'}
+                  onChange={(evento) => {
+                    actualizar('atiende', evento.target.checked)
+                    if (!evento.target.checked) actualizar('profesionalId', null)
+                  }}
+                />
+                También atiende pacientes
               </label>
-              <select
-                id="usuario-profesional"
-                className="campo"
-                value={formulario.profesionalId ?? ''}
-                onChange={(evento) =>
-                  actualizar(
-                    'profesionalId',
-                    evento.target.value === '' ? null : Number(evento.target.value),
-                  )
-                }
-                required={formulario.rol === 'TECNOLOGO'}
-              >
-                <option value="">
-                  {formulario.rol === 'TECNOLOGO'
-                    ? 'Seleccione un profesional'
-                    : 'Sin profesional (solo administra)'}
-                </option>
-                {profesionales.map((profesional) => (
-                  <option key={profesional.id} value={profesional.id}>
-                    {profesional.nombre}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="text-xs text-slate-500">
                 {formulario.rol === 'TECNOLOGO'
-                  ? 'El tecnólogo verá solo la agenda y las recetas de este profesional.'
-                  : 'Si la óptica la atiende una sola persona, asígnela aquí: firmará sus propias fichas y recetas.'}
+                  ? 'El tecnólogo siempre atiende: firma sus fichas y recetas.'
+                  : 'Actívelo si la óptica la atiende una sola persona. Firmará sus propias fichas y recetas.'}
               </p>
+
+              {formulario.atiende && (
+                <div>
+                  <label className="etiqueta" htmlFor="usuario-profesional">
+                    Profesional de agenda
+                  </label>
+                  <select
+                    id="usuario-profesional"
+                    className="campo"
+                    value={formulario.profesionalId ?? ''}
+                    onChange={(evento) =>
+                      actualizar(
+                        'profesionalId',
+                        evento.target.value === '' ? null : Number(evento.target.value),
+                      )
+                    }
+                  >
+                    <option value="">Crear uno nuevo con su nombre</option>
+                    {profesionales
+                      .filter(
+                        (profesional) =>
+                          profesional.usuarioId == null ||
+                          profesional.usuarioId === usuarioEnEdicion?.id,
+                      )
+                      .map((profesional) => (
+                        <option key={profesional.id} value={profesional.id}>
+                          {profesional.nombre}
+                        </option>
+                      ))}
+                  </select>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Si deja &quot;Crear uno nuevo&quot;, se crea un profesional con el nombre del
+                    usuario y sin horario. Configúrelo en Profesionales y horarios.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

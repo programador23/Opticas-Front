@@ -11,10 +11,13 @@ export interface Profesional {
   nombre: string
   duracionMinutos: number
   activo: boolean
+  /** Usuario que atiende con este profesional. null = profesional externo. */
+  usuarioId: number | null
   horarios: HorarioProfesional[]
 }
 
-export type DatosProfesional = Omit<Profesional, 'id'>
+/** El vinculo con el usuario lo administra la pantalla de Usuarios, no esta. */
+export type DatosProfesional = Omit<Profesional, 'id' | 'usuarioId'>
 
 export interface ProfesionalPublico {
   id: number

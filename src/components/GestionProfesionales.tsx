@@ -116,7 +116,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
         <div className="grid gap-3">
           <p className="text-sm text-slate-600">
             Configure la duración y los bloques semanales de cada profesional de esta óptica.
-            Esto no crea un usuario: para darle acceso al sistema, agréguelo en Ópticas → Usuarios.
+            Los profesionales se crean desde Ópticas → Usuarios: aquí solo se les asigna horario.
           </p>
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
           {error != null && <MensajeError error={error} />}
@@ -131,7 +131,10 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
             <div key={profesional.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div>
                 <p className="font-semibold">{profesional.nombre}</p>
-                <p className="text-xs text-slate-500">{profesional.duracionMinutos} min · {profesional.activo ? 'Activo' : 'Inactivo'}</p>
+                <p className="text-xs text-slate-500">
+                  {profesional.duracionMinutos} min · {profesional.activo ? 'Activo' : 'Inactivo'}
+                  {profesional.usuarioId == null ? ' · Sin acceso al sistema' : ''}
+                </p>
               </div>
               <div className="flex shrink-0 gap-2">
                 <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
