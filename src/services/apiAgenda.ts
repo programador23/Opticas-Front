@@ -50,7 +50,7 @@ export interface ResultadoEliminacion {
   mensaje: string
 }
 
-/** Borra el horario semanal del profesional sin eliminarlo. */
+/** Elimina el profesional completo, o solo su horario si tiene historial clinico. */
 export const limpiarHorarioProfesional = (id: number) =>
   solicitar<ResultadoEliminacion>(`/api/agenda/profesionales/${id}/horario`, undefined, {
     metodo: 'DELETE',

@@ -101,7 +101,12 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     try {
       const resultado = await limpiarHorarioProfesional(eliminando.id)
       setEliminando(null)
-      setAviso(resultado.mensaje)
+      // eliminado=false significa que no se borro nada: se muestra como aviso.
+      if (resultado.eliminado) {
+        setAviso(resultado.mensaje)
+      } else {
+        setError(new Error(resultado.mensaje))
+      }
       onGuardado()
     } catch (ex) {
       setError(ex)
@@ -138,7 +143,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
               </div>
               <div className="flex shrink-0 gap-2">
                 <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
-                {soloProfesionalId == null && profesional.horarios.length > 0 && (
+                {soloProfesionalId == null && (
                   <button
                     type="button"
                     className="boton-secundario text-rose-700"
@@ -149,7 +154,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
                     }}
                   >
                     <IconoBasura className="h-4 w-4" />
-                    Borrar horario
+                    Eliminar
                   </button>
                 )}
               </div>
@@ -250,17 +255,17 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
 
       <Modal
         abierto={eliminando !== null}
-        titulo="Borrar horario"
+        titulo="Eliminar profesional"
         onCerrar={() => setEliminando(null)}
       >
         <div className="grid gap-4">
           <p className="text-sm text-slate-700">
-            ¿Borrar el horario de <span className="font-semibold">{eliminando?.nombre}</span>?
+            ¿Eliminar a <span className="font-semibold">{eliminando?.nombre}</span>?
           </p>
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Se eliminarán los {eliminando?.horarios.length ?? 0} bloques semanales. El tecnólogo
-            se conserva con sus citas y fichas, pero dejará de ofrecer horas hasta que le
-            configure un horario nuevo.
+            Se eliminará el profesional y sus {eliminando?.horarios.length ?? 0} bloques semanales.
+            Si tiene fichas clínicas o un usuario asociado, se conserva y solo se le quita el
+            horario: la ficha es evidencia legal y no puede quedar sin profesional.
           </p>
           {error != null && <MensajeError error={error} />}
           <div className="flex justify-end gap-2">
@@ -274,7 +279,7 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
               onClick={() => void confirmarEliminar()}
             >
               <IconoBasura className="h-4 w-4" />
-              {guardando ? 'Borrando…' : 'Borrar horario'}
+              {guardando ? 'Eliminando…' : 'Eliminar'}
             </button>
           </div>
         </div>
