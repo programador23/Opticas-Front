@@ -132,7 +132,10 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           nombre: formulario.nombre,
           email: formulario.email,
           rol: formulario.rol,
-          profesionalId: formulario.rol === 'TECNOLOGO' ? formulario.profesionalId : null,
+          profesionalId:
+            formulario.rol === 'TECNOLOGO' || formulario.rol === 'ADMIN_OPTICA'
+              ? formulario.profesionalId
+              : null,
           activo: formulario.activo,
         })
         setAviso(`Usuario "${actualizado.nombre}" actualizado correctamente`)
@@ -142,7 +145,10 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           email: formulario.email,
           password: formulario.password,
           rol: formulario.rol,
-          profesionalId: formulario.rol === 'TECNOLOGO' ? formulario.profesionalId : null,
+          profesionalId:
+            formulario.rol === 'TECNOLOGO' || formulario.rol === 'ADMIN_OPTICA'
+              ? formulario.profesionalId
+              : null,
         })
         setAviso(`Usuario "${creado.nombre}" creado correctamente`)
       }
@@ -345,7 +351,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
               onChange={(evento) => {
                 const rol = evento.target.value as RolAsignable
                 actualizar('rol', rol)
-                if (rol !== 'TECNOLOGO') actualizar('profesionalId', null)
+                if (rol !== 'TECNOLOGO' && rol !== 'ADMIN_OPTICA') actualizar('profesionalId', null)
               }}
             >
               <option value="VENDEDOR">Vendedor</option>
@@ -354,7 +360,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
             </select>
           </div>
 
-          {formulario.rol === 'TECNOLOGO' && (
+          {(formulario.rol === 'TECNOLOGO' || formulario.rol === 'ADMIN_OPTICA') && (
             <div>
               <label className="etiqueta" htmlFor="usuario-profesional">
                 Profesional de agenda
@@ -369,9 +375,13 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                     evento.target.value === '' ? null : Number(evento.target.value),
                   )
                 }
-                required
+                required={formulario.rol === 'TECNOLOGO'}
               >
-                <option value="">Seleccione un profesional</option>
+                <option value="">
+                  {formulario.rol === 'TECNOLOGO'
+                    ? 'Seleccione un profesional'
+                    : 'Sin profesional (solo administra)'}
+                </option>
                 {profesionales.map((profesional) => (
                   <option key={profesional.id} value={profesional.id}>
                     {profesional.nombre}
@@ -379,7 +389,9 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                 ))}
               </select>
               <p className="mt-1 text-xs text-slate-500">
-                El tecnólogo verá solo la agenda y las recetas de este profesional.
+                {formulario.rol === 'TECNOLOGO'
+                  ? 'El tecnólogo verá solo la agenda y las recetas de este profesional.'
+                  : 'Si la óptica la atiende una sola persona, asígnela aquí: firmará sus propias fichas y recetas.'}
               </p>
             </div>
           )}

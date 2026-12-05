@@ -64,6 +64,9 @@ const Layout = () => {
 
   const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || esMaster
   const esTecnologo = sesion?.rol === 'TECNOLOGO'
+  // El admin que ademas atiende (optica de una sola persona) tiene profesional
+  // propio y necesita las vistas clinicas para firmar sus fichas y recetas.
+  const atiende = esTecnologo || (esAdmin && sesion?.profesionalId != null)
   const visibles = administracion.filter((enlace) => {
     if (enlace.soloMaster) return esMaster
     if (enlace.soloAdmin) return esAdmin
@@ -72,10 +75,10 @@ const Layout = () => {
   const operacionVisible = operacion.filter((enlace) => {
     // El tecnologo no opera mostrador, taller ni caja: solo agenda y recetas.
     if (enlace.soloMostrador) return !esTecnologo
-    // Las vistas clinicas son del tecnologo. El master no las ve: la ficha
+    // Las vistas clinicas son de quien atiende. El master no las ve: la ficha
     // clinica es reservada (Ley 20.584 art. 13) y el master no tiene rol
     // clinico ni base de licitud para datos sensibles de salud.
-    if (enlace.soloTecnologo) return esTecnologo
+    if (enlace.soloTecnologo) return atiende
     return true
   })
 

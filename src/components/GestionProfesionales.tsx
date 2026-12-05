@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Aviso, MensajeError, Modal } from './Comunes'
 import { IconoBasura } from './Iconos'
-import { guardarProfesional, type DatosProfesional, type Profesional } from '../services/apiAgenda'
+import {
+  eliminarProfesional,
+  guardarProfesional,
+  type DatosProfesional,
+  type Profesional,
+} from '../services/apiAgenda'
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
@@ -27,6 +32,8 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
   const [id, setId] = useState<number | undefined>()
   const [error, setError] = useState<unknown>(null)
   const [guardando, setGuardando] = useState(false)
+  const [eliminando, setEliminando] = useState<Profesional | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
 
   // El tecnologo solo ve su propio profesional; el admin ve todos.
   const visibles = soloProfesionalId == null
@@ -79,11 +86,29 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
     }
   }
 
+  const confirmarEliminar = async () => {
+    if (!eliminando) return
+    setError(null)
+    setGuardando(true)
+    try {
+      const resultado = await eliminarProfesional(eliminando.id)
+      setEliminando(null)
+      setAviso(resultado.mensaje)
+      onGuardado()
+    } catch (ex) {
+      setError(ex)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
   return (
     <Modal abierto={abierto} titulo="Tecnólogos y horarios" onCerrar={cerrar}>
       {!formulario ? (
         <div className="grid gap-3">
           <p className="text-sm text-slate-600">Configure la duración y los bloques semanales de cada tecnólogo de esta óptica.</p>
+          {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+          {error != null && <MensajeError error={error} />}
           {visibles.length === 0 && <Aviso>No hay tecnólogos registrados.</Aviso>}
           {visibles.map((profesional) => (
             <div key={profesional.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
@@ -91,7 +116,23 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
                 <p className="font-semibold">{profesional.nombre}</p>
                 <p className="text-xs text-slate-500">{profesional.duracionMinutos} min · {profesional.activo ? 'Activo' : 'Inactivo'}</p>
               </div>
-              <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
+              <div className="flex shrink-0 gap-2">
+                <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
+                {soloProfesionalId == null && (
+                  <button
+                    type="button"
+                    className="boton-secundario text-rose-700"
+                    onClick={() => {
+                      setAviso(null)
+                      setError(null)
+                      setEliminando(profesional)
+                    }}
+                  >
+                    <IconoBasura className="h-4 w-4" />
+                    Eliminar
+                  </button>
+                )}
+              </div>
             </div>
           ))}
           {soloProfesionalId == null && (
@@ -175,6 +216,38 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
           </div>
         </form>
       )}
+
+      <Modal
+        abierto={eliminando !== null}
+        titulo="Eliminar tecnólogo"
+        onCerrar={() => setEliminando(null)}
+      >
+        <div className="grid gap-4">
+          <p className="text-sm text-slate-700">
+            ¿Eliminar a <span className="font-semibold">{eliminando?.nombre}</span> y su horario?
+          </p>
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Si el tecnólogo ya tiene citas o fichas clínicas registradas, no se puede borrar sin
+            romper la trazabilidad legal: se desactivará y dejará de aparecer en la reserva
+            pública, conservando su historial.
+          </p>
+          {error != null && <MensajeError error={error} />}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="boton-secundario" onClick={() => setEliminando(null)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={guardando}
+              onClick={() => void confirmarEliminar()}
+            >
+              <IconoBasura className="h-4 w-4" />
+              {guardando ? 'Eliminando…' : 'Eliminar'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </Modal>
   )
 }

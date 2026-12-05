@@ -55,13 +55,17 @@ const RutaDeMaster = ({ children }: { children: ReactNode }) => {
 }
 
 /**
- * Vistas clinicas del tecnologo. El master queda fuera: la ficha clinica es
- * reservada (Ley 20.584 art. 13) y el master no tiene rol clinico.
+ * Vistas clinicas. El master queda fuera: la ficha clinica es reservada
+ * (Ley 20.584 art. 13) y el master no tiene rol clinico. El admin entra solo
+ * si ademas atiende (tiene profesional propio).
  */
 const RutaClinica = ({ children }: { children: ReactNode }) => {
   const { sesion } = useSesion()
   if (sesion?.rol === 'MASTER') {
     return <Navigate to="/opticas" replace />
+  }
+  if (sesion?.rol === 'ADMIN_OPTICA' && sesion.profesionalId == null) {
+    return <Navigate to="/meson" replace />
   }
   return <>{children}</>
 }

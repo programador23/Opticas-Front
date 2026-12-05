@@ -42,6 +42,17 @@ export const guardarProfesional = (datos: DatosProfesional, id?: number) =>
     cuerpo: datos,
   })
 
+export interface ResultadoEliminacion {
+  eliminado: boolean
+  mensaje: string
+}
+
+/** Elimina el profesional, o lo desactiva si tiene historial de citas o fichas. */
+export const eliminarProfesional = (id: number) =>
+  solicitar<ResultadoEliminacion>(`/api/agenda/profesionales/${id}`, undefined, {
+    metodo: 'DELETE',
+  })
+
 export const disponibilidad = (profesionalId: number, fecha: string, slug?: string) =>
   solicitarLista<string>(
     slug === undefined
