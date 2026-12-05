@@ -1,0 +1,367 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Isotipo } from '../components/Marca'
+import { MensajeError } from '../components/Comunes'
+import TelefonoChileInput from '../components/TelefonoChileInput'
+import { ErrorApi } from '../services/clienteHttp'
+import { formatoClp, normalizarTelefonoChile, validarRut } from '../lib/formato'
+import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
+import { listarPlanes, registrarOptica } from '../services/apiSuscripciones'
+import type { Plan, RegistroCreado } from '../lib/tipos'
+
+const RegistroPage = () => {
+  const [planes, setPlanes] = useState<Plan[]>([])
+  const [cargandoPlanes, setCargandoPlanes] = useState(true)
+  const [errorPlanes, setErrorPlanes] = useState<unknown>(null)
+
+  const [nombreOptica, setNombreOptica] = useState('')
+  const [rutEmpresa, setRutEmpresa] = useState('')
+  const [direccion, setDireccion] = useState('')
+  const [comuna, setComuna] = useState('')
+  const [telefono, setTelefono] = useState('')
+  const [colorMarca, setColorMarca] = useState(COLOR_MARCA_POR_DEFECTO)
+  const [adminNombre, setAdminNombre] = useState('')
+  const [adminEmail, setAdminEmail] = useState('')
+  const [adminPassword, setAdminPassword] = useState('')
+
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const [creado, setCreado] = useState<RegistroCreado | null>(null)
+
+  useEffect(() => {
+    listarPlanes()
+      .then(setPlanes)
+      .catch(setErrorPlanes)
+      .finally(() => setCargandoPlanes(false))
+  }, [])
+
+  const enviar = async (evento: React.FormEvent) => {
+    evento.preventDefault()
+    setError(null)
+    if (!validarRut(rutEmpresa)) {
+      setError(new Error('El RUT de la empresa no es válido.'))
+      return
+    }
+    setEnviando(true)
+    try {
+      const resultado = await registrarOptica({
+        nombreOptica: nombreOptica.trim(),
+        rutEmpresa,
+        direccion: direccion.trim(),
+        comuna: comuna.trim(),
+        telefono: normalizarTelefonoChile(telefono) || undefined,
+        colorMarca,
+        adminNombre: adminNombre.trim(),
+        adminEmail: adminEmail.trim(),
+        adminPassword,
+      })
+      setCreado(resultado)
+    } catch (ex) {
+      setError(ex instanceof ErrorApi ? ex : new Error('No fue posible completar el registro'))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  if (creado) {
+    return (
+      <main className="min-h-screen bg-brand-950 px-4 py-10">
+        <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_20%,#254eeb55,transparent_55%),radial-gradient(circle_at_80%_70%,#1fa38544,transparent_50%)]" />
+        <div className="relative mx-auto grid w-full max-w-lg gap-5">
+          <header className="text-center">
+            <Isotipo tamano={56} className="mx-auto mb-3" color={colorMarca} />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+              Registro completado
+            </p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+              {creado.nombre}
+            </h1>
+          </header>
+
+          <div className="rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-4 grid place-items-center">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-emerald-100">
+                <svg
+                  aria-hidden="true"
+                  className="h-7 w-7 text-emerald-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                </svg>
+              </span>
+            </div>
+            <h2 className="text-center text-lg font-bold text-slate-900">¡Todo listo!</h2>
+            <p className="mt-2 text-center text-sm text-slate-600">
+              Tu óptica tiene <span className="font-semibold text-slate-900">{creado.diasPrueba} días</span>{' '}
+              de prueba gratuita. Ya puedes ingresar con el correo y la contraseña que registraste.
+            </p>
+            <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
+              Tu enlace de reserva pública es{' '}
+              <span className="font-mono text-slate-700">/agenda/{creado.slug}</span>
+            </p>
+            <Link to="/login" className="boton-primario mt-5 w-full">
+              Ir a iniciar sesión
+            </Link>
+          </div>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="min-h-screen bg-brand-950 px-4 py-10">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_20%,#254eeb55,transparent_55%),radial-gradient(circle_at_80%_70%,#1fa38544,transparent_50%)]" />
+      <div className="relative mx-auto grid w-full max-w-2xl gap-5">
+        <header className="text-center">
+          <Isotipo tamano={56} className="mx-auto mb-3" color={colorMarca} />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+            Registro de ópticas
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+            Crea tu cuenta en Enfoca
+          </h1>
+          <p className="mt-1 text-sm text-white/80">
+            14 días de prueba gratis. Sin tarjeta.
+          </p>
+        </header>
+
+        {!cargandoPlanes && planes.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            {planes.map((plan) => (
+              <div
+                key={plan.id}
+                className={`rounded-xl border p-4 ${
+                  plan.destacado
+                    ? 'border-brand-300 bg-white shadow-lg ring-2 ring-brand-400'
+                    : 'border-white/20 bg-white/10'
+                }`}
+              >
+                <p
+                  className={`text-xs font-bold uppercase tracking-wide ${
+                    plan.destacado ? 'text-brand-700' : 'text-white/70'
+                  }`}
+                >
+                  {plan.nombre}
+                </p>
+                <p
+                  className={`mt-1 text-lg font-extrabold ${
+                    plan.destacado ? 'text-slate-900' : 'text-white'
+                  }`}
+                >
+                  {formatoClp(plan.precioMensualClp)}
+                  <span
+                    className={`text-xs font-medium ${
+                      plan.destacado ? 'text-slate-500' : 'text-white/60'
+                    }`}
+                  >
+                    {' '}
+                    /mes
+                  </span>
+                </p>
+                <p
+                  className={`mt-1 text-[11px] ${
+                    plan.destacado ? 'text-slate-500' : 'text-white/60'
+                  }`}
+                >
+                  o {formatoClp(plan.precioAnualClp)} al año
+                </p>
+                <p
+                  className={`mt-2 text-xs leading-snug ${
+                    plan.destacado ? 'text-slate-600' : 'text-white/70'
+                  }`}
+                >
+                  {plan.maxUsuarios == null
+                    ? 'Usuarios ilimitados'
+                    : `Hasta ${plan.maxUsuarios} usuarios`}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {errorPlanes != null && (
+          <div className="rounded-xl bg-white p-4">
+            <MensajeError error={errorPlanes} />
+          </div>
+        )}
+
+        <form className="grid gap-4 rounded-2xl bg-white p-6 shadow-2xl" onSubmit={enviar}>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Datos de la óptica
+          </p>
+
+          <div>
+            <label className="etiqueta" htmlFor="reg-nombre">
+              Nombre de la óptica
+            </label>
+            <input
+              id="reg-nombre"
+              className="campo"
+              maxLength={150}
+              value={nombreOptica}
+              onChange={(evento) => setNombreOptica(evento.target.value)}
+              required
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="etiqueta" htmlFor="reg-rut">
+                RUT empresa
+              </label>
+              <input
+                id="reg-rut"
+                className="campo"
+                placeholder="76.543.210-3"
+                value={rutEmpresa}
+                onChange={(evento) => setRutEmpresa(evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="reg-telefono">
+                Teléfono
+              </label>
+              <TelefonoChileInput id="reg-telefono" value={telefono} onChange={setTelefono} />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="etiqueta" htmlFor="reg-direccion">
+                Dirección
+              </label>
+              <input
+                id="reg-direccion"
+                className="campo"
+                maxLength={250}
+                value={direccion}
+                onChange={(evento) => setDireccion(evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="reg-comuna">
+                Comuna
+              </label>
+              <input
+                id="reg-comuna"
+                className="campo"
+                maxLength={100}
+                value={comuna}
+                onChange={(evento) => setComuna(evento.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className="etiqueta">Color de la interfaz</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="color"
+                className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
+                value={colorMarca}
+                onChange={(evento) => setColorMarca(evento.target.value.toUpperCase())}
+                aria-label="Color de la interfaz"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {COLORES_SUGERIDOS.map(({ nombre, valor }) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    title={nombre}
+                    aria-label={nombre}
+                    aria-pressed={colorMarca.toUpperCase() === valor}
+                    onClick={() => setColorMarca(valor)}
+                    className={`h-7 w-7 rounded-full ring-2 ring-offset-2 transition ${
+                      colorMarca.toUpperCase() === valor
+                        ? 'ring-slate-900'
+                        : 'ring-transparent hover:ring-slate-300'
+                    }`}
+                    style={{ backgroundColor: valor }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <hr className="my-1 border-slate-200" />
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Tu cuenta de administrador
+          </p>
+
+          <div>
+            <label className="etiqueta" htmlFor="reg-admin-nombre">
+              Nombre
+            </label>
+            <input
+              id="reg-admin-nombre"
+              className="campo"
+              maxLength={120}
+              value={adminNombre}
+              onChange={(evento) => setAdminNombre(evento.target.value)}
+              required
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="etiqueta" htmlFor="reg-admin-email">
+                Correo
+              </label>
+              <input
+                id="reg-admin-email"
+                type="email"
+                className="campo"
+                autoComplete="username"
+                maxLength={150}
+                value={adminEmail}
+                onChange={(evento) => setAdminEmail(evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="reg-admin-password">
+                Contraseña
+              </label>
+              <input
+                id="reg-admin-password"
+                type="password"
+                className="campo"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                value={adminPassword}
+                onChange={(evento) => setAdminPassword(evento.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          {error != null && <MensajeError error={error} />}
+
+          <button type="submit" className="boton-primario w-full" disabled={enviando}>
+            {enviando ? 'Creando cuenta…' : 'Crear cuenta y empezar prueba'}
+          </button>
+
+          <p className="text-center text-xs text-slate-500">
+            ¿Ya tienes cuenta?{' '}
+            <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+              Inicia sesión
+            </Link>
+          </p>
+        </form>
+
+        <p className="text-center text-xs text-white/70">
+          Enfoca · Software para ópticas
+        </p>
+      </div>
+    </main>
+  )
+}
+
+export default RegistroPage

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { crearCliente, clientePorRut } from '../services/apiClientes'
-import { normalizarTelefonoChile, validarRut } from '../lib/formato'
+import { formatearRut, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { ErrorApi } from '../services/clienteHttp'
 import TelefonoChileInput from './TelefonoChileInput'
+import { IconoIntercambiar } from './Iconos'
 
 export interface ClienteSeleccionado {
   id: number
@@ -96,7 +97,12 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
             {cliente.telefonoWhatsapp ? ` · ${cliente.telefonoWhatsapp}` : ''}
           </p>
         </div>
-        <button type="button" className="boton-secundario" onClick={() => onSeleccionar(null)}>
+        <button
+          type="button"
+          className="boton-secundario inline-flex items-center gap-1.5"
+          onClick={() => onSeleccionar(null)}
+        >
+          <IconoIntercambiar className="h-4 w-4" />
           Cambiar
         </button>
       </div>
@@ -113,18 +119,18 @@ const BuscadorCliente = ({ cliente, onSeleccionar }: Props) => {
           <input
             id="rut-cliente"
             className={`campo ${rutValido === false ? 'border-rose-400' : ''}`}
-            placeholder="12.345.678-5"
+            placeholder="12345678-5"
             maxLength={12}
             aria-describedby={errorLongitudRut ? 'error-longitud-rut' : undefined}
             value={rut}
             onChange={(evento) => {
               const valor = evento.target.value
-              if (valor.replace(/[.\s-]/g, '').length > 9) {
+              if (valor.replace(/[^0-9kK]/g, '').length > 9) {
                 setErrorLongitudRut(true)
                 return
               }
               setErrorLongitudRut(false)
-              setRut(valor)
+              setRut(formatearRut(valor))
             }}
             onKeyDown={(evento) => evento.key === 'Enter' && void buscar()}
           />

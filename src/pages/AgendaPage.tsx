@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import { Aviso, Cargando, MensajeError, Modal } from '../components/Comunes'
 import GestionProfesionales from '../components/GestionProfesionales'
 import HorasDisponibles from '../components/HorasDisponibles'
 import TelefonoChileInput from '../components/TelefonoChileInput'
-import { enlaceWhatsapp, formatoFecha, hoyIso, normalizarTelefonoChile } from '../lib/formato'
+import { enlaceWhatsapp, formatearRut, formatoFecha, hoyIso, normalizarTelefonoChile } from '../lib/formato'
 import { mensajeWhatsappCita } from '../lib/mensajes'
 import { useSesion } from '../lib/SesionContexto'
 import type { Cita, EstadoCita } from '../lib/tipos'
@@ -81,6 +81,7 @@ const sumarMinutos = (inicio: string, minutos: number): string => {
 const AgendaPage = () => {
   const { sesion } = useSesion()
   const puedeAdministrar = sesion?.rol === 'MASTER' || sesion?.rol === 'ADMIN_OPTICA'
+  const esTecnologo = sesion?.rol === 'TECNOLOGO'
   const [fecha, setFecha] = useState(hoyIso())
   const [citas, setCitas] = useState<Cita[]>([])
   const [cargando, setCargando] = useState(true)
@@ -125,7 +126,11 @@ const AgendaPage = () => {
     () => profesionales.filter((profesional) => profesional.activo),
     [profesionales],
   )
-  const unicoProfesional = profesionalesActivos.length === 1 ? profesionalesActivos[0] : null
+  // El tecnologo solo agenda para si mismo: su profesional sale del token.
+  const propio = esTecnologo
+    ? profesionalesActivos.find((profesional) => profesional.id === sesion?.profesionalId) ?? null
+    : null
+  const unicoProfesional = propio ?? (profesionalesActivos.length === 1 ? profesionalesActivos[0] : null)
 
   // Con un solo tecnologo en la optica el profesional queda determinado: se
   // fija automaticamente para no obligar a elegirlo en cada cita.
@@ -176,7 +181,7 @@ const AgendaPage = () => {
     setErrorFormulario(null)
     const profesional = profesionales.find((item) => item.id === Number(formulario.profesionalId))
     if (!formulario.pacienteNombre.trim() || !profesional || !formulario.fecha || !formulario.hora) {
-      setErrorFormulario('Complete el nombre del paciente y seleccione un profesional y una hora disponible')
+      setErrorFormulario('Complete el nombre del paciente y seleccione un tecnólogo y una hora disponible')
       return
     }
     const inicio = `${formulario.fecha}T${formulario.hora}:00`
@@ -231,18 +236,10 @@ const AgendaPage = () => {
         <div className="min-w-0">
           <h1 className="titulo-pagina">Agenda del tecnólogo médico</h1>
           <p className="descripcion-pagina">
-            Reserva de horas por profesional y box con recordatorio por WhatsApp.
+            Reserva de horas por tecnólogo y box con recordatorio por WhatsApp.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          {enlaceReserva ? (
-            <a href={enlaceReserva} target="_blank" rel="noopener noreferrer" className={claseEnlaceReserva}
-              aria-label="Copiar enlace de reserva y abrirlo en otra pestaña" onClick={() => void copiarEnlace()}>
-              {contenidoEnlaceReserva}
-            </a>
-          ) : (
-            <button type="button" className={claseEnlaceReserva} disabled>{contenidoEnlaceReserva}</button>
-          )}
           <div>
             <label className="etiqueta" htmlFor="fecha-agenda">
               Día
@@ -261,9 +258,23 @@ const AgendaPage = () => {
               Tecnólogos y horarios
             </button>
           )}
+          {esTecnologo && (
+            <button type="button" className="boton-secundario"
+              disabled={cargandoProfesionales || errorProfesionales != null} onClick={() => setGestionAbierta(true)}>
+              Mi horario
+            </button>
+          )}
           <button type="button" className="boton-primario" onClick={abrirNueva}>
             + Nueva cita
           </button>
+          {enlaceReserva ? (
+            <a href={enlaceReserva} target="_blank" rel="noopener noreferrer" className={claseEnlaceReserva}
+              aria-label="Copiar enlace de reserva y abrirlo en otra pestaña" onClick={() => void copiarEnlace()}>
+              {contenidoEnlaceReserva}
+            </a>
+          ) : (
+            <button type="button" className={claseEnlaceReserva} disabled>{contenidoEnlaceReserva}</button>
+          )}
         </div>
       </header>
 
@@ -273,7 +284,14 @@ const AgendaPage = () => {
       {errorEnlace != null && <MensajeError error={errorEnlace} onReintentar={slug ? undefined : cargarEnlace} />}
       {cargando && <Cargando texto="Cargando agenda…" />}
       {!cargando && citas.length === 0 && (
-        <MensajeVacio>No hay citas agendadas para {formatoFecha(fecha)}.</MensajeVacio>
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
+          <p className="text-sm text-slate-500">
+            No hay citas agendadas para {formatoFecha(fecha)}.
+          </p>
+          <button type="button" className="boton-secundario mt-3" onClick={abrirNueva}>
+            + Agendar la primera cita
+          </button>
+        </div>
       )}
 
       {!cargando && citas.length > 0 && (
@@ -344,6 +362,7 @@ const AgendaPage = () => {
       )}
 
       <GestionProfesionales abierto={gestionAbierta} profesionales={profesionales}
+        soloProfesionalId={esTecnologo ? sesion?.profesionalId ?? null : null}
         onCerrar={() => setGestionAbierta(false)} onGuardado={cargarProfesionales} />
 
       <Modal abierto={modalAbierto} titulo="Nueva cita" onCerrar={() => setModalAbierto(false)}>
@@ -369,7 +388,9 @@ const AgendaPage = () => {
                 id="cita-rut"
                 className="campo"
                 value={formulario.pacienteRut}
-                onChange={(evento) => setFormulario({ ...formulario, pacienteRut: evento.target.value })}
+                onChange={(evento) =>
+                  setFormulario({ ...formulario, pacienteRut: formatearRut(evento.target.value) })
+                }
               />
             </div>
             <div>
@@ -383,7 +404,7 @@ const AgendaPage = () => {
               />
             </div>
             <div>
-              <label className="etiqueta" htmlFor="cita-profesional">Profesional</label>
+              <label className="etiqueta" htmlFor="cita-profesional">Tecnólogo</label>
               {unicoProfesional ? (
                 <input
                   id="cita-profesional"
@@ -411,7 +432,9 @@ const AgendaPage = () => {
               )}
               {unicoProfesional && (
                 <p id="cita-profesional-nota" className="mt-1 text-xs text-slate-500">
-                  Es el único tecnólogo activo de la óptica, así que queda determinado.
+                  {esTecnologo
+                    ? 'Sus citas quedan a su nombre: usted es quien atiende.'
+                    : 'Es el único tecnólogo activo de la óptica, así que queda determinado.'}
                 </p>
               )}
               {cargandoProfesionales && <p className="mt-1 text-xs text-slate-500">Cargando tecnólogos…</p>}

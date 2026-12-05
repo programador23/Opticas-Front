@@ -22,6 +22,12 @@ export const autenticar = (email: string, password: string) =>
 
 export const sesionActual = () => solicitar<Sesion>('/api/auth/sesion')
 
+export const cambiarPasswordPropia = (passwordActual: string, passwordNueva: string) =>
+  solicitar<void>('/api/auth/password', undefined, {
+    metodo: 'PUT',
+    cuerpo: { passwordActual, passwordNueva },
+  })
+
 export const cambiarOptica = (opticaId: number) =>
   solicitar<RespuestaLogin>('/api/auth/optica', undefined, {
     metodo: 'POST',
@@ -38,6 +44,16 @@ export const actualizarOptica = (id: number, cuerpo: SolicitudActualizacionOptic
 
 export const listarUsuarios = (opticaId: number) =>
   solicitarLista<Usuario>(`/api/opticas/${opticaId}/usuarios`)
+
+export interface LimiteUsuarios {
+  usados: number
+  maximo: number | null
+  puedeAgregar: boolean
+}
+
+/** Cupo de usuarios del plan. maximo nulo significa ilimitado. */
+export const limiteUsuarios = (opticaId: number) =>
+  solicitar<LimiteUsuarios>(`/api/opticas/${opticaId}/usuarios/limite`)
 
 export const crearUsuario = (opticaId: number, cuerpo: SolicitudUsuario) =>
   solicitar<Usuario>(`/api/opticas/${opticaId}/usuarios`, undefined, { metodo: 'POST', cuerpo })

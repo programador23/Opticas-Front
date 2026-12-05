@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { Aviso, MensajeError, Modal } from './Comunes'
-import { guardarProfesional, type DatosProfesional, type Profesional } from '../services/apiAgenda'
+import { IconoBasura } from './Iconos'
+import {
+  guardarProfesional,
+  limpiarHorarioProfesional,
+  type DatosProfesional,
+  type Profesional,
+} from '../services/apiAgenda'
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
@@ -9,20 +15,31 @@ interface Props {
   profesionales: Profesional[]
   onCerrar: () => void
   onGuardado: () => void
+  /** Cuando se indica, solo se muestra y edita ese profesional. */
+  soloProfesionalId?: number | null
 }
 
-const nuevo = (): DatosProfesional => ({
-  nombre: '',
-  duracionMinutos: 30,
-  activo: true,
-  horarios: [],
-})
-
-const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: Props) => {
+const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado,
+  soloProfesionalId }: Props) => {
   const [formulario, setFormulario] = useState<DatosProfesional | null>(null)
   const [id, setId] = useState<number | undefined>()
   const [error, setError] = useState<unknown>(null)
   const [guardando, setGuardando] = useState(false)
+  const [eliminando, setEliminando] = useState<Profesional | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [mostrarSinHorario, setMostrarSinHorario] = useState(false)
+
+  // El tecnologo solo ve su propio profesional; el admin ve todos.
+  const propios = soloProfesionalId == null
+    ? profesionales
+    : profesionales.filter((profesional) => profesional.id === soloProfesionalId)
+  // Un profesional sin bloques no tiene nada que configurar aqui: se oculta
+  // para no dejar un recuadro vacio. El estado se deriva de los datos, asi
+  // que sobrevive a recargas y a la recarga de la lista.
+  const ocultos = propios.filter((profesional) => profesional.horarios.length === 0)
+  const visibles = mostrarSinHorario
+    ? propios
+    : propios.filter((profesional) => profesional.horarios.length > 0)
 
   const erroresHorarios = dias.map((_, indice) => {
     const bloques = formulario?.horarios.filter((horario) => horario.diaSemana === indice + 1) ?? []
@@ -39,11 +56,14 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: 
     return null
   })
 
-  const editar = (profesional?: Profesional) => {
-    setId(profesional?.id)
-    setFormulario(profesional
-      ? { nombre: profesional.nombre, duracionMinutos: profesional.duracionMinutos, activo: profesional.activo, horarios: profesional.horarios.map((horario) => ({ ...horario })) }
-      : nuevo())
+  const editar = (profesional: Profesional) => {
+    setId(profesional.id)
+    setFormulario({
+      nombre: profesional.nombre,
+      duracionMinutos: profesional.duracionMinutos,
+      activo: profesional.activo,
+      horarios: profesional.horarios.map((horario) => ({ ...horario })),
+    })
     setError(null)
   }
 
@@ -70,22 +90,78 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: 
     }
   }
 
+  const confirmarEliminar = async () => {
+    if (!eliminando) return
+    setError(null)
+    setGuardando(true)
+    try {
+      const resultado = await limpiarHorarioProfesional(eliminando.id)
+      setEliminando(null)
+      setAviso(resultado.mensaje)
+      onGuardado()
+    } catch (ex) {
+      setError(ex)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
   return (
     <Modal abierto={abierto} titulo="Tecnólogos y horarios" onCerrar={cerrar}>
       {!formulario ? (
         <div className="grid gap-3">
-          <p className="text-sm text-slate-600">Configure la duración y los bloques semanales de cada tecnólogo de esta óptica.</p>
-          {profesionales.length === 0 && <Aviso>No hay tecnólogos registrados.</Aviso>}
-          {profesionales.map((profesional) => (
+          <p className="text-sm text-slate-600">
+            Asigne la duración de la cita y los bloques semanales de cada tecnólogo.
+            Para crear un tecnólogo, agréguelo como usuario en Usuarios.
+          </p>
+          {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+          {error != null && <MensajeError error={error} />}
+          {visibles.length === 0 && (
+            <Aviso>
+              {ocultos.length > 0
+                ? 'Todos los tecnólogos están sin horario. Use el enlace de abajo para verlos.'
+                : 'Aún no hay tecnólogos. Créelos como usuarios en Usuarios.'}
+            </Aviso>
+          )}
+          {visibles.map((profesional) => (
             <div key={profesional.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div>
                 <p className="font-semibold">{profesional.nombre}</p>
-                <p className="text-xs text-slate-500">{profesional.duracionMinutos} min · {profesional.activo ? 'Activo' : 'Inactivo'}</p>
+                <p className="text-xs text-slate-500">
+                  {profesional.duracionMinutos} min · {profesional.activo ? 'Activo' : 'Inactivo'}
+                  {profesional.usuarioId == null ? ' · Sin acceso al sistema' : ''}
+                </p>
               </div>
-              <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
+              <div className="flex shrink-0 gap-2">
+                <button type="button" className="boton-secundario" onClick={() => editar(profesional)}>Editar</button>
+                {soloProfesionalId == null && profesional.horarios.length > 0 && (
+                  <button
+                    type="button"
+                    className="boton-secundario text-rose-700"
+                    onClick={() => {
+                      setAviso(null)
+                      setError(null)
+                      setEliminando(profesional)
+                    }}
+                  >
+                    <IconoBasura className="h-4 w-4" />
+                    Borrar horario
+                  </button>
+                )}
+              </div>
             </div>
           ))}
-          <button type="button" className="boton-primario" onClick={() => editar()}>+ Agregar tecnólogo</button>
+          {ocultos.length > 0 && (
+            <button
+              type="button"
+              className="justify-self-start text-xs font-semibold text-brand-700 hover:underline"
+              onClick={() => setMostrarSinHorario((previo) => !previo)}
+            >
+              {mostrarSinHorario
+                ? 'Ocultar los que no tienen horario'
+                : `Mostrar ${ocultos.length} sin horario`}
+            </button>
+          )}
         </div>
       ) : (
         <form className="grid gap-4" onSubmit={(evento) => void guardar(evento)}>
@@ -141,7 +217,10 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: 
                         })} />
                     </label>
                     <button type="button" className="boton-secundario" aria-label={`Eliminar bloque ${dia} ${horario.inicio}`}
-                      onClick={() => setFormulario({ ...formulario, horarios: formulario.horarios.filter((_, i) => i !== posicion) })}>Quitar</button>
+                      onClick={() => setFormulario({ ...formulario, horarios: formulario.horarios.filter((_, i) => i !== posicion) })}>
+                      <IconoBasura className="h-3.5 w-3.5" />
+                      Quitar
+                    </button>
                   </div>
                 ))}
                 {erroresHorarios[indice] && (
@@ -161,6 +240,38 @@ const GestionProfesionales = ({ abierto, profesionales, onCerrar, onGuardado }: 
           </div>
         </form>
       )}
+
+      <Modal
+        abierto={eliminando !== null}
+        titulo="Borrar horario"
+        onCerrar={() => setEliminando(null)}
+      >
+        <div className="grid gap-4">
+          <p className="text-sm text-slate-700">
+            ¿Borrar el horario de <span className="font-semibold">{eliminando?.nombre}</span>?
+          </p>
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Se eliminarán los {eliminando?.horarios.length ?? 0} bloques semanales. El tecnólogo
+            se conserva con sus citas y fichas, pero dejará de ofrecer horas hasta que le
+            configure un horario nuevo.
+          </p>
+          {error != null && <MensajeError error={error} />}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="boton-secundario" onClick={() => setEliminando(null)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={guardando}
+              onClick={() => void confirmarEliminar()}
+            >
+              <IconoBasura className="h-4 w-4" />
+              {guardando ? 'Borrando…' : 'Borrar horario'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </Modal>
   )
 }

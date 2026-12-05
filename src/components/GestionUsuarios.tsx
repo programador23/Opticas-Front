@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from './Comunes'
+import { IconoLlave } from './Iconos'
 import {
   actualizarUsuario,
   cambiarPasswordUsuario,
   crearUsuario,
   eliminarUsuario,
+  limiteUsuarios,
   listarUsuarios,
 } from '../services/apiClientes'
+import type { LimiteUsuarios } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
-import type { Optica, Rol, Usuario } from '../lib/tipos'
+import { listarProfesionales } from '../services/apiAgenda'
+import type { Profesional } from '../services/apiAgenda'
+import type { Optica, Rol, RolAsignable, Usuario } from '../lib/tipos'
 
 interface Props {
   abierto: boolean
@@ -20,7 +25,9 @@ interface FormularioUsuario {
   nombre: string
   email: string
   password: string
-  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+  rol: RolAsignable
+  profesionalId: number | null
+  atiende: boolean
   activo: boolean
 }
 
@@ -29,14 +36,23 @@ const formularioVacio: FormularioUsuario = {
   email: '',
   password: '',
   rol: 'VENDEDOR',
+  profesionalId: null,
+  atiende: false,
   activo: true,
 }
 
 const etiquetaRol = (rol: Rol) =>
-  rol === 'MASTER' ? 'Administrador master' : rol === 'ADMIN_OPTICA' ? 'Administrador' : 'Vendedor'
+  rol === 'MASTER'
+    ? 'Administrador master'
+    : rol === 'ADMIN_OPTICA'
+      ? 'Administrador'
+      : rol === 'TECNOLOGO'
+        ? 'Tecnólogo'
+        : 'Vendedor'
 
 const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
+  const [profesionales, setProfesionales] = useState<Profesional[]>([])
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [formulario, setFormulario] = useState<FormularioUsuario | null>(null)
@@ -47,13 +63,17 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [limite, setLimite] = useState<LimiteUsuarios | null>(null)
 
   const cargar = useCallback(() => {
     if (!optica) return
     setCargando(true)
     setError(null)
-    listarUsuarios(optica.id)
-      .then(setUsuarios)
+    Promise.all([listarUsuarios(optica.id), limiteUsuarios(optica.id)])
+      .then(([lista, cupo]) => {
+        setUsuarios(lista)
+        setLimite(cupo)
+      })
       .catch(setError)
       .finally(() => setCargando(false))
   }, [optica])
@@ -61,6 +81,15 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
   useEffect(() => {
     if (abierto && optica) cargar()
   }, [abierto, optica, cargar])
+
+  useEffect(() => {
+    if (!abierto || !optica) return
+    // Sin opticaId explicito: el backend usa la optica del token. Pasar el id
+    // exige rol MASTER y rompe la gestion del administrador.
+    listarProfesionales()
+      .then((lista) => setProfesionales(lista.filter((profesional) => profesional.activo)))
+      .catch(() => setProfesionales([]))
+  }, [abierto, optica])
 
   const cerrar = () => {
     setFormulario(null)
@@ -86,14 +115,21 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
       nombre: usuario.nombre,
       email: usuario.email,
       password: '',
-      rol: usuario.rol === 'ADMIN_OPTICA' ? 'ADMIN_OPTICA' : 'VENDEDOR',
+      rol:
+        usuario.rol === 'ADMIN_OPTICA'
+          ? 'ADMIN_OPTICA'
+          : usuario.rol === 'TECNOLOGO'
+            ? 'TECNOLOGO'
+            : 'VENDEDOR',
+      profesionalId: usuario.profesionalId,
+      atiende: usuario.profesionalId != null,
       activo: usuario.activo,
     })
     setErrorFormulario(null)
     setAviso(null)
   }
 
-  const actualizar = (campo: keyof FormularioUsuario, valor: string | boolean) =>
+  const actualizar = (campo: keyof FormularioUsuario, valor: string | boolean | number | null) =>
     setFormulario((actual) => (actual ? { ...actual, [campo]: valor } : actual))
 
   const guardar = async (evento: React.FormEvent) => {
@@ -107,6 +143,8 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           nombre: formulario.nombre,
           email: formulario.email,
           rol: formulario.rol,
+          profesionalId: formulario.atiende ? formulario.profesionalId : null,
+          atiende: formulario.atiende,
           activo: formulario.activo,
         })
         setAviso(`Usuario "${actualizado.nombre}" actualizado correctamente`)
@@ -116,6 +154,8 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           email: formulario.email,
           password: formulario.password,
           rol: formulario.rol,
+          profesionalId: formulario.atiende ? formulario.profesionalId : null,
+          atiende: formulario.atiende,
         })
         setAviso(`Usuario "${creado.nombre}" creado correctamente`)
       }
@@ -184,6 +224,26 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
             Administre los usuarios que pueden ingresar a esta óptica.
           </p>
 
+          {limite && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${
+                limite.puedeAgregar
+                  ? 'border-slate-200 bg-slate-50 text-slate-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
+            >
+              <span>
+                <strong>{limite.usados}</strong>
+                {limite.maximo == null ? ' usuarios · sin límite' : ` de ${limite.maximo} usuarios`}
+              </span>
+              {!limite.puedeAgregar && (
+                <span className="text-xs font-semibold">
+                  Alcanzó el límite de su plan
+                </span>
+              )}
+            </div>
+          )}
+
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
           {error != null && <MensajeError error={error} onReintentar={cargar} />}
 
@@ -202,6 +262,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                     <p className="font-semibold text-slate-900">{usuario.nombre}</p>
                     <p className="text-xs text-slate-500">
                       {usuario.email} · {etiquetaRol(usuario.rol)}
+                      {usuario.profesionalNombre ? ` · Atiende como ${usuario.profesionalNombre}` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -233,24 +294,36 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
                     >
                       Contraseña
                     </button>
-                    <button
-                      type="button"
-                      className="boton-mini-peligro"
-                      onClick={() => {
-                        setEliminando(usuario)
-                        setErrorFormulario(null)
-                        setAviso(null)
-                      }}
-                    >
-                      Eliminar
-                    </button>
+                    {!usuario.administradorOriginal && (
+                      <button
+                        type="button"
+                        className="boton-mini-peligro"
+                        onClick={() => {
+                          setEliminando(usuario)
+                          setErrorFormulario(null)
+                          setAviso(null)
+                        }}
+                      >
+                        Eliminar
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          <button type="button" className="boton-primario" onClick={abrirAlta}>
+          <button
+            type="button"
+            className="boton-primario"
+            onClick={abrirAlta}
+            disabled={limite != null && !limite.puedeAgregar}
+            title={
+              limite != null && !limite.puedeAgregar
+                ? 'Alcanzó el límite de usuarios de su plan'
+                : undefined
+            }
+          >
             + Agregar usuario
           </button>
         </div>
@@ -315,12 +388,77 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
               id="usuario-rol"
               className="campo"
               value={formulario.rol}
-              onChange={(evento) => actualizar('rol', evento.target.value)}
+              onChange={(evento) => {
+                const rol = evento.target.value as RolAsignable
+                actualizar('rol', rol)
+                // El tecnologo siempre atiende; los demas roles parten sin atender.
+                actualizar('atiende', rol === 'TECNOLOGO')
+                if (rol === 'VENDEDOR') actualizar('profesionalId', null)
+              }}
             >
               <option value="VENDEDOR">Vendedor</option>
               <option value="ADMIN_OPTICA">Administrador</option>
+              <option value="TECNOLOGO">Tecnólogo</option>
             </select>
           </div>
+
+          {(formulario.rol === 'TECNOLOGO' || formulario.rol === 'ADMIN_OPTICA') && (
+            <div className="grid gap-2 rounded-lg border border-slate-200 p-3">
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={formulario.atiende}
+                  disabled={formulario.rol === 'TECNOLOGO'}
+                  onChange={(evento) => {
+                    actualizar('atiende', evento.target.checked)
+                    if (!evento.target.checked) actualizar('profesionalId', null)
+                  }}
+                />
+                También atiende pacientes
+              </label>
+              <p className="text-xs text-slate-500">
+                {formulario.rol === 'TECNOLOGO'
+                  ? 'El tecnólogo siempre atiende: firma sus fichas y recetas.'
+                  : 'Actívelo si la óptica la atiende una sola persona. Firmará sus propias fichas y recetas.'}
+              </p>
+
+              {formulario.atiende && (
+                <div>
+                  <label className="etiqueta" htmlFor="usuario-profesional">
+                    Tecnólogo de agenda
+                  </label>
+                  <select
+                    id="usuario-profesional"
+                    className="campo"
+                    value={formulario.profesionalId ?? ''}
+                    onChange={(evento) =>
+                      actualizar(
+                        'profesionalId',
+                        evento.target.value === '' ? null : Number(evento.target.value),
+                      )
+                    }
+                  >
+                    <option value="">Crear uno nuevo con su nombre</option>
+                    {profesionales
+                      .filter(
+                        (profesional) =>
+                          profesional.usuarioId == null ||
+                          profesional.usuarioId === usuarioEnEdicion?.id,
+                      )
+                      .map((profesional) => (
+                        <option key={profesional.id} value={profesional.id}>
+                          {profesional.nombre}
+                        </option>
+                      ))}
+                  </select>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Si deja &quot;Crear uno nuevo&quot;, se crea un tecnólogo con el nombre del
+                    usuario y sin horario. Configúrelo en Tecnólogos y horarios.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
           {usuarioEnEdicion && (
             <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -405,7 +543,14 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
               Cancelar
             </button>
             <button type="submit" className="boton-primario" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Cambiar contraseña'}
+              {guardando ? (
+                'Guardando…'
+              ) : (
+                <>
+                  <IconoLlave className="h-4 w-4" />
+                  Cambiar contraseña
+                </>
+              )}
             </button>
           </div>
         </form>

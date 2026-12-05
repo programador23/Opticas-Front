@@ -32,6 +32,17 @@ export const hoyIso = (): string => {
 }
 
 /** Valida el RUT chileno con modulo 11 (misma regla que el backend). */
+/**
+ * Formatea un RUT chileno mientras se escribe, sin puntos: solo admite
+ * digitos y K, y agrega el guion antes del digito verificador.
+ * Ej: "123456785" -> "12345678-5"
+ */
+export const formatearRut = (valor: string): string => {
+  const limpio = valor.replace(/[^0-9kK]/g, '').toUpperCase().slice(0, 9)
+  if (limpio.length <= 1) return limpio
+  return `${limpio.slice(0, -1)}-${limpio.slice(-1)}`
+}
+
 export const validarRut = (rut: string): boolean => {
   const limpio = rut.replace(/[.\s]/g, '').toUpperCase()
   if (!/^\d{1,8}-?[\dK]$/.test(limpio)) return false

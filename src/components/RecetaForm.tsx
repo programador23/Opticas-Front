@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Receta, RecetaSolicitud, TipoUso } from '../lib/tipos'
-import { formatoFecha } from '../lib/formato'
+import { formatearRut, formatoFecha, hoyIso } from '../lib/formato'
 import {
   aNumero,
   avisoDpTotal,
@@ -10,6 +10,7 @@ import {
   validarReceta,
 } from '../lib/receta'
 import type { ValoresOjo } from '../lib/receta'
+import { IconoBasura } from './Iconos'
 
 const TIPOS_USO: TipoUso[] = ['LEJOS', 'CERCA', 'BIFOCAL', 'MULTIFOCAL', 'CONTACTO']
 
@@ -88,7 +89,7 @@ const RecetaForm = ({
 
   const nueva = recetaNueva ?? {
     clienteId,
-    fechaEmision: new Date().toISOString().slice(0, 10),
+    fechaEmision: hoyIso(),
     profesionalNombre: '',
     profesionalRut: '',
     tipoUso: 'LEJOS' as TipoUso,
@@ -143,6 +144,7 @@ const RecetaForm = ({
             </p>
           </div>
           <button type="button" className="boton-secundario" onClick={() => onCambiar(null)}>
+            <IconoBasura className="h-4 w-4" />
             Quitar
           </button>
         </div>
@@ -213,8 +215,8 @@ const RecetaForm = ({
               <input
                 className="campo"
                 value={nueva.profesionalRut ?? ''}
-                onChange={(evento) => actualizar({ profesionalRut: evento.target.value })}
-                placeholder="11.111.111-1"
+                onChange={(evento) => actualizar({ profesionalRut: formatearRut(evento.target.value) })}
+                placeholder="11111111-1"
               />
             </div>
           </div>
@@ -235,12 +237,12 @@ const RecetaForm = ({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-max w-full text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-1 py-1 text-left">Ojo</th>
+                  <th className="w-12 px-1 py-1 text-left">Ojo</th>
                   {COLUMNAS.map((columna) => (
-                    <th key={columna.campo} className="whitespace-nowrap px-1 py-1">
+                    <th key={columna.campo} className="px-1 py-1">
                       {columna.titulo}
                       {columna.sufijo && (
                         <span className="ml-0.5 font-normal normal-case text-slate-400">
@@ -277,7 +279,7 @@ const RecetaForm = ({
                       return (
                         <td key={campo} className="px-1 py-1">
                           <input
-                            className={`campo px-2 py-1 text-center ${
+                            className={`campo min-w-0 px-2 py-1 text-center ${
                               tieneError ? 'border-rose-400 bg-rose-50' : ''
                             }`}
                             inputMode={columna.soloEntero ? 'numeric' : 'decimal'}

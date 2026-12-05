@@ -11,10 +11,13 @@ export interface Profesional {
   nombre: string
   duracionMinutos: number
   activo: boolean
+  /** Usuario que atiende con este profesional. null = profesional externo. */
+  usuarioId: number | null
   horarios: HorarioProfesional[]
 }
 
-export type DatosProfesional = Omit<Profesional, 'id'>
+/** El vinculo con el usuario lo administra la pantalla de Usuarios, no esta. */
+export type DatosProfesional = Omit<Profesional, 'id' | 'usuarioId'>
 
 export interface ProfesionalPublico {
   id: number
@@ -30,8 +33,8 @@ export interface ReservaPublica {
   profesionales: ProfesionalPublico[]
 }
 
-export const listarProfesionales = () =>
-  solicitarLista<Profesional>('/api/agenda/profesionales')
+export const listarProfesionales = (opticaId?: number) =>
+  solicitarLista<Profesional>('/api/agenda/profesionales', opticaId ? { opticaId } : undefined)
 
 export const obtenerEnlaceAgenda = () =>
   solicitar<{ slug: string }>('/api/agenda/enlace')
@@ -40,6 +43,17 @@ export const guardarProfesional = (datos: DatosProfesional, id?: number) =>
   solicitar<Profesional>(id === undefined ? '/api/agenda/profesionales' : `/api/agenda/profesionales/${id}`, undefined, {
     metodo: id === undefined ? 'POST' : 'PUT',
     cuerpo: datos,
+  })
+
+export interface ResultadoEliminacion {
+  eliminado: boolean
+  mensaje: string
+}
+
+/** Borra el horario semanal del profesional sin eliminarlo. */
+export const limpiarHorarioProfesional = (id: number) =>
+  solicitar<ResultadoEliminacion>(`/api/agenda/profesionales/${id}/horario`, undefined, {
+    metodo: 'DELETE',
   })
 
 export const disponibilidad = (profesionalId: number, fecha: string, slug?: string) =>

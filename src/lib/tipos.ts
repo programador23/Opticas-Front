@@ -1,4 +1,4 @@
-export type Rol = 'MASTER' | 'ADMIN_OPTICA' | 'VENDEDOR'
+export type Rol = 'MASTER' | 'ADMIN_OPTICA' | 'VENDEDOR' | 'TECNOLOGO'
 
 export type EstadoOrden =
   | 'COTIZACION'
@@ -32,6 +32,7 @@ export interface Sesion {
   opticaNombre: string | null
   opticaColor: string | null
   opticaLogoHash: string | null
+  profesionalId: number | null
 }
 
 export interface Optica {
@@ -47,6 +48,7 @@ export interface Optica {
   tieneLogo: boolean
   logoHash: string | null
   creadoEn: string
+  suscripcion?: Suscripcion | null
 }
 
 export interface SolicitudOptica {
@@ -79,20 +81,30 @@ export interface Usuario {
   activo: boolean
   opticaId: number | null
   opticaNombre: string | null
+  profesionalId: number | null
+  profesionalNombre: string | null
+  /** Cuenta que creo la optica: no se puede eliminar. */
+  administradorOriginal: boolean
   creadoEn: string
 }
+
+export type RolAsignable = 'ADMIN_OPTICA' | 'VENDEDOR' | 'TECNOLOGO'
 
 export interface SolicitudUsuario {
   nombre: string
   email: string
   password: string
-  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+  rol: RolAsignable
+  profesionalId?: number | null
+  atiende?: boolean
 }
 
 export interface SolicitudActualizacionUsuario {
   nombre: string
   email: string
-  rol: 'ADMIN_OPTICA' | 'VENDEDOR'
+  rol: RolAsignable
+  profesionalId?: number | null
+  atiende?: boolean
   activo: boolean
 }
 
@@ -101,6 +113,134 @@ export interface RespuestaLogin {
   tipo: string
   expiraEnSegundos: number
   sesion: Sesion
+}
+
+export interface Plan {
+  id: number
+  codigo: string
+  nombre: string
+  descripcion: string | null
+  precioMensualClp: number
+  precioAnualClp: number
+  maxUsuarios?: number | null
+  destacado: boolean
+  orden: number
+  activo: boolean
+  ofertaMensualClp?: number | null
+  ofertaAnualClp?: number | null
+  ofertaHasta?: string | null
+  ofertaVigente?: boolean
+}
+
+export type TipoPromocion = 'PORCENTAJE' | 'MONTO_FIJO'
+
+export interface Promocion {
+  id: number
+  codigo: string
+  nombre: string
+  descripcion: string | null
+  planId: number | null
+  tipo: TipoPromocion
+  valor: number
+  vigenteDesde: string
+  vigenteHasta: string
+  activo: boolean
+  vigenteHoy: boolean
+}
+
+export interface SolicitudPlan {
+  codigo: string
+  nombre: string
+  descripcion?: string
+  precioMensualClp: number
+  precioAnualClp: number
+  maxUsuarios?: number | null
+  destacado: boolean
+  orden: number
+  activo: boolean
+  ofertaMensualClp?: number | null
+  ofertaAnualClp?: number | null
+  ofertaHasta?: string | null
+}
+
+export interface SolicitudPromocion {
+  codigo: string
+  nombre: string
+  descripcion?: string
+  planId?: number | null
+  tipo: TipoPromocion
+  valor: number
+  vigenteDesde: string
+  vigenteHasta: string
+  activo: boolean
+}
+
+export interface PlanHistorial {
+  id: number
+  planId: number
+  campo: string
+  valorAnterior: string | null
+  valorNuevo: string | null
+  usuarioId: number | null
+  creadaEn: string
+}
+
+export type CicloSuscripcion = 'MENSUAL' | 'ANUAL'
+
+export type EstadoSuscripcion = 'PRUEBA' | 'ACTIVA' | 'VENCIDA' | 'CANCELADA'
+
+export interface Suscripcion {
+  id: number
+  opticaId: number
+  planCodigo: string
+  planNombre: string
+  ciclo: CicloSuscripcion
+  estado: EstadoSuscripcion
+  inicio: string
+  fin: string
+  montoClp: number
+  diasRestantes: number
+  vigente: boolean
+}
+
+export interface SolicitudRegistro {
+  nombreOptica: string
+  rutEmpresa: string
+  direccion: string
+  comuna: string
+  telefono?: string
+  colorMarca: string
+  adminNombre: string
+  adminEmail: string
+  adminPassword: string
+}
+
+export interface RegistroCreado {
+  opticaId: number
+  nombre: string
+  slug: string
+  diasPrueba: number
+}
+
+export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'CANCELADO' | 'EXPIRADO'
+
+export interface Pago {
+  id: number
+  opticaId: number
+  suscripcionId: number | null
+  planCodigo: string
+  planNombre: string
+  ciclo: CicloSuscripcion
+  montoClp: number
+  descuentoClp: number
+  estado: EstadoPago
+  proveedor: string
+  urlCheckout: string | null
+  simulado: boolean
+  creadoEn: string
+  pagadoEn: string | null
+  suscripcionFin: string | null
+  pagoExternoId: string | null
 }
 
 export interface Pagina<T> {
@@ -235,6 +375,7 @@ export interface RecetaSolicitud {
   fechaEmision: string
   fechaDespacho?: string
   profesionalNombre: string
+  profesionalId?: number | null
   profesionalRut?: string
   tipoUso: TipoUso
   odEsfera?: number | null
@@ -370,4 +511,95 @@ export interface CostosOrden {
     cantidad: number
     costoUnitarioClp: number
   }[]
+}
+
+export interface Auditoria {
+  id: number
+  opticaId: number | null
+  opticaNombre: string | null
+  usuarioId: number | null
+  usuarioEmail: string
+  usuarioRol: string
+  recurso: string
+  recursoId: number | null
+  accion: string
+  resultado: 'OK' | 'DENEGADO'
+  ip: string | null
+  agente: string | null
+  ocurridoEn: string
+}
+
+export interface Atencion {
+  id: number
+  clienteId: number
+  clienteNombre: string
+  clienteRut: string
+  profesionalId: number
+  profesionalNombre: string
+  citaId: number | null
+  fechaHora: string
+  motivoConsulta: string | null
+  antecedentes: string | null
+  usaLentes: boolean
+  cirugiaRefractiva: boolean
+  diabetes: boolean
+  avLejosOdSc: number | null
+  avLejosOiSc: number | null
+  avLejosOdCc: number | null
+  avLejosOiCc: number | null
+  avCercaOdSc: number | null
+  avCercaOiSc: number | null
+  avCercaOdCc: number | null
+  avCercaOiCc: number | null
+  objOdEsfera: number | null
+  objOdCilindro: number | null
+  objOdEje: number | null
+  objOiEsfera: number | null
+  objOiCilindro: number | null
+  objOiEje: number | null
+  pioOd: number | null
+  pioOi: number | null
+  diagnosticoCie10: string | null
+  diagnosticoTexto: string | null
+  plan: string | null
+  derivado: boolean
+  motivoDerivacion: string | null
+  creadoEn: string
+  hashSha256: string | null
+  firmadoEn: string | null
+  firmadoPor: number | null
+  firmaValida: boolean
+}
+
+export interface AtencionSolicitud {
+  clienteId: number
+  profesionalId?: number | null
+  citaId?: number | null
+  fechaHora?: string | null
+  motivoConsulta?: string | null
+  antecedentes?: string | null
+  usaLentes: boolean
+  cirugiaRefractiva: boolean
+  diabetes: boolean
+  avLejosOdSc?: number | null
+  avLejosOiSc?: number | null
+  avLejosOdCc?: number | null
+  avLejosOiCc?: number | null
+  avCercaOdSc?: number | null
+  avCercaOiSc?: number | null
+  avCercaOdCc?: number | null
+  avCercaOiCc?: number | null
+  objOdEsfera?: number | null
+  objOdCilindro?: number | null
+  objOdEje?: number | null
+  objOiEsfera?: number | null
+  objOiCilindro?: number | null
+  objOiEje?: number | null
+  pioOd?: number | null
+  pioOi?: number | null
+  diagnosticoCie10?: string | null
+  diagnosticoTexto?: string | null
+  plan?: string | null
+  derivado: boolean
+  motivoDerivacion?: string | null
 }

@@ -3,31 +3,45 @@ import { useEffect, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
 import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
+import ResumenSuscripcion from './ResumenSuscripcion'
+import ModalCambiarPassword from './ModalCambiarPassword'
 import { Isotipo } from './Marca'
+import { Modal } from './Comunes'
 import {
   IconoAgenda,
+  IconoAuditoria,
+  IconoCandado,
+  IconoInicio,
   IconoCerrar,
   IconoInventario,
   IconoMenu,
   IconoMeson,
   IconoOpticas,
+  IconoPlan,
   IconoRecetas,
   IconoReportes,
   IconoSalir,
   IconoTaller,
+  IconoUsuarios,
 } from './Iconos'
 
 const operacion = [
-  { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson },
-  { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller },
-  { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas },
-  { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario },
+  { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson, soloMostrador: true },
+  { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller, soloMostrador: true },
+  { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas, soloMostrador: true },
+  { ruta: '/inicio', etiqueta: 'Inicio', Icono: IconoInicio, soloTecnologo: true },
+  { ruta: '/mis-recetas', etiqueta: 'Mis Recetas', Icono: IconoRecetas, soloTecnologo: true },
+  { ruta: '/mis-fichas', etiqueta: 'Mis Fichas Clínicas', Icono: IconoRecetas, soloTecnologo: true },
+  { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario, soloMostrador: true },
   { ruta: '/agenda', etiqueta: 'Agenda', Icono: IconoAgenda },
 ]
 
 const administracion = [
   { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
+  { ruta: '/usuarios', etiqueta: 'Usuarios', Icono: IconoUsuarios, soloAdmin: true },
   { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
+  { ruta: '/planes', etiqueta: 'Planes', Icono: IconoPlan, soloMaster: true },
+  { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true, conCandado: true },
 ]
 
 const iniciales = (nombre: string) =>
@@ -43,6 +57,8 @@ const Layout = () => {
   const logoUrl = useLogoOptica()
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [confirmarAuditoria, setConfirmarAuditoria] = useState(false)
+  const [cambiarPassword, setCambiarPassword] = useState(false)
 
   useEffect(() => {
     setMenuAbierto(false)
@@ -54,9 +70,23 @@ const Layout = () => {
   }
 
   const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || esMaster
+  const esTecnologo = sesion?.rol === 'TECNOLOGO'
+  // Un admin que atiende no necesita las dos navegaciones a la vez: el meson y
+  // el libro completo ya cubren su operacion. Las vistas "Mis ..." son del
+  // tecnologo puro, para no duplicar entradas en el menu.
+  const soloClinico = esTecnologo
   const visibles = administracion.filter((enlace) => {
     if (enlace.soloMaster) return esMaster
     if (enlace.soloAdmin) return esAdmin
+    return true
+  })
+  const operacionVisible = operacion.filter((enlace) => {
+    // El tecnologo no opera mostrador, taller ni caja: solo agenda y recetas.
+    if (enlace.soloMostrador) return !esTecnologo
+    // Las vistas clinicas son de quien atiende. El master no las ve: la ficha
+    // clinica es reservada (Ley 20.584 art. 13) y el master no tiene rol
+    // clinico ni base de licitud para datos sensibles de salud.
+    if (enlace.soloTecnologo) return soloClinico
     return true
   })
 
@@ -65,7 +95,9 @@ const Layout = () => {
       ? 'Administrador master'
       : sesion?.rol === 'ADMIN_OPTICA'
         ? 'Administrador'
-        : 'Vendedor'
+        : sesion?.rol === 'TECNOLOGO'
+          ? 'Tecnólogo'
+          : 'Vendedor'
 
   const claseEnlace = ({ isActive }: { isActive: boolean }) =>
     `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${
@@ -82,7 +114,7 @@ const Layout = () => {
       <p className="px-2 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
         Operación
       </p>
-      {operacion.map(({ ruta, etiqueta, Icono }) => (
+      {operacionVisible.map(({ ruta, etiqueta, Icono }) => (
         <NavLink key={ruta} to={ruta} className={claseEnlace} onClick={() => setMenuAbierto(false)}>
           {({ isActive }) => (
             <>
@@ -98,21 +130,37 @@ const Layout = () => {
           <p className="px-2 pb-1.5 pt-4 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
             Administración
           </p>
-          {visibles.map(({ ruta, etiqueta, Icono }) => (
-            <NavLink
-              key={ruta}
-              to={ruta}
-              className={claseEnlace}
-              onClick={() => setMenuAbierto(false)}
-            >
-              {({ isActive }) => (
-                <>
-                  <Icono className={claseIcono(isActive)} />
-                  {etiqueta}
-                </>
-              )}
-            </NavLink>
-          ))}
+          {visibles.map(({ ruta, etiqueta, Icono, conCandado }) =>
+            conCandado ? (
+              <button
+                key={ruta}
+                type="button"
+                className={`${claseEnlace({ isActive: false })} w-full text-left`}
+                onClick={() => {
+                  setMenuAbierto(false)
+                  setConfirmarAuditoria(true)
+                }}
+              >
+                <Icono className={claseIcono(false)} />
+                {etiqueta}
+                <IconoCandado className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-400" />
+              </button>
+            ) : (
+              <NavLink
+                key={ruta}
+                to={ruta}
+                className={claseEnlace}
+                onClick={() => setMenuAbierto(false)}
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icono className={claseIcono(isActive)} />
+                    {etiqueta}
+                  </>
+                )}
+              </NavLink>
+            ),
+          )}
         </>
       )}
     </nav>
@@ -128,6 +176,15 @@ const Layout = () => {
           <p className="truncate text-sm font-semibold text-slate-900">{sesion?.nombre}</p>
           <p className="truncate text-xs text-slate-500">{etiquetaRol}</p>
         </div>
+        <button
+          type="button"
+          onClick={() => setCambiarPassword(true)}
+          className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Cambiar contraseña"
+          title="Cambiar contraseña"
+        >
+          <IconoCandado className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={salir}
@@ -158,6 +215,11 @@ const Layout = () => {
     </div>
   )
 
+  // La suscripcion la contrata y renueva el administrador de la optica: el
+  // tecnologo no debe ver el aviso de vencimiento ni el enlace de pago.
+  const resumenSuscripcion =
+    sesion?.rol === 'ADMIN_OPTICA' && sesion?.opticaId ? <ResumenSuscripcion /> : null
+
   return (
     <div className="min-h-screen bg-[#f6f8fb]">
       <div className="flex min-h-screen">
@@ -173,6 +235,7 @@ const Layout = () => {
           </div>
 
           {tarjetaOptica}
+          {resumenSuscripcion}
           {navegacion}
           {pieUsuario}
         </aside>
@@ -195,8 +258,16 @@ const Layout = () => {
             </div>
             <button
               type="button"
-              onClick={salir}
+              onClick={() => setCambiarPassword(true)}
               className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              aria-label="Cambiar contraseña"
+            >
+              <IconoCandado className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={salir}
+              className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               aria-label="Salir"
             >
               <IconoSalir className="h-4 w-4" />
@@ -252,11 +323,56 @@ const Layout = () => {
               )}
             </div>
 
+            {resumenSuscripcion}
             {navegacion}
             {pieUsuario}
           </div>
         </div>
       )}
+
+      <Modal
+        abierto={confirmarAuditoria}
+        titulo="Acceso restringido"
+        onCerrar={() => setConfirmarAuditoria(false)}
+      >
+        <div className="grid gap-4">
+          <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3">
+            <IconoCandado className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <div className="text-sm text-amber-900">
+              <p className="font-semibold">Está por abrir la auditoría de accesos.</p>
+              <p className="mt-1">
+                Este registro es de solo lectura y contiene datos personales de todas las
+                ópticas. Cada consulta queda registrada con su usuario, fecha y dirección IP.
+              </p>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setConfirmarAuditoria(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-primario"
+              onClick={() => {
+                setConfirmarAuditoria(false)
+                navegar('/auditoria')
+              }}
+            >
+              <IconoCandado className="h-4 w-4" />
+              Abrir auditoría
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <ModalCambiarPassword
+        abierto={cambiarPassword}
+        onCerrar={() => setCambiarPassword(false)}
+      />
     </div>
   )
 }

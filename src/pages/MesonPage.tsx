@@ -3,6 +3,7 @@ import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaForm from '../components/RecetaForm'
 import { Aviso, Cargando, MensajeError } from '../components/Comunes'
+import { IconoBasura } from '../components/Iconos'
 import { formatoClp, hoyIso } from '../lib/formato'
 import { validarReceta } from '../lib/receta'
 import type {
@@ -643,9 +644,10 @@ const MesonPage = () => {
                         <td className="text-right">
                           <button
                             type="button"
-                            className="text-xs font-semibold text-rose-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"
                             onClick={() => cambiarCantidad(linea.clave, 0)}
                           >
+                            <IconoBasura className="h-3.5 w-3.5" />
                             Quitar
                           </button>
                         </td>

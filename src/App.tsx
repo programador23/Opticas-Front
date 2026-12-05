@@ -6,11 +6,19 @@ import LoginPage from './pages/LoginPage'
 import MesonPage from './pages/MesonPage'
 import TallerBoardPage from './pages/TallerBoardPage'
 import LibroRecetasPage from './pages/LibroRecetasPage'
+import RecetasTecnologoPage from './pages/RecetasTecnologoPage'
+import MisFichasPage from './pages/MisFichasPage'
+import InicioTecnologoPage from './pages/InicioTecnologoPage'
 import InventarioCajaPage from './pages/InventarioCajaPage'
 import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
+import AuditoriaPage from './pages/AuditoriaPage'
 import OpticasPage from './pages/OpticasPage'
+import UsuariosPage from './pages/UsuariosPage'
+import PlanesPage from './pages/PlanesPage'
+import PagoPage from './pages/PagoPage'
 import ReservaPublicaPage from './pages/ReservaPublicaPage'
+import RegistroPage from './pages/RegistroPage'
 
 const RutaProtegida = ({ children }: { children: ReactNode }) => {
   const { autenticado } = useSesion()
@@ -29,13 +37,80 @@ const RutaConOptica = ({ children }: { children: ReactNode }) => {
   return <>{children}</>
 }
 
+/**
+ * Rutas de mostrador (meson, taller, caja). El tecnologo no las opera: se le
+ * redirige a su agenda.
+ */
+const RutaDeMostrador = ({ children }: { children: ReactNode }) => {
+  const { sesion } = useSesion()
+  if (sesion?.rol === 'TECNOLOGO') {
+    return <Navigate to="/agenda" replace />
+  }
+  return <>{children}</>
+}
+
+/** La auditoria es global y solo la consulta el master. */
+const RutaDeMaster = ({ children }: { children: ReactNode }) => {
+  const { esMaster } = useSesion()
+  if (!esMaster) {
+    return <Navigate to="/meson" replace />
+  }
+  return <>{children}</>
+}
+
+/**
+ * Vistas clinicas. El master queda fuera: la ficha clinica es reservada
+ * (Ley 20.584 art. 13) y el master no tiene rol clinico. El admin entra solo
+ * si ademas atiende (tiene profesional propio).
+ */
+const RutaClinica = ({ children }: { children: ReactNode }) => {
+  const { sesion } = useSesion()
+  if (sesion?.rol === 'MASTER') {
+    return <Navigate to="/opticas" replace />
+  }
+  if (sesion?.rol === 'ADMIN_OPTICA' && sesion.profesionalId == null) {
+    return <Navigate to="/meson" replace />
+  }
+  return <>{children}</>
+}
+
+/**
+ * La suscripcion la contrata y renueva el administrador de la optica. El
+ * tecnologo no tiene acceso al pago.
+ */
+const RutaDeSuscripcion = ({ children }: { children: ReactNode }) => {
+  const { sesion, esMaster } = useSesion()
+  if (!esMaster && sesion?.rol !== 'ADMIN_OPTICA') {
+    return <Navigate to={sesion?.rol === 'TECNOLOGO' ? '/inicio' : '/meson'} replace />
+  }
+  return <>{children}</>
+}
+
+/** Solo el administrador de la optica y el master gestionan usuarios. */
+const RutaDeAdmin = ({ children }: { children: ReactNode }) => {
+  const { sesion, esMaster } = useSesion()
+  if (!esMaster && sesion?.rol !== 'ADMIN_OPTICA') {
+    return <Navigate to={sesion?.rol === 'TECNOLOGO' ? '/inicio' : '/meson'} replace />
+  }
+  return <>{children}</>
+}
+
 const App = () => {
   const { autenticado, esMaster, sesion } = useSesion()
-  const destinoInicial = esMaster && sesion?.opticaId == null ? '/opticas' : '/meson'
+  const destinoInicial =
+    sesion?.rol === 'TECNOLOGO'
+      ? '/inicio'
+      : esMaster && sesion?.opticaId == null
+        ? '/opticas'
+        : '/meson'
 
   return (
     <Routes>
       <Route path="/agenda/:slug" element={<ReservaPublicaPage />} />
+      <Route
+        path="/registro"
+        element={autenticado ? <Navigate to={destinoInicial} replace /> : <RegistroPage />}
+      />
       <Route
         path="/login"
         element={autenticado ? <Navigate to={destinoInicial} replace /> : <LoginPage />}
@@ -53,7 +128,9 @@ const App = () => {
           path="meson"
           element={
             <RutaConOptica>
-              <MesonPage />
+              <RutaDeMostrador>
+                <MesonPage />
+              </RutaDeMostrador>
             </RutaConOptica>
           }
         />
@@ -61,7 +138,9 @@ const App = () => {
           path="taller"
           element={
             <RutaConOptica>
-              <TallerBoardPage />
+              <RutaDeMostrador>
+                <TallerBoardPage />
+              </RutaDeMostrador>
             </RutaConOptica>
           }
         />
@@ -74,10 +153,42 @@ const App = () => {
           }
         />
         <Route
+          path="mis-recetas"
+          element={
+            <RutaConOptica>
+              <RutaClinica>
+                <RecetasTecnologoPage />
+              </RutaClinica>
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="mis-fichas"
+          element={
+            <RutaConOptica>
+              <RutaClinica>
+                <MisFichasPage />
+              </RutaClinica>
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="inicio"
+          element={
+            <RutaConOptica>
+              <RutaClinica>
+                <InicioTecnologoPage />
+              </RutaClinica>
+            </RutaConOptica>
+          }
+        />
+        <Route
           path="inventario-caja"
           element={
             <RutaConOptica>
-              <InventarioCajaPage />
+              <RutaDeMostrador>
+                <InventarioCajaPage />
+              </RutaDeMostrador>
             </RutaConOptica>
           }
         />
@@ -93,11 +204,49 @@ const App = () => {
           path="reportes"
           element={
             <RutaConOptica>
-              <ReportesPage />
+              <RutaDeAdmin>
+                <ReportesPage />
+              </RutaDeAdmin>
             </RutaConOptica>
           }
         />
-        <Route path="opticas" element={<OpticasPage />} />
+        <Route
+          path="auditoria"
+          element={
+            <RutaDeMaster>
+              <AuditoriaPage />
+            </RutaDeMaster>
+          }
+        />
+        <Route
+          path="opticas"
+          element={
+            <RutaDeAdmin>
+              <OpticasPage />
+            </RutaDeAdmin>
+          }
+        />
+        <Route
+          path="usuarios"
+          element={
+            <RutaConOptica>
+              <RutaDeAdmin>
+                <UsuariosPage />
+              </RutaDeAdmin>
+            </RutaConOptica>
+          }
+        />
+        <Route path="planes" element={<PlanesPage />} />
+        <Route
+          path="pago"
+          element={
+            <RutaConOptica>
+              <RutaDeSuscripcion>
+                <PagoPage />
+              </RutaDeSuscripcion>
+            </RutaConOptica>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to={autenticado ? destinoInicial : '/login'} replace />} />
     </Routes>
