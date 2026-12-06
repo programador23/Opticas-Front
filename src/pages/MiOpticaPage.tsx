@@ -1,0 +1,425 @@
+﻿import { useCallback, useEffect, useState } from 'react'
+import { Aviso, BotonCargando, Cargando, MensajeError } from '../components/Comunes'
+import TelefonoChileInput from '../components/TelefonoChileInput'
+import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
+import { normalizarTelefonoChile } from '../lib/formato'
+import { ErrorApi } from '../services/clienteHttp'
+import {
+  actualizarMiOptica,
+  obtenerMiOptica,
+  type MiOptica,
+  type SolicitudMiOptica,
+} from '../services/apiMiOptica'
+import ImportarClientes from '../components/ImportarClientes'
+
+const formularioVacio: SolicitudMiOptica = {
+  nombre: '',
+  razonSocial: '',
+  giro: '',
+  direccion: '',
+  comuna: '',
+  region: '',
+  telefono: '',
+  emailContacto: '',
+  sitioWeb: '',
+  colorMarca: COLOR_MARCA_POR_DEFECTO,
+  pieDocumento: '',
+  mensajeReceta: '',
+  diasAlertaStock: 30,
+  horaApertura: '09:00',
+  horaCierre: '19:00',
+}
+
+const MiOpticaPage = () => {
+  const [optica, setOptica] = useState<MiOptica | null>(null)
+  const [formulario, setFormulario] = useState<SolicitudMiOptica>(formularioVacio)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<unknown>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
+
+  const cargar = useCallback(() => {
+    setCargando(true)
+    setError(null)
+    obtenerMiOptica()
+      .then((datos) => {
+        setOptica(datos)
+        setFormulario({
+          nombre: datos.nombre,
+          razonSocial: datos.razonSocial ?? '',
+          giro: datos.giro ?? '',
+          direccion: datos.direccion,
+          comuna: datos.comuna,
+          region: datos.region ?? '',
+          telefono: datos.telefono ?? '',
+          emailContacto: datos.emailContacto ?? '',
+          sitioWeb: datos.sitioWeb ?? '',
+          colorMarca: datos.colorMarca,
+          pieDocumento: datos.pieDocumento ?? '',
+          mensajeReceta: datos.mensajeReceta ?? '',
+          diasAlertaStock: datos.diasAlertaStock,
+          horaApertura: datos.horaApertura,
+          horaCierre: datos.horaCierre,
+        })
+      })
+      .catch(setError)
+      .finally(() => setCargando(false))
+  }, [])
+
+  useEffect(cargar, [cargar])
+
+  const cambiar = <K extends keyof SolicitudMiOptica>(campo: K, valor: SolicitudMiOptica[K]) =>
+    setFormulario((actual) => ({ ...actual, [campo]: valor }))
+
+  const guardar = async (evento: React.FormEvent) => {
+    evento.preventDefault()
+    setErrorFormulario(null)
+    setAviso(null)
+
+    if (formulario.horaCierre <= formulario.horaApertura) {
+      setErrorFormulario('La hora de cierre debe ser posterior a la de apertura.')
+      return
+    }
+
+    setGuardando(true)
+    try {
+      const actualizada = await actualizarMiOptica({
+        ...formulario,
+        telefono: normalizarTelefonoChile(formulario.telefono ?? '') || null,
+      })
+      setOptica(actualizada)
+      setAviso('Los datos de la óptica se guardaron correctamente.')
+    } catch (ex) {
+      setErrorFormulario(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible guardar los cambios',
+      )
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  if (cargando) return <Cargando texto="Cargando la configuración…" />
+  if (error != null) return <MensajeError error={error} onReintentar={cargar} />
+
+  return (
+    <div className="grid gap-5">
+      <header className="border-b border-slate-200 pb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">
+          Configuración
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Mi óptica</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Estos datos aparecen en los documentos que entrega tu óptica y definen cómo se ve el
+          sistema para tu equipo.
+        </p>
+      </header>
+
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+      {errorFormulario && <Aviso tipo="alerta">{errorFormulario}</Aviso>}
+
+      <form className="grid gap-5" onSubmit={guardar}>
+        <section className="tarjeta rounded-2xl p-5">
+          <h2 className="mb-4 text-base font-semibold text-slate-900">Datos de la óptica</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="etiqueta" htmlFor="mi-nombre">
+                Nombre comercial
+              </label>
+              <input
+                id="mi-nombre"
+                className="campo"
+                maxLength={150}
+                value={formulario.nombre}
+                onChange={(evento) => cambiar('nombre', evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-razon">
+                Razón social
+              </label>
+              <input
+                id="mi-razon"
+                className="campo"
+                maxLength={200}
+                value={formulario.razonSocial ?? ''}
+                onChange={(evento) => cambiar('razonSocial', evento.target.value)}
+                placeholder="Se imprime en los documentos"
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-giro">
+                Giro
+              </label>
+              <input
+                id="mi-giro"
+                className="campo"
+                maxLength={200}
+                value={formulario.giro ?? ''}
+                onChange={(evento) => cambiar('giro', evento.target.value)}
+                placeholder="Comercio al por menor de artículos ópticos"
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-rut">
+                RUT empresa
+              </label>
+              <input
+                id="mi-rut"
+                className="campo bg-slate-50"
+                value={optica?.rutEmpresa ?? ''}
+                disabled
+                readOnly
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                El RUT lo administra la plataforma: cambiarlo altera la facturación.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="tarjeta rounded-2xl p-5">
+          <h2 className="mb-4 text-base font-semibold text-slate-900">Contacto y ubicación</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="etiqueta" htmlFor="mi-direccion">
+                Dirección
+              </label>
+              <input
+                id="mi-direccion"
+                className="campo"
+                maxLength={250}
+                value={formulario.direccion}
+                onChange={(evento) => cambiar('direccion', evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-comuna">
+                Comuna
+              </label>
+              <input
+                id="mi-comuna"
+                className="campo"
+                maxLength={100}
+                value={formulario.comuna}
+                onChange={(evento) => cambiar('comuna', evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-region">
+                Región
+              </label>
+              <input
+                id="mi-region"
+                className="campo"
+                maxLength={100}
+                value={formulario.region ?? ''}
+                onChange={(evento) => cambiar('region', evento.target.value)}
+                placeholder="Región Metropolitana"
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-telefono">
+                Teléfono
+              </label>
+              <TelefonoChileInput
+                id="mi-telefono"
+                value={formulario.telefono ?? ''}
+                onChange={(valor) => cambiar('telefono', valor)}
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-email">
+                Correo de contacto
+              </label>
+              <input
+                id="mi-email"
+                type="email"
+                className="campo"
+                maxLength={150}
+                value={formulario.emailContacto ?? ''}
+                onChange={(evento) => cambiar('emailContacto', evento.target.value)}
+                placeholder="contacto@mioptica.cl"
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-web">
+                Sitio web
+              </label>
+              <input
+                id="mi-web"
+                className="campo"
+                maxLength={200}
+                value={formulario.sitioWeb ?? ''}
+                onChange={(evento) => cambiar('sitioWeb', evento.target.value)}
+                placeholder="https://mioptica.cl"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="tarjeta rounded-2xl p-5">
+          <h2 className="mb-1 text-base font-semibold text-slate-900">Identidad visual</h2>
+          <p className="mb-4 text-xs text-slate-500">
+            El color tiñe los botones, enlaces y encabezados de todo el sistema.
+          </p>
+          <div className="grid gap-4">
+            <div>
+              <label className="etiqueta" htmlFor="mi-color">
+                Color de la interfaz
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id="mi-color"
+                  type="color"
+                  className="h-10 w-14 cursor-pointer rounded-lg border border-slate-300"
+                  value={formulario.colorMarca}
+                  onChange={(evento) => cambiar('colorMarca', evento.target.value.toUpperCase())}
+                />
+                <span className="font-mono text-sm text-slate-600">{formulario.colorMarca}</span>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {COLORES_SUGERIDOS.map((color) => (
+                  <button
+                    key={color.valor}
+                    type="button"
+                    title={color.nombre}
+                    aria-label={color.nombre}
+                    aria-pressed={formulario.colorMarca === color.valor}
+                    onClick={() => cambiar('colorMarca', color.valor)}
+                    className={`h-8 w-8 rounded-full ring-offset-2 transition ${
+                      formulario.colorMarca === color.valor
+                        ? 'ring-2 ring-slate-900'
+                        : 'ring-1 ring-slate-200 hover:ring-slate-400'
+                    }`}
+                    style={{ backgroundColor: color.valor }}
+                  />
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="etiqueta">Logo</p>
+              <p className="text-xs text-slate-500">
+                El logo se sube desde el panel de ópticas del administrador master. Aquí solo se
+                muestra el vigente.
+              </p>
+              {optica?.logoHash ? (
+                <img
+                  src={`/api/opticas/${optica.id}/logo?v=${optica.logoHash}`}
+                  alt={`Logo de ${optica.nombre}`}
+                  className="mt-2 h-16 w-16 rounded-lg border border-slate-200 object-contain p-1"
+                />
+              ) : (
+                <p className="mt-2 text-xs text-slate-400">Sin logo propio: se usa el de Enfoca.</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="tarjeta rounded-2xl p-5">
+          <h2 className="mb-1 text-base font-semibold text-slate-900">Operación</h2>
+          <p className="mb-4 text-xs text-slate-500">
+            Ajustes que afectan el día a día del mostrador y la agenda.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="etiqueta" htmlFor="mi-apertura">
+                Hora de apertura
+              </label>
+              <input
+                id="mi-apertura"
+                type="time"
+                className="campo"
+                value={formulario.horaApertura}
+                onChange={(evento) => cambiar('horaApertura', evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-cierre">
+                Hora de cierre
+              </label>
+              <input
+                id="mi-cierre"
+                type="time"
+                className="campo"
+                value={formulario.horaCierre}
+                onChange={(evento) => cambiar('horaCierre', evento.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-alerta">
+                Días de aviso de stock bajo
+              </label>
+              <input
+                id="mi-alerta"
+                type="number"
+                className="campo"
+                min={1}
+                max={365}
+                value={formulario.diasAlertaStock}
+                onChange={(evento) => cambiar('diasAlertaStock', Number(evento.target.value))}
+                required
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Se avisa cuando el stock alcanza para menos días que este valor.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="tarjeta rounded-2xl p-5">
+          <h2 className="mb-1 text-base font-semibold text-slate-900">Textos de documentos</h2>
+          <p className="mb-4 text-xs text-slate-500">
+            Aparecen al pie de las recetas y comprobantes que imprime la óptica.
+          </p>
+          <div className="grid gap-4">
+            <div>
+              <label className="etiqueta" htmlFor="mi-pie">
+                Pie de documentos
+              </label>
+              <input
+                id="mi-pie"
+                className="campo"
+                maxLength={300}
+                value={formulario.pieDocumento ?? ''}
+                onChange={(evento) => cambiar('pieDocumento', evento.target.value)}
+                placeholder="Óptica Visión Clara · Av. Providencia 1234 · +56 9 1234 5678"
+              />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="mi-mensaje">
+                Mensaje en las recetas
+              </label>
+              <textarea
+                id="mi-mensaje"
+                className="campo min-h-[80px]"
+                maxLength={500}
+                value={formulario.mensajeReceta ?? ''}
+                onChange={(evento) => cambiar('mensajeReceta', evento.target.value)}
+                placeholder="Recuerde controlar su visión cada 12 meses."
+              />
+            </div>
+          </div>
+        </section>
+
+        <div className="flex justify-end">
+          <BotonCargando
+            type="submit"
+            cargando={guardando}
+            texto="Guardar cambios"
+            textoCargando="Guardando…"
+          />
+        </div>
+      </form>
+
+      <ImportarClientes />
+    </div>
+  )
+}
+
+export default MiOpticaPage

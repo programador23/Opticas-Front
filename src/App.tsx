@@ -15,6 +15,7 @@ import ReportesPage from './pages/ReportesPage'
 import AuditoriaPage from './pages/AuditoriaPage'
 import OpticasPage from './pages/OpticasPage'
 import UsuariosPage from './pages/UsuariosPage'
+import MiOpticaPage from './pages/MiOpticaPage'
 import PlanesPage from './pages/PlanesPage'
 import PagoPage from './pages/PagoPage'
 import ReservaPublicaPage from './pages/ReservaPublicaPage'
@@ -232,6 +233,16 @@ const App = () => {
             <RutaConOptica>
               <RutaDeAdmin>
                 <UsuariosPage />
+              </RutaDeAdmin>
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="mi-optica"
+          element={
+            <RutaConOptica>
+              <RutaDeAdmin>
+                <MiOpticaPage />
               </RutaDeAdmin>
             </RutaConOptica>
           }
