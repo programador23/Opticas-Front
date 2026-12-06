@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Aviso, BotonCargando, Cargando, MensajeError } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'

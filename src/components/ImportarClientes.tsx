@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Aviso, BotonCargando, Modal } from './Comunes'
 import { IconoBasura } from './Iconos'
 import { ErrorApi } from '../services/clienteHttp'

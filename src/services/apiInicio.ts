@@ -1,4 +1,4 @@
-﻿import { solicitar } from './clienteHttp'
+import { solicitar } from './clienteHttp'
 
 export interface OrdenResumen {
   id: number

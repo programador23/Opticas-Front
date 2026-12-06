@@ -1,4 +1,4 @@
-﻿import { descargar, guardarArchivo, solicitar, solicitarFormulario } from './clienteHttp'
+import { descargar, guardarArchivo, solicitar, solicitarFormulario } from './clienteHttp'
 
 export interface MiOptica {
   id: number

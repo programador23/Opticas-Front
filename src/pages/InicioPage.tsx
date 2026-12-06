@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Aviso, Cargando, MensajeError } from '../components/Comunes'
 import { formatoClp, formatoFecha } from '../lib/formato'

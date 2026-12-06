@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { buscarGlobal, type ItemBusqueda } from '../services/apiBusqueda'
 import { IconoBuscar } from './Iconos'
