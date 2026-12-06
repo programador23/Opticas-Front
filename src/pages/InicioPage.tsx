@@ -5,6 +5,10 @@ import { formatoClp, formatoFecha } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
 import { resumenInicio, type Inicio } from '../services/apiInicio'
 
+/** "1 orden con saldo" / "3 órdenes con saldo", sin paréntesis. */
+const plural = (cantidad: number, singular: string, varios: string) =>
+  `${cantidad} ${cantidad === 1 ? singular : varios}`
+
 const Tarjeta = ({
   etiqueta,
   valor,
@@ -65,7 +69,6 @@ const InicioPage = () => {
   if (!datos) return null
 
   const saludo = sesion?.nombre?.split(' ')[0] ?? ''
-  const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || sesion?.rol === 'MASTER'
 
   return (
     <div className="grid gap-5">
@@ -74,12 +77,10 @@ const InicioPage = () => {
           {formatoFecha(datos.fecha)}
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-          Hola{ saludo ? `, ${saludo}` : '' }
+          {saludo ? `Hola, ${saludo}` : 'Resumen del día'}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          {esAdmin
-            ? 'Así va el día en tu óptica.'
-            : 'Estas son las órdenes y citas que tienes pendientes.'}
+          Estado de la óptica al {formatoFecha(datos.fecha)}.
         </p>
       </header>
 
@@ -87,28 +88,28 @@ const InicioPage = () => {
         <Tarjeta
           etiqueta="Cobrado hoy"
           valor={formatoClp(datos.cobradoHoyClp)}
-          detalle={`${datos.ventasHoy} pago(s) registrado(s)`}
+          detalle={plural(datos.ventasHoy, 'pago registrado', 'pagos registrados')}
           tono="exito"
           ruta="/inventario-caja"
         />
         <Tarjeta
           etiqueta="Por cobrar"
           valor={formatoClp(datos.porCobrarClp)}
-          detalle={`${datos.ordenesPorCobrar} orden(es) con saldo`}
+          detalle={plural(datos.ordenesPorCobrar, 'orden con saldo', 'órdenes con saldo')}
           tono={datos.porCobrarClp > 0 ? 'alerta' : 'neutro'}
           ruta="/taller"
         />
         <Tarjeta
           etiqueta="Atrasadas"
           valor={String(datos.ordenesAtrasadas)}
-          detalle="Con fecha de entrega vencida"
+          detalle="Fecha de entrega vencida"
           tono={datos.ordenesAtrasadas > 0 ? 'peligro' : 'neutro'}
           ruta="/taller"
         />
         <Tarjeta
           etiqueta="Stock bajo"
           valor={String(datos.productosStockBajo)}
-          detalle="Productos en o bajo el mínimo"
+          detalle="En o bajo el mínimo"
           tono={datos.productosStockBajo > 0 ? 'alerta' : 'neutro'}
           ruta="/inventario-caja"
         />
@@ -130,7 +131,7 @@ const InicioPage = () => {
         <Tarjeta
           etiqueta="Listas para entrega"
           valor={String(datos.listasParaEntrega.length)}
-          detalle="Esperando al cliente"
+          detalle="Esperando retiro"
           ruta="/taller"
         />
       </div>
@@ -154,7 +155,7 @@ const InicioPage = () => {
                   {orden.clienteNombre}
                 </span>
                 <span className="rounded bg-white px-1.5 py-0.5 text-xs font-semibold text-rose-700">
-                  {orden.diasAtraso} día(s) de atraso
+                  {plural(orden.diasAtraso, 'día de atraso', 'días de atraso')}
                 </span>
                 {orden.saldoClp > 0 && (
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-900">
@@ -231,7 +232,7 @@ const InicioPage = () => {
         datos.listasParaEntrega.length === 0 &&
         datos.proximasCitas.length === 0 && (
           <Aviso tipo="exito">
-            Todo al día: no hay órdenes atrasadas ni citas pendientes para hoy.
+            Sin órdenes atrasadas ni citas pendientes para hoy.
           </Aviso>
         )}
     </div>
