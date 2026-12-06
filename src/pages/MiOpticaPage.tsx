@@ -108,10 +108,10 @@ const MiOpticaPage = () => {
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">
           Configuración
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Mi óptica</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Ajustes</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Estos datos aparecen en los documentos que entrega tu óptica y definen cómo se ve el
-          sistema para tu equipo.
+          Datos de tu óptica, identidad visual y preferencias de operación. Lo que cambies aquí
+          se aplica a todo el equipo.
         </p>
       </header>
 

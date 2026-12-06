@@ -10,6 +10,7 @@ import { Isotipo } from './Marca'
 import { Modal } from './Comunes'
 import {
   IconoAgenda,
+  IconoAjustes,
   IconoAuditoria,
   IconoBuscar,
   IconoCandado,
@@ -39,12 +40,14 @@ const operacion = [
 ]
 
 const administracion = [
-  { ruta: '/mi-optica', etiqueta: 'Mi óptica', Icono: IconoOpticas, soloAdmin: true },
   { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
   { ruta: '/usuarios', etiqueta: 'Usuarios', Icono: IconoUsuarios, soloAdmin: true },
   { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
   { ruta: '/planes', etiqueta: 'Planes', Icono: IconoPlan, soloMaster: true },
   { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true, conCandado: true },
+  // Los ajustes van al final: es donde se buscan y no compiten con la
+  // operacion diaria.
+  { ruta: '/mi-optica', etiqueta: 'Ajustes', Icono: IconoAjustes, soloAdmin: true },
 ]
 
 /** Boton del header que abre la busqueda global. */
