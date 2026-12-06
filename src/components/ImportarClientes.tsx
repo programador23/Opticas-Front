@@ -84,7 +84,7 @@ const ImportarClientes = () => {
         <div>
           <h2 className="text-base font-semibold text-slate-900">Importar clientes desde Excel</h2>
           <p className="mt-1 max-w-xl text-xs text-slate-500">
-            Sube una planilla con las columnas RUT y Nombre. Se valida cada fila antes de escribir:
+            Planilla con las columnas RUT y Nombre. Se valida cada fila antes de escribir:
             si alguna tiene un RUT inválido o un correo mal escrito, no se importa nada.
           </p>
         </div>
@@ -201,7 +201,7 @@ const ImportarClientes = () => {
       >
         <div className="grid gap-4">
           <p className="text-sm text-slate-700">
-            Se crearán <strong>{resumen?.listos ?? 0}</strong> clientes en tu óptica.
+            Se crearán <strong>{resumen?.listos ?? 0}</strong> clientes en la óptica.
             {resumen && resumen.yaExisten > 0 && (
               <>
                 {' '}

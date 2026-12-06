@@ -24,7 +24,7 @@ export interface Inicio {
   cobradoEfectivoClp: number
   cobradoTarjetaClp: number
   cobradoTransferenciaClp: number
-  ventasHoy: number
+  pagosHoy: number
   porCobrarClp: number
   ordenesPorCobrar: number
   ordenesAtrasadas: number

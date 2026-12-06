@@ -80,7 +80,7 @@ const InicioPage = () => {
           {saludo ? `Hola, ${saludo}` : 'Resumen del día'}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Estado de la óptica al {formatoFecha(datos.fecha)}.
+          Resumen de la operación de hoy.
         </p>
       </header>
 
@@ -88,7 +88,7 @@ const InicioPage = () => {
         <Tarjeta
           etiqueta="Cobrado hoy"
           valor={formatoClp(datos.cobradoHoyClp)}
-          detalle={plural(datos.ventasHoy, 'pago registrado', 'pagos registrados')}
+          detalle={plural(datos.pagosHoy, 'pago registrado', 'pagos registrados')}
           tono="exito"
           ruta="/inventario-caja"
         />
@@ -102,14 +102,14 @@ const InicioPage = () => {
         <Tarjeta
           etiqueta="Órdenes atrasadas"
           valor={String(datos.ordenesAtrasadas)}
-          detalle="Fecha de entrega vencida"
+          detalle="Con la fecha de entrega vencida"
           tono={datos.ordenesAtrasadas > 0 ? 'peligro' : 'neutro'}
           ruta="/taller"
         />
         <Tarjeta
           etiqueta="Stock bajo"
           valor={String(datos.productosStockBajo)}
-          detalle="En o bajo el mínimo"
+          detalle="En o bajo el stock mínimo"
           tono={datos.productosStockBajo > 0 ? 'alerta' : 'neutro'}
           ruta="/inventario-caja"
         />
@@ -125,13 +125,13 @@ const InicioPage = () => {
         <Tarjeta
           etiqueta="Citas de hoy"
           valor={String(datos.citasHoy)}
-          detalle="Agenda del día"
+          detalle="Agendadas para hoy"
           ruta="/agenda"
         />
         <Tarjeta
           etiqueta="Listos para entregar"
           valor={String(datos.listasParaEntrega.length)}
-          detalle="Esperando retiro"
+          detalle="Esperando que el cliente las retire"
           ruta="/taller"
         />
       </div>

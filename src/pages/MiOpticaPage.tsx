@@ -154,8 +154,8 @@ const MiOpticaPage = () => {
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Ajustes</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Datos de tu óptica, identidad visual y preferencias de operación. Lo que cambies aquí
-          se aplica a todo el equipo.
+          Datos de la óptica, identidad visual y preferencias de operación. Los cambios se
+          aplican a todo el equipo.
         </p>
       </header>
 
@@ -347,7 +347,7 @@ const MiOpticaPage = () => {
             <div>
               <p className="etiqueta">Logo</p>
               <p className="text-xs text-slate-500">
-                PNG, JPG o SVG de hasta 512 KB. Si no subes uno se usa el isotipo de Enfoca.
+                PNG, JPG o SVG de hasta 512 KB. Sin logo propio se usa el isotipo de Enfoca.
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 {optica?.logoHash ? (
