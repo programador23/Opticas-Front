@@ -39,6 +39,7 @@ const operacion = [
 ]
 
 const administracion = [
+  { ruta: '/mi-optica', etiqueta: 'Mi óptica', Icono: IconoOpticas, soloAdmin: true },
   { ruta: '/reportes', etiqueta: 'Reportes', Icono: IconoReportes, soloAdmin: true },
   { ruta: '/usuarios', etiqueta: 'Usuarios', Icono: IconoUsuarios, soloAdmin: true },
   { ruta: '/opticas', etiqueta: 'Ópticas', Icono: IconoOpticas, soloMaster: true },
