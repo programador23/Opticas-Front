@@ -1,0 +1,8 @@
+{
+  // El codigo fuente se guarda en UTF-8 sin BOM.
+  "files.encoding": "utf8",
+  "files.autoGuessEncoding": false,
+  "files.eol": "\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true
+}

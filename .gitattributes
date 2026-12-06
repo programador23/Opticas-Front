@@ -5,3 +5,12 @@
 Dockerfile      text eol=lf
 *.conf          text eol=lf
 *.template      text eol=lf
+
+# El codigo fuente se guarda en UTF-8 sin BOM. Un BOM al inicio de un archivo
+# rompe herramientas que no lo esperan y ensucia los diffs.
+*.ts    text working-tree-encoding=UTF-8 eol=lf
+*.tsx   text working-tree-encoding=UTF-8 eol=lf
+*.css   text working-tree-encoding=UTF-8 eol=lf
+*.json  text working-tree-encoding=UTF-8 eol=lf
+*.html  text working-tree-encoding=UTF-8 eol=lf
+*.md    text working-tree-encoding=UTF-8 eol=lf
