@@ -13,7 +13,7 @@ import { activarSuscripcion, listarPlanes } from '../services/apiSuscripciones'
 import { ErrorApi } from '../services/clienteHttp'
 import { formatoClp, formatearRut, normalizarTelefonoChile } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
-import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import { Aviso, Cargando, EstadoVacio, MensajeError, Modal } from '../components/Comunes'
 import { IconoBasura, IconoIntercambiar } from '../components/Iconos'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
@@ -270,7 +270,11 @@ const OpticasPage = () => {
       {cargando ? (
         <Cargando texto="Cargando ópticas…" />
       ) : opticas.length === 0 ? (
-        <MensajeVacio>No hay ópticas registradas. Cree la primera.</MensajeVacio>
+        <EstadoVacio
+          titulo="Aún no hay ópticas registradas"
+          descripcion="Cree la primera óptica para empezar a operar. Cada óptica tiene su propia casa matriz, usuarios y numeración de folios."
+          accion={{ etiqueta: 'Crear la primera óptica', onClick: abrirFormulario }}
+        />
       ) : (
         <div className="tarjeta overflow-x-auto">
           <table className="tabla">

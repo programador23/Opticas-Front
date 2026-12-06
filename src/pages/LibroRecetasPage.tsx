@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import RecetaComprobante from '../components/RecetaComprobante'
 import { formatoFecha, formatoFechaHora } from '../lib/formato'
@@ -7,7 +8,13 @@ import { anularReceta, exportarLibroRecetas, libroRecetas } from '../services/ap
 import { guardarArchivo, ErrorApi } from '../services/clienteHttp'
 
 const LibroRecetasPage = () => {
-  const [filtros, setFiltros] = useState({ folio: '', texto: '', desde: '', hasta: '' })
+  const [parametros] = useSearchParams()
+  const [filtros, setFiltros] = useState({
+    folio: '',
+    texto: parametros.get('texto') ?? '',
+    desde: '',
+    hasta: '',
+  })
   const [pagina, setPagina] = useState(0)
   const [recetas, setRecetas] = useState<Receta[]>([])
   const [total, setTotal] = useState(0)

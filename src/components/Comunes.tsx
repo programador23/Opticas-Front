@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useEffect } from 'react'
 import { ErrorApi } from '../services/clienteHttp'
 
 export const Cargando = ({ texto = 'Cargando…' }: { texto?: string }) => (
@@ -73,6 +74,16 @@ export const Modal = ({
   /** Ancho maximo del panel. 'lg' por defecto; 'amplio' para formularios anchos. */
   ancho?: 'lg' | 'amplio' | 'completo'
 }) => {
+  // Escape cierra el modal: es el gesto que todo el mundo espera.
+  useEffect(() => {
+    if (!abierto) return
+    const alPresionar = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') onCerrar()
+    }
+    window.addEventListener('keydown', alPresionar)
+    return () => window.removeEventListener('keydown', alPresionar)
+  }, [abierto, onCerrar])
+
   if (!abierto) return null
   const claseAncho =
     ancho === 'completo'
@@ -99,3 +110,116 @@ export const Modal = ({
     </div>
   )
 }
+
+/**
+ * Confirmacion para acciones destructivas o irreversibles. Obliga a leer el
+ * contexto antes de confirmar: evita anular o borrar por un clic accidental.
+ */
+export const ModalConfirmacion = ({
+  abierto,
+  titulo,
+  mensaje,
+  detalle,
+  advertencia,
+  textoConfirmar = 'Confirmar',
+  peligro = true,
+  confirmando = false,
+  onConfirmar,
+  onCerrar,
+}: {
+  abierto: boolean
+  titulo: string
+  mensaje: ReactNode
+  detalle?: ReactNode
+  advertencia?: ReactNode
+  textoConfirmar?: string
+  peligro?: boolean
+  confirmando?: boolean
+  onConfirmar: () => void
+  onCerrar: () => void
+}) => (
+  <Modal abierto={abierto} titulo={titulo} onCerrar={onCerrar}>
+    <div className="grid gap-4">
+      <div className="text-sm text-slate-700">{mensaje}</div>
+      {detalle && (
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          {detalle}
+        </div>
+      )}
+      {advertencia && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          {advertencia}
+        </div>
+      )}
+      <div className="flex justify-end gap-2">
+        <button type="button" className="boton-secundario" onClick={onCerrar} disabled={confirmando}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className={peligro ? 'boton-peligro' : 'boton-primario'}
+          onClick={onConfirmar}
+          disabled={confirmando}
+        >
+          {confirmando ? 'Procesando…' : textoConfirmar}
+        </button>
+      </div>
+    </div>
+  </Modal>
+)
+
+/**
+ * Estado vacio con accion. Un mensaje util evita que el usuario se pregunte si
+ * el sistema fallo o si simplemente no hay datos.
+ */
+export const EstadoVacio = ({
+  titulo,
+  descripcion,
+  accion,
+}: {
+  titulo: string
+  descripcion?: string
+  accion?: { etiqueta: string; onClick: () => void }
+}) => (
+  <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+    <p className="text-sm font-semibold text-slate-700">{titulo}</p>
+    {descripcion && <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">{descripcion}</p>}
+    {accion && (
+      <button type="button" className="boton-primario mt-4" onClick={accion.onClick}>
+        {accion.etiqueta}
+      </button>
+    )}
+  </div>
+)
+
+/** Boton con estado de carga: deshabilita y muestra el progreso. */
+export const BotonCargando = ({
+  cargando,
+  texto,
+  textoCargando,
+  className = 'boton-primario',
+  disabled,
+  onClick,
+  type = 'button',
+}: {
+  cargando: boolean
+  texto: ReactNode
+  textoCargando?: string
+  className?: string
+  disabled?: boolean
+  onClick?: () => void
+  type?: 'button' | 'submit'
+}) => (
+  <button
+    type={type}
+    className={className}
+    disabled={cargando || disabled}
+    onClick={onClick}
+    aria-busy={cargando}
+  >
+    {cargando && (
+      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+    )}
+    {cargando ? (textoCargando ?? 'Guardando…') : texto}
+  </button>
+)

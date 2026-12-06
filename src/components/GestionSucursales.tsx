@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import { BotonCargando, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import { IconoMas } from '../components/Iconos'
 import { ErrorApi } from '../services/clienteHttp'
 import {
@@ -299,9 +299,13 @@ const GestionSucursales = ({ opticaId }: { opticaId: number }) => {
             >
               Cancelar
             </button>
-            <button type="submit" className="boton-primario" disabled={!puedeGuardar}>
-              {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear sucursal'}
-            </button>
+            <BotonCargando
+              type="submit"
+              cargando={guardando}
+              texto={editando ? 'Guardar cambios' : 'Crear sucursal'}
+              textoCargando="Guardando…"
+              disabled={!puedeGuardar}
+            />
           </div>
         </form>
       </Modal>

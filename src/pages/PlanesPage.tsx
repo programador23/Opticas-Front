@@ -9,7 +9,15 @@ import {
 } from '../services/apiSuscripciones'
 import { ErrorApi } from '../services/clienteHttp'
 import { formatoClp, formatoFechaHora } from '../lib/formato'
-import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import {
+  Aviso,
+  Cargando,
+  EstadoVacio,
+  MensajeError,
+  MensajeVacio,
+  Modal,
+  ModalConfirmacion,
+} from '../components/Comunes'
 import type { Plan, PlanHistorial, SolicitudPlan } from '../lib/tipos'
 
 const formularioVacio: SolicitudPlan = {
@@ -35,6 +43,8 @@ const PlanesPage = () => {
   const [aviso, setAviso] = useState<string | null>(null)
 
   const [modalAbierto, setModalAbierto] = useState(false)
+  const [planADesactivar, setPlanADesactivar] = useState<Plan | null>(null)
+  const [desactivando, setDesactivando] = useState(false)
   const [planEnEdicion, setPlanEnEdicion] = useState<Plan | null>(null)
   const [formulario, setFormulario] = useState<SolicitudPlan>(formularioVacio)
   const [guardando, setGuardando] = useState(false)
@@ -127,15 +137,22 @@ const PlanesPage = () => {
   }
 
   const desactivar = async (plan: Plan) => {
-    if (!window.confirm(`¿Desactivar el plan "${plan.nombre}"? Las ópticas no podrán contratarlo.`)) {
-      return
-    }
+    setPlanADesactivar(plan)
+  }
+
+  const desactivarConfirmado = async () => {
+    if (!planADesactivar) return
+    const plan = planADesactivar
+    setDesactivando(true)
     try {
       const desactivado = await desactivarPlan(plan.id)
       setAviso(`Plan "${desactivado.nombre}" desactivado`)
+      setPlanADesactivar(null)
       cargar()
     } catch (ex) {
       setError(ex)
+    } finally {
+      setDesactivando(false)
     }
   }
 
@@ -181,7 +198,11 @@ const PlanesPage = () => {
       {cargando ? (
         <Cargando texto="Cargando planes…" />
       ) : planes.length === 0 ? (
-        <MensajeVacio>No hay planes registrados. Cree el primero.</MensajeVacio>
+        <EstadoVacio
+          titulo="Aún no hay planes registrados"
+          descripcion="Los planes definen el precio mensual y los límites de cada óptica. Cree el primero para poder suscribir clientes."
+          accion={{ etiqueta: 'Crear el primer plan', onClick: abrirFormulario }}
+        />
       ) : (
         <div className="tarjeta overflow-x-auto">
           <table className="tabla">
@@ -556,6 +577,23 @@ const PlanesPage = () => {
           </div>
         )}
       </Modal>
+
+      <ModalConfirmacion
+        abierto={planADesactivar !== null}
+        titulo="Desactivar plan"
+        mensaje={
+          <>
+            El plan <strong>{planADesactivar?.nombre}</strong> dejará de estar disponible para
+            nuevas suscripciones.
+          </>
+        }
+        detalle="Las ópticas que ya lo tienen contratado mantienen su suscripción vigente hasta el próximo vencimiento."
+        advertencia="Esta acción no se puede deshacer desde la interfaz: para reactivarlo debe editar el plan y volver a marcarlo como activo."
+        textoConfirmar="Desactivar plan"
+        confirmando={desactivando}
+        onConfirmar={desactivarConfirmado}
+        onCerrar={() => setPlanADesactivar(null)}
+      />
     </div>
   )
 }

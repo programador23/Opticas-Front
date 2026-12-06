@@ -5,11 +5,13 @@ import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
 import ResumenSuscripcion from './ResumenSuscripcion'
 import ModalCambiarPassword from './ModalCambiarPassword'
+import BuscadorGlobal from './BuscadorGlobal'
 import { Isotipo } from './Marca'
 import { Modal } from './Comunes'
 import {
   IconoAgenda,
   IconoAuditoria,
+  IconoBuscar,
   IconoCandado,
   IconoInicio,
   IconoCerrar,
@@ -44,6 +46,22 @@ const administracion = [
   { ruta: '/auditoria', etiqueta: 'Auditoria', Icono: IconoAuditoria, soloMaster: true, conCandado: true },
 ]
 
+/** Boton del header que abre la busqueda global. */
+const BotonBuscador = ({ onClick }: { onClick: () => void }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-400 transition hover:border-slate-300 hover:text-slate-600"
+    aria-label="Buscar en el sistema"
+  >
+    <IconoBuscar className="h-4 w-4" />
+    <span className="hidden sm:inline">Buscar?</span>
+    <kbd className="ml-2 hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline">
+      Ctrl K
+    </kbd>
+  </button>
+)
+
 const iniciales = (nombre: string) =>
   nombre
     .split(/\s+/)
@@ -59,10 +77,23 @@ const Layout = () => {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [confirmarAuditoria, setConfirmarAuditoria] = useState(false)
   const [cambiarPassword, setCambiarPassword] = useState(false)
+  const [buscadorAbierto, setBuscadorAbierto] = useState(false)
 
   useEffect(() => {
     setMenuAbierto(false)
   }, [sesion?.opticaId])
+
+  // Ctrl+K abre la busqueda global desde cualquier pantalla.
+  useEffect(() => {
+    const atajo = (evento: KeyboardEvent) => {
+      if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
+        evento.preventDefault()
+        setBuscadorAbierto(true)
+      }
+    }
+    window.addEventListener('keydown', atajo)
+    return () => window.removeEventListener('keydown', atajo)
+  }, [])
 
   const salir = () => {
     cerrar()
@@ -241,6 +272,24 @@ const Layout = () => {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          <header className="no-imprimir sticky top-0 z-30 hidden items-center gap-3 border-b border-slate-200 bg-white/90 px-6 py-2.5 backdrop-blur lg:flex">
+            <BotonBuscador onClick={() => setBuscadorAbierto(true)} />
+            <div className="ml-auto flex items-center gap-3 text-[11px] text-slate-400">
+              <span className="hidden xl:inline">
+                <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-semibold">
+                  Ctrl N
+                </kbd>{' '}
+                nueva orden
+              </span>
+              <span className="hidden xl:inline">
+                <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-semibold">
+                  Ctrl ↵
+                </kbd>{' '}
+                confirmar
+              </span>
+            </div>
+          </header>
+
           <header className="no-imprimir sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
             <button
               type="button"
@@ -256,22 +305,32 @@ const Layout = () => {
                 {sesion?.opticaNombre ?? (esMaster ? 'Administración master' : 'Enfoca')}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setCambiarPassword(true)}
-              className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              aria-label="Cambiar contraseña"
-            >
-              <IconoCandado className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={salir}
-              className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              aria-label="Salir"
-            >
-              <IconoSalir className="h-4 w-4" />
-            </button>
+            <div className="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setBuscadorAbierto(true)}
+                className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Buscar en el sistema"
+              >
+                <IconoBuscar className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCambiarPassword(true)}
+                className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Cambiar contraseña"
+              >
+                <IconoCandado className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={salir}
+                className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Salir"
+              >
+                <IconoSalir className="h-4 w-4" />
+              </button>
+            </div>
           </header>
 
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-6">
@@ -368,6 +427,8 @@ const Layout = () => {
           </div>
         </div>
       </Modal>
+
+      <BuscadorGlobal abierto={buscadorAbierto} onCerrar={() => setBuscadorAbierto(false)} />
 
       <ModalCambiarPassword
         abierto={cambiarPassword}
