@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Isotipo } from '../components/Marca'
 import { MensajeError } from '../components/Comunes'
+import BotonGoogle, { googleConfigurado } from '../components/BotonGoogle'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { ErrorApi } from '../services/clienteHttp'
 import { formatoClp, normalizarTelefonoChile, validarRut } from '../lib/formato'
@@ -26,6 +27,10 @@ const RegistroPage = () => {
   const [adminNombre, setAdminNombre] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
+  // Cuenta de Google ya verificada por el proveedor: si existe, no se pide
+  // contrasena y el correo queda fijo.
+  const [googleIdToken, setGoogleIdToken] = useState<string | null>(null)
+  const [googleEmail, setGoogleEmail] = useState<string | null>(null)
 
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -37,6 +42,36 @@ const RegistroPage = () => {
       .catch(setErrorPlanes)
       .finally(() => setCargandoPlanes(false))
   }, [])
+
+  /** Lee el correo del payload del ID token solo para mostrarlo en pantalla. */
+  const correoDelToken = (idToken: string): string | null => {
+    try {
+      const payload = idToken.split('.')[1]
+      const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+      return typeof json.email === 'string' ? json.email : null
+    } catch {
+      return null
+    }
+  }
+
+  const vincularGoogle = (idToken: string) => {
+    setError(null)
+    const correo = correoDelToken(idToken)
+    if (!correo) {
+      setError(new Error('No fue posible leer la cuenta de Google. Intente nuevamente.'))
+      return
+    }
+    setGoogleIdToken(idToken)
+    setGoogleEmail(correo)
+    setAdminEmail(correo)
+    setAdminPassword('')
+  }
+
+  const desvincularGoogle = () => {
+    setGoogleIdToken(null)
+    setGoogleEmail(null)
+    setAdminEmail('')
+  }
 
   const enviar = async (evento: React.FormEvent) => {
     evento.preventDefault()
@@ -370,39 +405,70 @@ const RegistroPage = () => {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="etiqueta" htmlFor="reg-admin-email">
-                Correo
-              </label>
-              <input
-                id="reg-admin-email"
-                type="email"
-                className="campo"
-                autoComplete="username"
-                maxLength={150}
-                value={adminEmail}
-                onChange={(evento) => setAdminEmail(evento.target.value)}
-                required
-              />
+          {googleIdToken ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white">
+                <svg aria-hidden="true" className="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.28 7.03-4.9 4.9a.75.75 0 0 1-1.06 0l-2.6-2.6a.75.75 0 1 1 1.06-1.06l2.07 2.07 4.37-4.37a.75.75 0 1 1 1.06 1.06Z" />
+                </svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-emerald-900">Cuenta de Google vinculada</p>
+                <p className="truncate text-xs text-emerald-700">{googleEmail}</p>
+              </div>
+              <button type="button" className="boton-secundario" onClick={desvincularGoogle}>
+                Cambiar
+              </button>
             </div>
-            <div>
-              <label className="etiqueta" htmlFor="reg-admin-password">
-                Contraseña
-              </label>
-              <input
-                id="reg-admin-password"
-                type="password"
-                className="campo"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={72}
-                value={adminPassword}
-                onChange={(evento) => setAdminPassword(evento.target.value)}
-                required
-              />
-            </div>
-          </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="etiqueta" htmlFor="reg-admin-email">
+                    Correo
+                  </label>
+                  <input
+                    id="reg-admin-email"
+                    type="email"
+                    className="campo"
+                    autoComplete="username"
+                    maxLength={150}
+                    value={adminEmail}
+                    onChange={(evento) => setAdminEmail(evento.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="etiqueta" htmlFor="reg-admin-password">
+                    Contraseña
+                  </label>
+                  <input
+                    id="reg-admin-password"
+                    type="password"
+                    className="campo"
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={72}
+                    value={adminPassword}
+                    onChange={(evento) => setAdminPassword(evento.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              {googleConfigurado && (
+                <div className="grid gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="h-px flex-1 bg-slate-200" />
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      o regístrate con Google
+                    </span>
+                    <span className="h-px flex-1 bg-slate-200" />
+                  </div>
+                  <BotonGoogle onCredencial={vincularGoogle} texto="signup_with" />
+                </div>
+              )}
+            </>
+          )}
 
           {error != null && <MensajeError error={error} />}
 

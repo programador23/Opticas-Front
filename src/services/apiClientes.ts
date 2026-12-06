@@ -20,6 +20,14 @@ export const autenticar = (email: string, password: string) =>
     autenticado: false,
   })
 
+/** Login con Google: el backend verifica el ID token y emite el mismo JWT. */
+export const autenticarConGoogle = (idToken: string) =>
+  solicitar<RespuestaLogin>('/api/auth/google', undefined, {
+    metodo: 'POST',
+    cuerpo: { idToken },
+    autenticado: false,
+  })
+
 export const sesionActual = () => solicitar<Sesion>('/api/auth/sesion')
 
 export const cambiarPasswordPropia = (passwordActual: string, passwordNueva: string) =>

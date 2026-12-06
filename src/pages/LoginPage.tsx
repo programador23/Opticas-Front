@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useSesion } from '../lib/SesionContexto'
 import { ErrorApi } from '../services/clienteHttp'
 import { Isotipo } from '../components/Marca'
+import BotonGoogle, { googleConfigurado } from '../components/BotonGoogle'
 
 const LoginPage = () => {
-  const { iniciar } = useSesion()
+  const { iniciar, iniciarConGoogle } = useSesion()
   const navegar = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,6 +23,19 @@ const LoginPage = () => {
       navegar('/', { replace: true })
     } catch (ex) {
       setError(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible iniciar sesión')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const entrarConGoogle = async (idToken: string) => {
+    setError(null)
+    setEnviando(true)
+    try {
+      await iniciarConGoogle(idToken)
+      navegar('/', { replace: true })
+    } catch (ex) {
+      setError(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible iniciar sesión con Google')
     } finally {
       setEnviando(false)
     }
@@ -240,6 +254,19 @@ const LoginPage = () => {
               {enviando ? 'Ingresando…' : 'Ingresar'}
             </button>
           </form>
+
+          {googleConfigurado && (
+            <div className="mt-5 grid gap-3">
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-slate-200" />
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                  o
+                </span>
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+              <BotonGoogle onCredencial={entrarConGoogle} />
+            </div>
+          )}
 
           <p className="mt-8 text-center text-xs text-slate-400">
             Enfoca · Software para ópticas
