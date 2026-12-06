@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useAtajos } from '../lib/useAtajos'
 import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaForm from '../components/RecetaForm'
@@ -295,6 +296,28 @@ const MesonPage = () => {
       })),
     }
   }
+
+  // Ctrl+Enter confirma la venta sin soltar el teclado; Ctrl+N limpia la
+  // pantalla para atender al siguiente cliente.
+  useAtajos([
+    { tecla: 'enter', ctrl: true, permitirEnCampos: true, accion: () => void guardar('confirmar') },
+    {
+      tecla: 'n',
+      ctrl: true,
+      accion: () => {
+        setCliente(null)
+        setLineas([])
+        setPagos([])
+        setDescuento(0)
+        setObservaciones('')
+        setFechaPrometida('')
+        setRecetaNueva(null)
+        setRecetaExistente(null)
+        setExito(null)
+        setError(null)
+      },
+    },
+  ])
 
   const guardar = async (tipo: 'cotizacion' | 'confirmar') => {
     const solicitud = construirSolicitud()

@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import RecetaComprobante from '../components/RecetaComprobante'
 import { formatoFecha, formatoFechaHora } from '../lib/formato'
+import { useSesion } from '../lib/SesionContexto'
 import type { Receta } from '../lib/tipos'
 import { anularReceta, exportarLibroRecetas, libroRecetas } from '../services/apiOptica'
 import { guardarArchivo, ErrorApi } from '../services/clienteHttp'
 
 const LibroRecetasPage = () => {
-  const [filtros, setFiltros] = useState({ folio: '', texto: '', desde: '', hasta: '' })
+  const { sesion } = useSesion()
+  // Anular deja sin efecto una receta emitida por un profesional: es un acto
+  // reservado. El vendedor consulta el libro, pero no anula.
+  const puedeAnular = sesion?.rol !== 'VENDEDOR'
+  const [parametros] = useSearchParams()
+  const [filtros, setFiltros] = useState({
+    folio: '',
+    texto: parametros.get('texto') ?? '',
+    desde: '',
+    hasta: '',
+  })
   const [pagina, setPagina] = useState(0)
   const [recetas, setRecetas] = useState<Receta[]>([])
   const [total, setTotal] = useState(0)
@@ -194,7 +206,7 @@ const LibroRecetasPage = () => {
                     >
                       Ver
                     </button>
-                    {receta.estado === 'VIGENTE' && (
+                    {receta.estado === 'VIGENTE' && puedeAnular && (
                       <button
                         type="button"
                         className="text-xs font-semibold text-rose-600 hover:underline"

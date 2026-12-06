@@ -3,6 +3,7 @@ import { useSesion } from '../lib/SesionContexto'
 import {
   actualizarOptica,
   crearOptica,
+  eliminarOptica,
   listarOpticas,
   quitarLogoOptica,
   subirLogoOptica,
@@ -12,10 +13,11 @@ import { activarSuscripcion, listarPlanes } from '../services/apiSuscripciones'
 import { ErrorApi } from '../services/clienteHttp'
 import { formatoClp, formatearRut, normalizarTelefonoChile } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
-import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
+import { Aviso, Cargando, EstadoVacio, MensajeError, Modal } from '../components/Comunes'
 import { IconoBasura, IconoIntercambiar } from '../components/Iconos'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
+import GestionSucursales from '../components/GestionSucursales'
 import { Isotipo } from '../components/Marca'
 import type {
   CicloSuscripcion,
@@ -45,6 +47,9 @@ const OpticasPage = () => {
   const [modalAbierto, setModalAbierto] = useState(false)
   const [formulario, setFormulario] = useState<SolicitudOptica>(formularioVacio)
   const [opticaEnEdicion, setOpticaEnEdicion] = useState<Optica | null>(null)
+  const [opticaDeSucursales, setOpticaDeSucursales] = useState<Optica | null>(null)
+  const [opticaAEliminar, setOpticaAEliminar] = useState<Optica | null>(null)
+  const [eliminandoOptica, setEliminandoOptica] = useState(false)
   const [opticaActiva, setOpticaActiva] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
@@ -222,6 +227,21 @@ const OpticasPage = () => {
     }
   }
 
+  const eliminarOpticaConfirmada = async () => {
+    if (!opticaAEliminar) return
+    setEliminandoOptica(true)
+    try {
+      await eliminarOptica(opticaAEliminar.id)
+      setOpticaAEliminar(null)
+      cargar()
+    } catch (ex) {
+      setError(ex instanceof ErrorApi ? ex : new Error('No fue posible eliminar la óptica'))
+      setOpticaAEliminar(null)
+    } finally {
+      setEliminandoOptica(false)
+    }
+  }
+
   if (!esMaster) {
     return (
       <Aviso tipo="alerta">
@@ -250,7 +270,11 @@ const OpticasPage = () => {
       {cargando ? (
         <Cargando texto="Cargando ópticas…" />
       ) : opticas.length === 0 ? (
-        <MensajeVacio>No hay ópticas registradas. Cree la primera.</MensajeVacio>
+        <EstadoVacio
+          titulo="Aún no hay ópticas registradas"
+          descripcion="Cree la primera óptica para empezar a operar. Cada óptica tiene su propia casa matriz, usuarios y numeración de folios."
+          accion={{ etiqueta: 'Crear la primera óptica', onClick: abrirFormulario }}
+        />
       ) : (
         <div className="tarjeta overflow-x-auto">
           <table className="tabla">
@@ -363,6 +387,13 @@ const OpticasPage = () => {
                       <button
                         type="button"
                         className="boton-mini"
+                        onClick={() => setOpticaDeSucursales(optica)}
+                      >
+                        Sucursales
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-mini"
                         onClick={() => abrirPlan(optica)}
                       >
                         Plan
@@ -374,6 +405,14 @@ const OpticasPage = () => {
                         disabled={!optica.activa}
                       >
                         Entrar
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-mini-peligro"
+                        onClick={() => setOpticaAEliminar(optica)}
+                        title="Eliminar óptica y todos sus datos"
+                      >
+                        <IconoBasura className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </td>
@@ -669,6 +708,55 @@ const OpticasPage = () => {
         optica={opticaDeUsuarios}
         onCerrar={() => setOpticaDeUsuarios(null)}
       />
+
+      <Modal
+        abierto={opticaDeSucursales !== null}
+        titulo={`Sucursales de ${opticaDeSucursales?.nombre ?? ''}`}
+        onCerrar={() => setOpticaDeSucursales(null)}
+        ancho="amplio"
+      >
+        {opticaDeSucursales && <GestionSucursales opticaId={opticaDeSucursales.id} />}
+      </Modal>
+
+      <Modal
+        abierto={opticaAEliminar !== null}
+        titulo="Eliminar óptica"
+        onCerrar={() => setOpticaAEliminar(null)}
+      >
+        <div className="grid gap-4">
+          <p className="text-sm text-slate-700">
+            ¿Eliminar <strong>{opticaAEliminar?.nombre}</strong> y todos sus datos?
+          </p>
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+            <p className="font-semibold">Esta acción no se puede deshacer.</p>
+            <p className="mt-1">
+              Se borran usuarios, clientes, productos, órdenes, citas, sucursales y
+              suscripciones.
+            </p>
+          </div>
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Si la óptica tiene atenciones clínicas o recetas, el sistema rechazará el
+            borrado: la ley exige conservar la ficha clínica. En ese caso desactívela.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setOpticaAEliminar(null)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={eliminandoOptica}
+              onClick={() => void eliminarOpticaConfirmada()}
+            >
+              {eliminandoOptica ? 'Eliminando…' : 'Eliminar definitivamente'}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         abierto={opticaDePlan !== null}

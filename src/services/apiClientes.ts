@@ -20,6 +20,14 @@ export const autenticar = (email: string, password: string) =>
     autenticado: false,
   })
 
+/** Login con Google: el backend verifica el ID token y emite el mismo JWT. */
+export const autenticarConGoogle = (idToken: string) =>
+  solicitar<RespuestaLogin>('/api/auth/google', undefined, {
+    metodo: 'POST',
+    cuerpo: { idToken },
+    autenticado: false,
+  })
+
 export const sesionActual = () => solicitar<Sesion>('/api/auth/sesion')
 
 export const cambiarPasswordPropia = (passwordActual: string, passwordNueva: string) =>
@@ -41,6 +49,10 @@ export const crearOptica = (cuerpo: SolicitudOptica) =>
 
 export const actualizarOptica = (id: number, cuerpo: SolicitudActualizacionOptica) =>
   solicitar<Optica>(`/api/opticas/${id}`, undefined, { metodo: 'PUT', cuerpo })
+
+/** Elimina una optica y todos sus datos. Solo master. Irreversible. */
+export const eliminarOptica = (id: number) =>
+  solicitar<void>(`/api/opticas/${id}`, undefined, { metodo: 'DELETE' })
 
 export const listarUsuarios = (opticaId: number) =>
   solicitarLista<Usuario>(`/api/opticas/${opticaId}/usuarios`)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import {
   COLORES_ESTADO,
@@ -20,8 +20,14 @@ const COLUMNAS: EstadoOrden[] = [
   'ENTREGADO',
 ]
 
+/**
+ * Estado siguiente del flujo normal de produccion.
+ *
+ * COTIZACION no avanza: es una oferta de precio que vence sola a las 24 horas.
+ * Si el cliente acepta, se confirma la venta desde el meson, que es donde se
+ * cobra el abono y se asigna el folio MINSAL.
+ */
 const SIGUIENTE: Partial<Record<EstadoOrden, EstadoOrden>> = {
-  COTIZACION: 'EN_LABORATORIO',
   EN_LABORATORIO: 'EN_BISELADO',
   EN_BISELADO: 'LISTO_PARA_ENTREGA',
   LISTO_PARA_ENTREGA: 'ENTREGADO',
@@ -35,6 +41,7 @@ const TallerBoardPage = () => {
   const [procesando, setProcesando] = useState<number | null>(null)
 
   const [cobro, setCobro] = useState<Orden | null>(null)
+  const [detalle, setDetalle] = useState<Orden | null>(null)
   const [medioPago, setMedioPago] = useState<MedioPago>('EFECTIVO')
   const [monto, setMonto] = useState(0)
   const [referencia, setReferencia] = useState('')
@@ -103,7 +110,7 @@ const TallerBoardPage = () => {
 
   const mensajeWhatsapp = (orden: Orden): string => {
     if (orden.estado === 'LISTO_PARA_ENTREGA') {
-      return `Hola ${orden.clienteNombre ?? ''}, su pedido de ${orden.clienteNombre ? 'óptica' : ''} está listo para retiro. Saldo pendiente: ${formatoClp(orden.saldoClp)}.`
+      return `Hola ${orden.clienteNombre ?? ''}, su pedido está listo para retiro. Saldo pendiente: ${formatoClp(orden.saldoClp)}.`
     }
     if (orden.estado === 'COTIZACION') {
       return `Hola ${orden.clienteNombre ?? ''}, le enviamos su cotización N° ${orden.numeroOrden} por un total de ${formatoClp(orden.totalClp)}.`
@@ -165,6 +172,7 @@ const TallerBoardPage = () => {
                   {lista.map((orden) => {
                     const siguiente = SIGUIENTE[orden.estado]
                     const wa = enlaceWhatsapp(orden.clienteTelefono, mensajeWhatsapp(orden))
+                    const ocupada = procesando === orden.id
                     return (
                       <article key={orden.id} className="rounded-lg bg-white p-3 shadow-sm">
                         <p className="text-sm font-bold text-slate-900">
@@ -210,26 +218,30 @@ const TallerBoardPage = () => {
                             <button
                               type="button"
                               className="rounded-md bg-brand-600 px-2 py-1 text-xs font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
-                              disabled={procesando === orden.id}
+                              disabled={ocupada}
                               onClick={() => void mover(orden, siguiente)}
                             >
                               → {ETIQUETAS_ESTADO[siguiente]}
                             </button>
                           )}
                           <div className="flex flex-wrap gap-1">
-                            {orden.saldoClp > 0 && orden.estado !== 'ENTREGADO' && (
-                              <button
-                                type="button"
-                                className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                                onClick={() => {
-                                  setCobro(orden)
-                                  setMonto(orden.saldoClp)
-                                  setErrorCobro(null)
-                                }}
-                              >
-                                Cobrar saldo
-                              </button>
-                            )}
+                            {/* Una cotizacion no se cobra desde el taller: si el
+                                cliente acepta, se confirma la venta en el meson. */}
+                            {orden.saldoClp > 0 &&
+                              orden.estado !== 'ENTREGADO' &&
+                              orden.estado !== 'COTIZACION' && (
+                                <button
+                                  type="button"
+                                  className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                  onClick={() => {
+                                    setCobro(orden)
+                                    setMonto(orden.saldoClp)
+                                    setErrorCobro(null)
+                                  }}
+                                >
+                                  Cobrar saldo
+                                </button>
+                              )}
                             {wa && (
                               <a
                                 className="flex-1 rounded-md border border-emerald-300 px-2 py-1 text-center text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
@@ -240,7 +252,17 @@ const TallerBoardPage = () => {
                                 WhatsApp
                               </a>
                             )}
+                            {orden.estado === 'COTIZACION' && (
+                              <button
+                                type="button"
+                                className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                onClick={() => setDetalle(orden)}
+                              >
+                                Ver
+                              </button>
+                            )}
                           </div>
+
                         </div>
                       </article>
                     )
@@ -308,6 +330,89 @@ const TallerBoardPage = () => {
           </div>
         )}
       </Modal>
+
+      <Modal
+        abierto={detalle !== null}
+        titulo={`Cotización N° ${detalle?.numeroOrden ?? ''}`}
+        onCerrar={() => setDetalle(null)}
+      >
+        {detalle && (
+          <div className="grid gap-4">
+            <div className="grid gap-1">
+              <p className="text-sm font-semibold text-slate-900">{detalle.clienteNombre}</p>
+              {detalle.clienteRut && (
+                <p className="text-xs text-slate-500">RUT {detalle.clienteRut}</p>
+              )}
+              {detalle.clienteTelefono && (
+                <p className="text-xs text-slate-500">{detalle.clienteTelefono}</p>
+              )}
+            </div>
+
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>Descripción</th>
+                    <th className="text-right">Cant.</th>
+                    <th className="text-right">Precio</th>
+                    <th className="text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detalle.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.descripcion}</td>
+                      <td className="text-right">{item.cantidad}</td>
+                      <td className="text-right">{formatoClp(item.precioUnitarioClp)}</td>
+                      <td className="text-right font-semibold">
+                        {formatoClp(item.precioUnitarioClp * item.cantidad)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="grid gap-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Subtotal</span>
+                <span>{formatoClp(detalle.subtotalClp)}</span>
+              </div>
+              {detalle.descuentoClp > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Descuento</span>
+                  <span className="text-rose-700">-{formatoClp(detalle.descuentoClp)}</span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-slate-200 pt-1 font-bold text-slate-900">
+                <span>Total</span>
+                <span>{formatoClp(detalle.totalClp)}</span>
+              </div>
+            </div>
+
+            <div className="grid gap-1 text-xs text-slate-500">
+              <p>
+                Creada el {formatoFecha(detalle.creadoEn.slice(0, 10))}
+                {detalle.fechaPrometida &&
+                  ` · Entrega estimada ${formatoFecha(detalle.fechaPrometida)}`}
+              </p>
+              {detalle.observaciones && <p>Observaciones: {detalle.observaciones}</p>}
+            </div>
+
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Esta cotización vence a las 24 horas. Si el cliente acepta, confirme la venta desde el
+              mesón para asignar el folio y cobrar el abono.
+            </p>
+
+            <div className="flex justify-end">
+              <button type="button" className="boton-secundario" onClick={() => setDetalle(null)}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
     </div>
   )
 }

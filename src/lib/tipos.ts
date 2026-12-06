@@ -51,6 +51,25 @@ export interface Optica {
   suscripcion?: Suscripcion | null
 }
 
+/** Local fisico de una optica. La matriz se crea con la optica. */
+export interface Sucursal {
+  id: number
+  opticaId: number
+  nombre: string
+  direccion: string
+  comuna: string
+  telefono: string | null
+  esMatriz: boolean
+  activa: boolean
+}
+
+export interface SolicitudSucursal {
+  nombre: string
+  direccion: string
+  comuna: string
+  telefono?: string
+}
+
 export interface SolicitudOptica {
   nombre: string
   rutEmpresa: string

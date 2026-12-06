@@ -43,6 +43,9 @@ const formatearProducto = (producto: Producto | null) => ({
 const InventarioCajaPage = () => {
   const { sesion } = useSesion()
   const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || sesion?.rol === 'MASTER'
+  // El vendedor rinde su turno: ve la caja del dia en curso, sin historial ni
+  // mes completo.
+  const esVendedor = sesion?.rol === 'VENDEDOR'
 
   const [modoCaja, setModoCaja] = useState<'dia' | 'mes'>('dia')
   const [fecha, setFecha] = useState(hoyIso())
@@ -139,7 +142,9 @@ const InventarioCajaPage = () => {
       <header className="border-b border-slate-200 pb-5">
         <h1 className="titulo-pagina">Inventario y Caja</h1>
         <p className="descripcion-pagina">
-          Cuadratura por medio de pago (día o mes completo) e inventario de armazones y cristales.
+          {esVendedor
+            ? 'Cuadratura del día por medio de pago e inventario de armazones y cristales.'
+            : 'Cuadratura por medio de pago (día o mes completo) e inventario de armazones y cristales.'}
         </p>
       </header>
 
@@ -152,23 +157,27 @@ const InventarioCajaPage = () => {
             {modoCaja === 'mes' ? 'Caja del mes' : 'Caja diaria'}
           </h2>
           <div className="flex flex-wrap items-end gap-2">
-            <div className="flex overflow-hidden rounded-lg border border-slate-300">
-              {(['dia', 'mes'] as const).map((modo) => (
-                <button
-                  key={modo}
-                  type="button"
-                  className={`px-3 py-2 text-xs font-semibold ${
-                    modoCaja === modo
-                      ? 'bg-brand-600 text-white'
-                      : 'bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                  onClick={() => setModoCaja(modo)}
-                >
-                  {modo === 'dia' ? 'Día' : 'Mes'}
-                </button>
-              ))}
-            </div>
-            {modoCaja === 'dia' ? (
+            {!esVendedor && (
+              <div className="flex overflow-hidden rounded-lg border border-slate-300">
+                {(['dia', 'mes'] as const).map((modo) => (
+                  <button
+                    key={modo}
+                    type="button"
+                    className={`px-3 py-2 text-xs font-semibold ${
+                      modoCaja === modo
+                        ? 'bg-brand-600 text-white'
+                        : 'bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                    onClick={() => setModoCaja(modo)}
+                  >
+                    {modo === 'dia' ? 'Día' : 'Mes'}
+                  </button>
+                ))}
+              </div>
+            )}
+            {esVendedor ? (
+              <p className="text-xs text-slate-500">Caja del día en curso.</p>
+            ) : modoCaja === 'dia' ? (
               <div>
                 <label className="etiqueta" htmlFor="fecha-caja">
                   Fecha
@@ -211,7 +220,11 @@ const InventarioCajaPage = () => {
                 { etiqueta: 'Efectivo', valor: caja.totalEfectivoClp, clase: 'text-emerald-700' },
                 { etiqueta: 'Tarjeta', valor: caja.totalTarjetaClp, clase: 'text-sky-700' },
                 { etiqueta: 'Transferencia', valor: caja.totalTransferenciaClp, clase: 'text-indigo-700' },
-                { etiqueta: 'Total del período', valor: caja.totalDiaClp, clase: 'text-slate-900' },
+                {
+                  etiqueta: esVendedor ? 'Total del día' : 'Total del período',
+                  valor: caja.totalDiaClp,
+                  clase: 'text-slate-900',
+                },
               ].map((tarjeta) => (
                 <div key={tarjeta.etiqueta} className="tarjeta p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
