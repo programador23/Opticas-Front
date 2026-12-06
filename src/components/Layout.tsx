@@ -6,6 +6,7 @@ import SelectorOptica from './SelectorOptica'
 import ResumenSuscripcion from './ResumenSuscripcion'
 import ModalCambiarPassword from './ModalCambiarPassword'
 import BuscadorGlobal from './BuscadorGlobal'
+import BotonSoporte from './BotonSoporte'
 import { Isotipo } from './Marca'
 import { Modal } from './Comunes'
 import {
@@ -343,6 +344,8 @@ const Layout = () => {
           </main>
         </div>
       </div>
+
+      <BotonSoporte />
 
       {menuAbierto && (
         <div className="no-imprimir fixed inset-0 z-50 lg:hidden">
