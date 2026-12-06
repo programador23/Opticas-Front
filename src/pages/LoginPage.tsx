@@ -83,7 +83,7 @@ const LoginPage = () => {
 
       <div className="relative flex items-center justify-center bg-[#f6f8fb] px-6 py-12">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_15%,#254eeb14,transparent_45%),radial-gradient(circle_at_25%_85%,#1fa38512,transparent_45%)]" />
-        <div className="relative w-full max-w-sm">
+        <div className="relative w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <Isotipo tamano={52} className="mb-3" />
             <p className="text-lg font-extrabold tracking-tight text-slate-900">Enfoca</p>
@@ -92,7 +92,7 @@ const LoginPage = () => {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-lift sm:p-8">
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-lift sm:p-10">
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
               Bienvenido de vuelta
             </h1>
