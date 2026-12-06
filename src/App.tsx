@@ -16,6 +16,7 @@ import AuditoriaPage from './pages/AuditoriaPage'
 import OpticasPage from './pages/OpticasPage'
 import UsuariosPage from './pages/UsuariosPage'
 import MiOpticaPage from './pages/MiOpticaPage'
+import InicioPage from './pages/InicioPage'
 import PlanesPage from './pages/PlanesPage'
 import PagoPage from './pages/PagoPage'
 import ReservaPublicaPage from './pages/ReservaPublicaPage'
@@ -103,7 +104,7 @@ const App = () => {
       ? '/inicio'
       : esMaster && sesion?.opticaId == null
         ? '/opticas'
-        : '/meson'
+        : '/inicio-general'
 
   return (
     <Routes>
@@ -125,6 +126,14 @@ const App = () => {
         }
       >
         <Route index element={<Navigate to={destinoInicial} replace />} />
+        <Route
+          path="inicio-general"
+          element={
+            <RutaConOptica>
+              <InicioPage />
+            </RutaConOptica>
+          }
+        />
         <Route
           path="meson"
           element={
