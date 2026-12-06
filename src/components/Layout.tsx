@@ -29,6 +29,7 @@ import {
 } from './Iconos'
 
 const operacion = [
+  { ruta: '/inicio-general', etiqueta: 'Inicio', Icono: IconoInicio, soloMostrador: true },
   { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson, soloMostrador: true },
   { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller, soloMostrador: true },
   { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas, soloMostrador: true },
