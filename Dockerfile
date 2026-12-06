@@ -11,6 +11,11 @@ COPY . .
 ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
 
+# Client ID de OAuth 2.0 para el boton de Google. Si se omite, el boton no
+# aparece y el login sigue funcionando solo con contrasena.
+ARG VITE_GOOGLE_CLIENT_ID=""
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+
 RUN npm run build
 
 # ---------- Runtime ----------
