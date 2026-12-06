@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { Aviso, BotonCargando, Cargando, MensajeError } from '../components/Comunes'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
@@ -7,6 +7,8 @@ import { ErrorApi } from '../services/clienteHttp'
 import {
   actualizarMiOptica,
   obtenerMiOptica,
+  quitarLogoMiOptica,
+  subirLogoMiOptica,
   type MiOptica,
   type SolicitudMiOptica,
 } from '../services/apiMiOptica'
@@ -38,6 +40,9 @@ const MiOpticaPage = () => {
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
+  const entradaLogo = useRef<HTMLInputElement>(null)
+  const [subiendoLogo, setSubiendoLogo] = useState(false)
+  const [errorLogo, setErrorLogo] = useState<string | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -71,6 +76,45 @@ const MiOpticaPage = () => {
 
   const cambiar = <K extends keyof SolicitudMiOptica>(campo: K, valor: SolicitudMiOptica[K]) =>
     setFormulario((actual) => ({ ...actual, [campo]: valor }))
+
+  /** Valida el archivo en el cliente para no esperar el rechazo del servidor. */
+  const elegirLogo = async (archivo: File | null) => {
+    setErrorLogo(null)
+    if (!archivo) return
+    if (archivo.size > 512 * 1024) {
+      setErrorLogo('El logo no puede superar los 512 KB.')
+      return
+    }
+    if (!['image/png', 'image/jpeg', 'image/svg+xml'].includes(archivo.type)) {
+      setErrorLogo('El archivo debe ser PNG, JPG o SVG.')
+      return
+    }
+    setSubiendoLogo(true)
+    try {
+      const actualizada = await subirLogoMiOptica(archivo)
+      setOptica(actualizada)
+      setAviso('El logo se actualizó correctamente.')
+    } catch (ex) {
+      setErrorLogo(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible subir el logo')
+    } finally {
+      setSubiendoLogo(false)
+      if (entradaLogo.current) entradaLogo.current.value = ''
+    }
+  }
+
+  const quitarLogo = async () => {
+    setErrorLogo(null)
+    setSubiendoLogo(true)
+    try {
+      const actualizada = await quitarLogoMiOptica()
+      setOptica(actualizada)
+      setAviso('Se quitó el logo: ahora se usa el isotipo de Enfoca.')
+    } catch (ex) {
+      setErrorLogo(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible quitar el logo')
+    } finally {
+      setSubiendoLogo(false)
+    }
+  }
 
   const guardar = async (evento: React.FormEvent) => {
     evento.preventDefault()
@@ -303,18 +347,55 @@ const MiOpticaPage = () => {
             <div>
               <p className="etiqueta">Logo</p>
               <p className="text-xs text-slate-500">
-                El logo se sube desde el panel de ópticas del administrador master. Aquí solo se
-                muestra el vigente.
+                PNG, JPG o SVG de hasta 512 KB. Si no subes uno se usa el isotipo de Enfoca.
               </p>
-              {optica?.logoHash ? (
-                <img
-                  src={`/api/opticas/${optica.id}/logo?v=${optica.logoHash}`}
-                  alt={`Logo de ${optica.nombre}`}
-                  className="mt-2 h-16 w-16 rounded-lg border border-slate-200 object-contain p-1"
-                />
-              ) : (
-                <p className="mt-2 text-xs text-slate-400">Sin logo propio: se usa el de Enfoca.</p>
-              )}
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                {optica?.logoHash ? (
+                  <img
+                    src={`/api/opticas/${optica.id}/logo?v=${optica.logoHash}`}
+                    alt={`Logo de ${optica.nombre}`}
+                    className="h-16 w-16 rounded-lg border border-slate-200 object-contain p-1"
+                  />
+                ) : (
+                  <span className="grid h-16 w-16 place-items-center rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400">
+                    Sin logo
+                  </span>
+                )}
+                <div className="grid gap-2">
+                  <input
+                    ref={entradaLogo}
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml"
+                    className="hidden"
+                    onChange={(evento) => void elegirLogo(evento.target.files?.[0] ?? null)}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="boton-secundario"
+                      onClick={() => entradaLogo.current?.click()}
+                      disabled={subiendoLogo}
+                    >
+                      {subiendoLogo
+                        ? 'Subiendo…'
+                        : optica?.logoHash
+                          ? 'Reemplazar logo'
+                          : 'Subir logo'}
+                    </button>
+                    {optica?.logoHash && (
+                      <button
+                        type="button"
+                        className="boton-secundario"
+                        onClick={() => void quitarLogo()}
+                        disabled={subiendoLogo}
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {errorLogo && <p className="mt-2 text-xs text-rose-700">{errorLogo}</p>}
             </div>
           </div>
         </section>

@@ -30,6 +30,17 @@ export const obtenerMiOptica = () => solicitar<MiOptica>('/api/mi-optica')
 export const actualizarMiOptica = (datos: SolicitudMiOptica) =>
   solicitar<MiOptica>('/api/mi-optica', undefined, { metodo: 'PUT', cuerpo: datos })
 
+/** Reemplaza el logo de la optica activa. */
+export const subirLogoMiOptica = (archivo: File) => {
+  const datos = new FormData()
+  datos.append('archivo', archivo)
+  return solicitarFormulario<MiOptica>('/api/mi-optica/logo', datos)
+}
+
+/** Quita el logo y vuelve al isotipo de Enfoca. */
+export const quitarLogoMiOptica = () =>
+  solicitar<MiOptica>('/api/mi-optica/logo', undefined, { metodo: 'DELETE' })
+
 export interface Previsualizacion {
   fila: number
   rut: string
