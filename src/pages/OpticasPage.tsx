@@ -16,6 +16,7 @@ import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../component
 import { IconoBasura, IconoIntercambiar } from '../components/Iconos'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import GestionUsuarios from '../components/GestionUsuarios'
+import GestionSucursales from '../components/GestionSucursales'
 import { Isotipo } from '../components/Marca'
 import type {
   CicloSuscripcion,
@@ -45,6 +46,7 @@ const OpticasPage = () => {
   const [modalAbierto, setModalAbierto] = useState(false)
   const [formulario, setFormulario] = useState<SolicitudOptica>(formularioVacio)
   const [opticaEnEdicion, setOpticaEnEdicion] = useState<Optica | null>(null)
+  const [opticaDeSucursales, setOpticaDeSucursales] = useState<Optica | null>(null)
   const [opticaActiva, setOpticaActiva] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
@@ -363,6 +365,13 @@ const OpticasPage = () => {
                       <button
                         type="button"
                         className="boton-mini"
+                        onClick={() => setOpticaDeSucursales(optica)}
+                      >
+                        Sucursales
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-mini"
                         onClick={() => abrirPlan(optica)}
                       >
                         Plan
@@ -669,6 +678,15 @@ const OpticasPage = () => {
         optica={opticaDeUsuarios}
         onCerrar={() => setOpticaDeUsuarios(null)}
       />
+
+      <Modal
+        abierto={opticaDeSucursales !== null}
+        titulo={`Sucursales de ${opticaDeSucursales?.nombre ?? ''}`}
+        onCerrar={() => setOpticaDeSucursales(null)}
+        ancho="amplio"
+      >
+        {opticaDeSucursales && <GestionSucursales opticaId={opticaDeSucursales.id} />}
+      </Modal>
 
       <Modal
         abierto={opticaDePlan !== null}
