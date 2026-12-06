@@ -1,13 +1,6 @@
 import { IconoWhatsapp } from './Iconos'
 import { useSesion } from '../lib/SesionContexto'
-
-/**
- * Numero de soporte de Enfoca. Se configura con VITE_SOPORTE_WHATSAPP en
- * formato internacional sin signos (por ejemplo 56912345678). Si la variable
- * no esta definida el boton no se muestra: es preferible no ofrecer un canal
- * que no responde.
- */
-const NUMERO_SOPORTE = (import.meta.env.VITE_SOPORTE_WHATSAPP ?? '').replace(/\D/g, '')
+import { enlaceSoporte } from '../lib/soporte'
 
 const mensajeSoporte = (nombre: string | null | undefined, optica: string | null | undefined): string => {
   const lineas = ['Hola, necesito ayuda con Enfoca.']
@@ -18,11 +11,8 @@ const mensajeSoporte = (nombre: string | null | undefined, optica: string | null
 
 const BotonSoporte = () => {
   const { sesion } = useSesion()
-  if (NUMERO_SOPORTE.length < 8) return null
-
-  const enlace = `https://wa.me/${NUMERO_SOPORTE}?text=${encodeURIComponent(
-    mensajeSoporte(sesion?.nombre, sesion?.opticaNombre),
-  )}`
+  const enlace = enlaceSoporte(mensajeSoporte(sesion?.nombre, sesion?.opticaNombre))
+  if (!enlace) return null
 
   return (
     <a
