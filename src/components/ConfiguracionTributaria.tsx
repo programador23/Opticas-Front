@@ -42,6 +42,7 @@ const ConfiguracionTributaria = () => {
 
   const [descargandoFolios, setDescargandoFolios] = useState(false)
   const [errorFolios, setErrorFolios] = useState<string | null>(null)
+  const [cantidadFolios, setCantidadFolios] = useState(100)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -143,7 +144,7 @@ const ConfiguracionTributaria = () => {
     setAviso(null)
     setDescargandoFolios(true)
     try {
-      const actualizado = await descargarFolios()
+      const actualizado = await descargarFolios(cantidadFolios)
       setEstado(actualizado)
       setAviso('Folios descargados del SII.')
     } catch (ex) {
@@ -388,16 +389,31 @@ const ConfiguracionTributaria = () => {
                 {errorFolios}
               </p>
             )}
-            <div className="flex justify-end">
+            <div className="flex items-end justify-end gap-3">
+              <label className="grid gap-1 text-xs font-medium text-slate-600">
+                Cantidad de folios
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={cantidadFolios}
+                  onChange={(e) => setCantidadFolios(Number(e.target.value))}
+                  className="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                />
+              </label>
               <BotonCargando
                 type="button"
                 cargando={descargandoFolios}
                 texto="Descargar CAF del SII"
                 textoCargando="Descargando…"
                 onClick={descargarCaf}
-                disabled={!certificado?.cargado}
+                disabled={!certificado?.cargado || cantidadFolios < 1}
               />
             </div>
+            <p className="text-xs text-slate-500">
+              El SII demora entre 40 y 80 segundos en entregar el CAF. No cierre esta
+              pantalla mientras se descarga.
+            </p>
             {!certificado?.cargado && (
               <p className="text-xs text-slate-500">
                 Cargue primero el certificado digital: el SII lo exige para entregar folios.
