@@ -10,8 +10,8 @@ import {
 } from '../lib/formato'
 import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
-import { boletasDeOrden, emitirBoleta, type DocumentoTributario } from '../services/apiDte'
-import { ErrorApi } from '../services/clienteHttp'
+import { boletasDeOrden, descargarPdfBoleta, emitirBoleta, type DocumentoTributario } from '../services/apiDte'
+import { ErrorApi, guardarArchivo } from '../services/clienteHttp'
 
 const COLUMNAS: EstadoOrden[] = [
   'COTIZACION',
@@ -53,6 +53,7 @@ const TallerBoardPage = () => {
   const [cargandoBoletas, setCargandoBoletas] = useState(false)
   const [emitiendo, setEmitiendo] = useState(false)
   const [errorBoleta, setErrorBoleta] = useState<string | null>(null)
+  const [descargandoPdf, setDescargandoPdf] = useState<number | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -145,6 +146,21 @@ const TallerBoardPage = () => {
       )
     } finally {
       setEmitiendo(false)
+    }
+  }
+
+  const descargarPdf = async (documentoId: number) => {
+    setErrorBoleta(null)
+    setDescargandoPdf(documentoId)
+    try {
+      const { blob, nombre } = await descargarPdfBoleta(documentoId)
+      guardarArchivo(blob, nombre)
+    } catch (ex) {
+      setErrorBoleta(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible descargar el PDF',
+      )
+    } finally {
+      setDescargandoPdf(null)
     }
   }
 
@@ -459,6 +475,16 @@ const TallerBoardPage = () => {
                     {documento.respuestaSii && (
                       <p className="mt-1 text-xs text-slate-400">{documento.respuestaSii}</p>
                     )}
+                    <div className="mt-2 flex justify-end">
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-brand-700 hover:underline"
+                        onClick={() => void descargarPdf(documento.id)}
+                        disabled={descargandoPdf === documento.id}
+                      >
+                        {descargandoPdf === documento.id ? 'Generando…' : 'Descargar PDF'}
+                      </button>
+                    </div>
                   </div>
                 ))}
                 <div className="flex justify-end">
