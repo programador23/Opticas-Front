@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Aviso, BotonCargando, Cargando, MensajeError } from './Comunes'
 import { formatoFecha } from '../lib/formato'
 import {
+  descargarFolios,
   guardarDatosTributarios,
   obtenerEstadoTributario,
   quitarCertificado,
@@ -38,6 +39,9 @@ const ConfiguracionTributaria = () => {
   const [clave, setClave] = useState('')
   const [subiendo, setSubiendo] = useState(false)
   const [errorCertificado, setErrorCertificado] = useState<string | null>(null)
+
+  const [descargandoFolios, setDescargandoFolios] = useState(false)
+  const [errorFolios, setErrorFolios] = useState<string | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -131,6 +135,23 @@ const ConfiguracionTributaria = () => {
       setErrorCertificado(
         ex instanceof ErrorApi ? ex.mensaje : 'No fue posible quitar el certificado',
       )
+    }
+  }
+
+  const descargarCaf = async () => {
+    setErrorFolios(null)
+    setAviso(null)
+    setDescargandoFolios(true)
+    try {
+      const actualizado = await descargarFolios()
+      setEstado(actualizado)
+      setAviso('Folios descargados del SII.')
+    } catch (ex) {
+      setErrorFolios(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible descargar los folios',
+      )
+    } finally {
+      setDescargandoFolios(false)
     }
   }
 
@@ -345,14 +366,44 @@ const ConfiguracionTributaria = () => {
       <div className="mt-6 border-t border-slate-100 pt-5">
         <h3 className="mb-1 text-sm font-semibold text-slate-900">Folios autorizados</h3>
         {folios && folios.disponibles > 0 ? (
-          <p className="text-sm text-slate-600">
-            Rango {folios.folioDesde}–{folios.folioHasta} · quedan{' '}
-            <strong>{folios.disponibles}</strong> folios.
-          </p>
+          <div className="grid gap-3">
+            <p className="text-sm text-slate-600">
+              Rango {folios.folioDesde}–{folios.folioHasta} · quedan{' '}
+              <strong>{folios.disponibles}</strong> folios.
+            </p>
+            {folios.disponibles <= 50 && (
+              <Aviso tipo="alerta">
+                Quedan pocos folios. Descargue un CAF nuevo antes de que se agoten.
+              </Aviso>
+            )}
+          </div>
         ) : (
-          <p className="text-sm text-slate-500">
-            Sin folios cargados. Descargue el CAF desde el portal del SII y cárguelo aquí.
-          </p>
+          <div className="grid gap-3">
+            <p className="text-sm text-slate-500">
+              Sin folios cargados. La descarga se hace directo desde el SII con el certificado
+              de la óptica.
+            </p>
+            {errorFolios && (
+              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {errorFolios}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <BotonCargando
+                type="button"
+                cargando={descargandoFolios}
+                texto="Descargar CAF del SII"
+                textoCargando="Descargando…"
+                onClick={descargarCaf}
+                disabled={!certificado?.cargado}
+              />
+            </div>
+            {!certificado?.cargado && (
+              <p className="text-xs text-slate-500">
+                Cargue primero el certificado digital: el SII lo exige para entregar folios.
+              </p>
+            )}
+          </div>
         )}
       </div>
     </section>

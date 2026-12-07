@@ -71,6 +71,10 @@ export const subirCertificado = (archivo: File, clave: string) => {
 export const quitarCertificado = () =>
   solicitar<EstadoTributario>('/api/mi-optica/certificado', undefined, { metodo: 'DELETE' })
 
+/** Descarga un CAF nuevo desde el SII. Requiere el certificado cargado. */
+export const descargarFolios = () =>
+  solicitar<EstadoTributario>('/api/mi-optica/folios', undefined, { metodo: 'POST' })
+
 export const emitirBoleta = (ordenId: number) =>
   solicitar<DocumentoTributario>(`/api/ordenes/${ordenId}/boleta`, undefined, { metodo: 'POST' })
 
