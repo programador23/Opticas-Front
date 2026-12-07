@@ -11,7 +11,6 @@ import {
 import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
 import { ErrorApi } from '../services/clienteHttp'
-import ModalBoleta from '../components/ModalBoleta'
 
 const COLUMNAS: EstadoOrden[] = [
   'COTIZACION',
@@ -47,8 +46,6 @@ const TallerBoardPage = () => {
   const [monto, setMonto] = useState(0)
   const [referencia, setReferencia] = useState('')
   const [errorCobro, setErrorCobro] = useState<string | null>(null)
-
-  const [boleta, setBoleta] = useState<Orden | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -330,19 +327,11 @@ const TallerBoardPage = () => {
               </button>
             </div>
             <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
-              La boleta electrónica se emite después del cobro, desde el botón de la orden.
+              La boleta electrónica se emite desde el mesón, al confirmar la venta.
             </p>
           </div>
         )}
       </Modal>
-
-      <ModalBoleta
-        ordenId={boleta?.id ?? null}
-        numeroOrden={boleta?.numeroOrden ?? null}
-        clienteNombre={boleta?.clienteNombre ?? null}
-        totalClp={boleta?.totalClp ?? 0}
-        onCerrar={() => setBoleta(null)}
-      />
 
       <Modal
         abierto={detalle !== null}

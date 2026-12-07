@@ -31,6 +31,15 @@ import {
   IconoUsuarios,
 } from './Iconos'
 
+/**
+ * Menu de operacion.
+ *
+ * REGLA: todo lo ligado a boletas electronicas (menu, rutas, botones, modales)
+ * solo existe si la optica activo el interruptor en Ajustes. El flag viaja en
+ * `datos.boletasHabilitadas` del estado tributario. Si agregas una pantalla o
+ * accion nueva de boletas, condicionala igual: `soloConBoletas` en el menu y
+ * `RutaConBoletas` en la ruta.
+ */
 const operacion = [
   { ruta: '/inicio-general', etiqueta: 'Inicio', Icono: IconoInicio, soloMostrador: true },
   { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson, soloMostrador: true },
