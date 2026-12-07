@@ -8,6 +8,7 @@ export interface DatosTributarios {
   direccion: string
   comuna: string
   boletasCertificadas: boolean
+  boletasHabilitadas: boolean
   certificadoEn: string | null
 }
 

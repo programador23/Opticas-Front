@@ -19,6 +19,7 @@ const vacio = {
   direccion: '',
   comuna: '',
   boletasCertificadas: false,
+  boletasHabilitadas: false,
 }
 
 /**
@@ -59,6 +60,7 @@ const ConfiguracionTributaria = () => {
             direccion: datos.datos.direccion,
             comuna: datos.datos.comuna,
             boletasCertificadas: datos.datos.boletasCertificadas,
+            boletasHabilitadas: datos.datos.boletasHabilitadas,
           })
         }
       })
@@ -70,6 +72,35 @@ const ConfiguracionTributaria = () => {
 
   const cambiar = <K extends keyof typeof vacio>(campo: K, valor: (typeof vacio)[K]) =>
     setFormulario((actual) => ({ ...actual, [campo]: valor }))
+
+  /**
+   * El interruptor guarda al instante: es un switch, no un campo de formulario.
+   * Si esperara al boton Guardar, apagarlo no surtiria efecto hasta despues y
+   * el meson seguiria ofreciendo la boleta.
+   */
+  const alternarBoletas = async () => {
+    const nuevo = !formulario.boletasHabilitadas
+    setFormulario((actual) => ({ ...actual, boletasHabilitadas: nuevo }))
+    setErrorFormulario(null)
+    setAviso(null)
+    try {
+      const actualizado = await guardarDatosTributarios({
+        ...formulario,
+        boletasHabilitadas: nuevo,
+      })
+      setEstado(actualizado)
+      setAviso(
+        nuevo
+          ? 'Boletas electrónicas activadas.'
+          : 'Boletas electrónicas desactivadas.',
+      )
+    } catch (ex) {
+      setFormulario((actual) => ({ ...actual, boletasHabilitadas: !nuevo }))
+      setErrorFormulario(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible cambiar el estado',
+      )
+    }
+  }
 
   const guardar = async (evento: React.FormEvent) => {
     evento.preventDefault()
@@ -172,6 +203,45 @@ const ConfiguracionTributaria = () => {
 
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
 
+      <div className="mb-4 flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">Emitir boletas electrónicas</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Al activarlo, el mesón ofrece emitir la boleta al cobrar. Si lo desactivas, el
+            sistema sigue operando con el comprobante interno y no consume folios del SII.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={formulario.boletasHabilitadas}
+          aria-label="Emitir boletas electrónicas"
+          onClick={() => void alternarBoletas()}
+          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+            formulario.boletasHabilitadas ? 'bg-brand-700' : 'bg-slate-300'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+              formulario.boletasHabilitadas ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </button>
+      </div>
+
+      {!formulario.boletasHabilitadas && (
+        <Aviso tipo="alerta">
+          Las boletas electrónicas están desactivadas. Active el interruptor para habilitar
+          los datos tributarios, el certificado y los folios.
+        </Aviso>
+      )}
+
+      <fieldset
+        disabled={!formulario.boletasHabilitadas}
+        className={`mt-4 grid gap-4 transition-opacity ${
+          formulario.boletasHabilitadas ? '' : 'pointer-events-none opacity-50'
+        }`}
+      >
       {estado && !estado.puedeEmitir && (
         <Aviso tipo="alerta">
           <strong>No se puede emitir todavía:</strong> {estado.motivo}
@@ -422,6 +492,7 @@ const ConfiguracionTributaria = () => {
           </div>
         )}
       </div>
+      </fieldset>
     </section>
   )
 }

@@ -5,6 +5,7 @@ import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaForm from '../components/RecetaForm'
 import { Aviso, Cargando, MensajeError } from '../components/Comunes'
 import ModalBoleta from '../components/ModalBoleta'
+import { obtenerEstadoTributario } from '../services/apiDte'
 import { IconoBasura } from '../components/Iconos'
 import { formatoClp, hoyIso } from '../lib/formato'
 import { validarReceta } from '../lib/receta'
@@ -80,8 +81,14 @@ const MesonPage = () => {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
-  const [ordenConfirmada, setOrdenConfirmada] = useState<Orden | null>(null)
   const [boletaOrden, setBoletaOrden] = useState<Orden | null>(null)
+  const [boletasActivas, setBoletasActivas] = useState(false)
+
+  useEffect(() => {
+    obtenerEstadoTributario()
+      .then((estado) => setBoletasActivas(estado.datos?.boletasHabilitadas === true))
+      .catch(() => setBoletasActivas(false))
+  }, [])
 
   const cargarCatalogo = () => {
     setCargandoCatalogo(true)
@@ -338,7 +345,8 @@ const MesonPage = () => {
           : `Venta confirmada: orden N° ${orden.numeroOrden} con folio MINSAL ${orden.folioLibro ?? '—'}. Saldo: ${formatoClp(orden.saldoClp)}`,
       )
       // La boleta se emite al cobrar, no al entregar: se ofrece aqui mismo.
-      setOrdenConfirmada(tipo === 'confirmar' ? orden : null)
+      // Solo si la optica tiene las boletas electronicas activadas.
+      setBoletaOrden(tipo === 'confirmar' && boletasActivas ? orden : null)
       setLineas([])
       setPagos([])
       setDescuento(0)
@@ -369,21 +377,6 @@ const MesonPage = () => {
       </header>
 
       {exito && <Aviso tipo="exito">{exito}</Aviso>}
-      {ordenConfirmada && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
-          <p className="text-sm text-brand-900">
-            ¿El cliente necesita boleta electrónica? Se emite ahora y el folio queda
-            consumido ante el SII.
-          </p>
-          <button
-            type="button"
-            className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-800"
-            onClick={() => setBoletaOrden(ordenConfirmada)}
-          >
-            Emitir boleta
-          </button>
-        </div>
-      )}
       {error && <Aviso tipo="alerta">{error}</Aviso>}
 
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
