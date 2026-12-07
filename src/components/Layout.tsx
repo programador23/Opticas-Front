@@ -18,6 +18,7 @@ import {
   IconoInicio,
   IconoCerrar,
   IconoInventario,
+  IconoBoletas,
   IconoMenu,
   IconoMeson,
   IconoOpticas,
@@ -38,6 +39,7 @@ const operacion = [
   { ruta: '/mis-recetas', etiqueta: 'Mis Recetas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/mis-fichas', etiqueta: 'Mis Fichas Clínicas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario, soloMostrador: true },
+  { ruta: '/boletas', etiqueta: 'Boletas', Icono: IconoBoletas, soloMostrador: true },
   { ruta: '/agenda', etiqueta: 'Agenda', Icono: IconoAgenda },
 ]
 

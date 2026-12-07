@@ -1,4 +1,4 @@
-import { descargar, solicitar, solicitarFormulario } from './clienteHttp'
+﻿import { descargar, solicitar, solicitarFormulario } from './clienteHttp'
 
 export interface DatosTributarios {
   razonSocial: string
@@ -57,6 +57,13 @@ export interface DocumentoTributario {
   emitidoEn: string
 }
 
+export interface PaginaDocumentos {
+  contenido: DocumentoTributario[]
+  pagina: number
+  totalPaginas: number
+  total: number
+}
+
 export const obtenerEstadoTributario = () =>
   solicitar<EstadoTributario>('/api/mi-optica/tributario')
 
@@ -87,6 +94,10 @@ export const emitirBoleta = (ordenId: number) =>
 
 export const boletasDeOrden = (ordenId: number) =>
   solicitar<DocumentoTributario[]>(`/api/ordenes/${ordenId}/boletas`)
+
+/** Listado paginado de boletas de la optica, del mas reciente al mas antiguo. */
+export const listarDocumentos = (pagina = 0, tamano = 20) =>
+  solicitar<PaginaDocumentos>(`/api/documentos?pagina=${pagina}&tamano=${tamano}`)
 
 export const obtenerDocumento = (id: number) =>
   solicitar<DocumentoTributario>(`/api/documentos/${id}`)

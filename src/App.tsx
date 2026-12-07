@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+﻿import { Navigate, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useSesion } from './lib/SesionContexto'
 import Layout from './components/Layout'
@@ -10,6 +10,7 @@ import RecetasTecnologoPage from './pages/RecetasTecnologoPage'
 import MisFichasPage from './pages/MisFichasPage'
 import InicioTecnologoPage from './pages/InicioTecnologoPage'
 import InventarioCajaPage from './pages/InventarioCajaPage'
+import BoletasPage from './pages/BoletasPage'
 import AgendaPage from './pages/AgendaPage'
 import ReportesPage from './pages/ReportesPage'
 import AuditoriaPage from './pages/AuditoriaPage'
@@ -198,6 +199,16 @@ const App = () => {
             <RutaConOptica>
               <RutaDeMostrador>
                 <InventarioCajaPage />
+              </RutaDeMostrador>
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="boletas"
+          element={
+            <RutaConOptica>
+              <RutaDeMostrador>
+                <BoletasPage />
               </RutaDeMostrador>
             </RutaConOptica>
           }
