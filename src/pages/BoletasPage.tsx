@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Aviso, Cargando, MensajeError, MensajeVacio } from '../components/Comunes'
+import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import { formatoClp, formatoFechaHora } from '../lib/formato'
 import { useSesion } from '../lib/SesionContexto'
 import {
   actualizarEstadoDocumento,
+  anularBoleta,
   descargarPdfBoleta,
   listarDocumentos,
   type DocumentoTributario,
@@ -52,6 +53,10 @@ const BoletasPage = () => {
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
   const [descargando, setDescargando] = useState<number | null>(null)
   const [consultando, setConsultando] = useState<number | null>(null)
+  const [anulando, setAnulando] = useState<DocumentoTributario | null>(null)
+  const [motivoAnulacion, setMotivoAnulacion] = useState('')
+  const [errorAnulacion, setErrorAnulacion] = useState<string | null>(null)
+  const [procesandoAnulacion, setProcesandoAnulacion] = useState(false)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -103,6 +108,27 @@ const BoletasPage = () => {
       )
     } finally {
       setConsultando(null)
+    }
+  }
+
+  const confirmarAnulacion = async () => {
+    if (!anulando) return
+    setErrorAnulacion(null)
+    setProcesandoAnulacion(true)
+    try {
+      const nota = await anularBoleta(anulando.id, motivoAnulacion.trim())
+      setAnulando(null)
+      setMotivoAnulacion('')
+      setAviso(
+        `Boleta folio ${nota.referenciaFolio} anulada con nota de crédito ${nota.folio}.`,
+      )
+      cargar()
+    } catch (ex) {
+      setErrorAnulacion(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible anular la boleta',
+      )
+    } finally {
+      setProcesandoAnulacion(false)
     }
   }
 
@@ -211,6 +237,21 @@ const BoletasPage = () => {
                         >
                           {descargando === documento.id ? 'Generando…' : 'PDF'}
                         </button>
+                        {esAdmin &&
+                          documento.tipoDte === 39 &&
+                          documento.estado === 'ACEPTADO' && (
+                            <button
+                              type="button"
+                              className="text-xs font-semibold text-rose-600 hover:underline"
+                              onClick={() => {
+                                setAnulando(documento)
+                                setMotivoAnulacion('')
+                                setErrorAnulacion(null)
+                              }}
+                            >
+                              Anular
+                            </button>
+                          )}
                       </div>
                     </td>
                   </tr>
@@ -252,6 +293,68 @@ const BoletasPage = () => {
           Para anular una boleta se requiere un administrador.
         </p>
       )}
+
+      <Modal
+        abierto={anulando !== null}
+        titulo={`Anular boleta folio ${anulando?.folio ?? ''}`}
+        onCerrar={() => setAnulando(null)}
+      >
+        {anulando && (
+          <div className="grid gap-4">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p className="font-semibold">Esta acción emite una nota de crédito ante el SII.</p>
+              <p className="mt-1 text-xs">
+                La boleta original no se borra: queda marcada como anulada y se emite un
+                documento nuevo que la referencia. El folio de la nota de crédito se consume.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+              <p className="font-semibold text-slate-900">{anulando.receptorNombre}</p>
+              <p className="text-xs text-slate-500">
+                Total {formatoClp(anulando.totalClp)} · emitida{' '}
+                {formatoFechaHora(anulando.emitidoEn)}
+              </p>
+            </div>
+
+            <label className="grid gap-1 text-sm font-medium text-slate-700">
+              Motivo de la anulación
+              <input
+                type="text"
+                maxLength={200}
+                value={motivoAnulacion}
+                onChange={(evento) => setMotivoAnulacion(evento.target.value)}
+                placeholder="Ej: devolución del cliente"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </label>
+
+            {errorAnulacion && (
+              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {errorAnulacion}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={() => setAnulando(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="boton-peligro"
+                onClick={() => void confirmarAnulacion()}
+                disabled={procesandoAnulacion || motivoAnulacion.trim().length === 0}
+              >
+                {procesandoAnulacion ? 'Anulando…' : 'Anular boleta'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }
