@@ -273,6 +273,7 @@ const TallerBoardPage = () => {
                               </button>
                             )}
                             {boletasActivas &&
+                              orden.saldoClp <= 0 &&
                               (orden.estado === 'LISTO_PARA_ENTREGA' ||
                                 orden.estado === 'ENTREGADO') && (
                                 <button

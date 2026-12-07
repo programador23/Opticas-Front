@@ -345,8 +345,10 @@ const MesonPage = () => {
           : `Venta confirmada: orden N° ${orden.numeroOrden} con folio MINSAL ${orden.folioLibro ?? '—'}. Saldo: ${formatoClp(orden.saldoClp)}`,
       )
       // La boleta se emite al cobrar, no al entregar: se ofrece aqui mismo.
-      // Solo si la optica tiene las boletas electronicas activadas.
-      setBoletaOrden(tipo === 'confirmar' && boletasActivas ? orden : null)
+      // Solo si la optica tiene las boletas activadas y la orden quedo pagada.
+      setBoletaOrden(
+        tipo === 'confirmar' && boletasActivas && orden.saldoClp <= 0 ? orden : null,
+      )
       setLineas([])
       setPagos([])
       setDescuento(0)
