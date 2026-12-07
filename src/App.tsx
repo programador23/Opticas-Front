@@ -1,6 +1,9 @@
 ﻿import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSesion } from './lib/SesionContexto'
+import { Cargando } from './components/Comunes'
+import { obtenerEstadoTributario } from './services/apiDte'
 import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import MesonPage from './pages/MesonPage'
@@ -49,6 +52,25 @@ const RutaDeMostrador = ({ children }: { children: ReactNode }) => {
   if (sesion?.rol === 'TECNOLOGO') {
     return <Navigate to="/agenda" replace />
   }
+  return <>{children}</>
+}
+
+/**
+ * Las boletas solo existen si la optica activo el modulo en Ajustes. Sin el
+ * interruptor la ruta redirige al meson: no tiene sentido mostrar una tabla
+ * vacia de un modulo apagado.
+ */
+const RutaConBoletas = ({ children }: { children: ReactNode }) => {
+  const [activas, setActivas] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    obtenerEstadoTributario()
+      .then((estado) => setActivas(estado.datos?.boletasHabilitadas === true))
+      .catch(() => setActivas(false))
+  }, [])
+
+  if (activas === null) return <Cargando texto="Cargando…" />
+  if (!activas) return <Navigate to="/meson" replace />
   return <>{children}</>
 }
 
@@ -208,7 +230,9 @@ const App = () => {
           element={
             <RutaConOptica>
               <RutaDeMostrador>
-                <BoletasPage />
+                <RutaConBoletas>
+                  <BoletasPage />
+                </RutaConBoletas>
               </RutaDeMostrador>
             </RutaConOptica>
           }

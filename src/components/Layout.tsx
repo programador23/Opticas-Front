@@ -9,6 +9,7 @@ import BuscadorGlobal from './BuscadorGlobal'
 import BotonSoporte from './BotonSoporte'
 import { Isotipo } from './Marca'
 import { Modal } from './Comunes'
+import { obtenerEstadoTributario } from '../services/apiDte'
 import {
   IconoAgenda,
   IconoAjustes,
@@ -39,7 +40,7 @@ const operacion = [
   { ruta: '/mis-recetas', etiqueta: 'Mis Recetas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/mis-fichas', etiqueta: 'Mis Fichas Clínicas', Icono: IconoRecetas, soloTecnologo: true },
   { ruta: '/inventario-caja', etiqueta: 'Inventario y Caja', Icono: IconoInventario, soloMostrador: true },
-  { ruta: '/boletas', etiqueta: 'Boletas', Icono: IconoBoletas, soloMostrador: true },
+  { ruta: '/boletas', etiqueta: 'Boletas', Icono: IconoBoletas, soloMostrador: true, soloConBoletas: true },
   { ruta: '/agenda', etiqueta: 'Agenda', Icono: IconoAgenda },
 ]
 
@@ -86,6 +87,18 @@ const Layout = () => {
   const [confirmarAuditoria, setConfirmarAuditoria] = useState(false)
   const [cambiarPassword, setCambiarPassword] = useState(false)
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
+  const [boletasActivas, setBoletasActivas] = useState(false)
+
+  // El modulo de boletas solo existe si la optica lo activo en Ajustes.
+  useEffect(() => {
+    if (!sesion?.opticaId) {
+      setBoletasActivas(false)
+      return
+    }
+    obtenerEstadoTributario()
+      .then((estado) => setBoletasActivas(estado.datos?.boletasHabilitadas === true))
+      .catch(() => setBoletasActivas(false))
+  }, [sesion?.opticaId])
 
   useEffect(() => {
     setMenuAbierto(false)
@@ -126,6 +139,10 @@ const Layout = () => {
     // clinica es reservada (Ley 20.584 art. 13) y el master no tiene rol
     // clinico ni base de licitud para datos sensibles de salud.
     if (enlace.soloTecnologo) return soloClinico
+    return true
+  }).filter((enlace) => {
+    // Boletas solo aparece si la optica activo el modulo en Ajustes.
+    if (enlace.soloConBoletas) return boletasActivas
     return true
   })
 
