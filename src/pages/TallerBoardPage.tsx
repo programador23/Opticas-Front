@@ -364,6 +364,10 @@ const TallerBoardPage = () => {
         clienteNombre={boleta?.clienteNombre ?? null}
         totalClp={boleta?.totalClp ?? 0}
         onCerrar={() => setBoleta(null)}
+        onAviso={(mensaje) => {
+          setBoleta(null)
+          setAviso(mensaje)
+        }}
       />
 
       <Modal

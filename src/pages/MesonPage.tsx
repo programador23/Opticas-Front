@@ -877,6 +877,10 @@ const MesonPage = () => {
         clienteNombre={boletaOrden?.clienteNombre ?? null}
         totalClp={boletaOrden?.totalClp ?? 0}
         onCerrar={() => setBoletaOrden(null)}
+        onAviso={(mensaje) => {
+          setBoletaOrden(null)
+          setExito(mensaje)
+        }}
       />
     </div>
   )

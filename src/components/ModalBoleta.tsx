@@ -17,6 +17,8 @@ interface Props {
   clienteNombre: string | null
   totalClp: number
   onCerrar: () => void
+  /** Aviso para mostrar arriba en la pagina, fuera del modal. */
+  onAviso?: (mensaje: string) => void
 }
 
 /**
@@ -31,6 +33,7 @@ export default function ModalBoleta({
   clienteNombre,
   totalClp,
   onCerrar,
+  onAviso,
 }: Props) {
   const { sesion } = useSesion()
   const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || sesion?.rol === 'MASTER'
@@ -67,6 +70,9 @@ export default function ModalBoleta({
     try {
       const documento = await emitirBoleta(ordenId)
       setBoletas((previas) => [documento, ...previas])
+      onAviso?.(
+        `Boleta folio ${documento.folio} emitida y enviada al SII. Estado: ${documento.estado}.`,
+      )
     } catch (ex) {
       setError(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible emitir la boleta')
     } finally {
@@ -91,8 +97,11 @@ export default function ModalBoleta({
     if (!anulando) return
     setErrorAnulacion(null)
     try {
-      await anularBoleta(anulando.id, motivoAnulacion)
+      const nota = await anularBoleta(anulando.id, motivoAnulacion)
       setAnulando(null)
+      onAviso?.(
+        `Boleta folio ${anulando.folio} anulada con nota de crédito ${nota.folio}.`,
+      )
       cargar()
     } catch (ex) {
       setErrorAnulacion(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible anular la boleta')
