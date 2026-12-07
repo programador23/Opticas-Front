@@ -372,7 +372,7 @@ const ConfiguracionTributaria = () => {
               Rango {folios.folioDesde}–{folios.folioHasta} · quedan{' '}
               <strong>{folios.disponibles}</strong> folios.
             </p>
-            {folios.disponibles <= 50 && (
+            {folios.disponibles <= folios.umbralAviso && (
               <Aviso tipo="alerta">
                 Quedan pocos folios. Descargue un CAF nuevo antes de que se agoten.
               </Aviso>

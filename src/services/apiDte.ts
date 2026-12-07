@@ -23,6 +23,7 @@ export interface FoliosTributarios {
   folioDesde: number | null
   folioHasta: number | null
   folioActual: number | null
+  umbralAviso: number
 }
 
 export interface EstadoTributario {
