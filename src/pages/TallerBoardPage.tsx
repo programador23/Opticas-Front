@@ -10,8 +10,9 @@ import {
 } from '../lib/formato'
 import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
-import { boletasDeOrden, descargarPdfBoleta, emitirBoleta, type DocumentoTributario } from '../services/apiDte'
+import { boletasDeOrden, descargarPdfBoleta, emitirBoleta, anularBoleta, type DocumentoTributario } from '../services/apiDte'
 import { ErrorApi, guardarArchivo } from '../services/clienteHttp'
+import { useSesion } from '../lib/SesionContexto'
 
 const COLUMNAS: EstadoOrden[] = [
   'COTIZACION',
@@ -35,6 +36,8 @@ const SIGUIENTE: Partial<Record<EstadoOrden, EstadoOrden>> = {
 }
 
 const TallerBoardPage = () => {
+  const { sesion } = useSesion()
+  const esAdmin = sesion?.rol === 'ADMIN_OPTICA' || sesion?.rol === 'MASTER'
   const [ordenes, setOrdenes] = useState<Orden[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -54,6 +57,10 @@ const TallerBoardPage = () => {
   const [emitiendo, setEmitiendo] = useState(false)
   const [errorBoleta, setErrorBoleta] = useState<string | null>(null)
   const [descargandoPdf, setDescargandoPdf] = useState<number | null>(null)
+  const [anulando, setAnulando] = useState<DocumentoTributario | null>(null)
+  const [motivoAnulacion, setMotivoAnulacion] = useState('')
+  const [errorAnulacion, setErrorAnulacion] = useState<string | null>(null)
+  const [procesandoAnulacion, setProcesandoAnulacion] = useState(false)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -161,6 +168,34 @@ const TallerBoardPage = () => {
       )
     } finally {
       setDescargandoPdf(null)
+    }
+  }
+
+  const anular = async () => {
+    if (!anulando) return
+    setErrorAnulacion(null)
+    if (!motivoAnulacion.trim()) {
+      setErrorAnulacion('Escriba el motivo de la anulación')
+      return
+    }
+    setProcesandoAnulacion(true)
+    try {
+      const nota = await anularBoleta(anulando.id, motivoAnulacion.trim())
+      setBoletas((actuales) => [
+        nota,
+        ...actuales.map((d) =>
+          d.id === anulando.id ? { ...d, estado: 'ANULADO' as const } : d,
+        ),
+      ])
+      setAviso(`Boleta folio ${anulando.folio} anulada con nota de crédito ${nota.folio}.`)
+      setAnulando(null)
+      setMotivoAnulacion('')
+    } catch (ex) {
+      setErrorAnulacion(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible anular la boleta',
+      )
+    } finally {
+      setProcesandoAnulacion(false)
     }
   }
 
@@ -475,7 +510,7 @@ const TallerBoardPage = () => {
                     {documento.respuestaSii && (
                       <p className="mt-1 text-xs text-slate-400">{documento.respuestaSii}</p>
                     )}
-                    <div className="mt-2 flex justify-end">
+                    <div className="mt-2 flex items-center justify-between gap-2">
                       <button
                         type="button"
                         className="text-xs font-semibold text-brand-700 hover:underline"
@@ -484,6 +519,21 @@ const TallerBoardPage = () => {
                       >
                         {descargandoPdf === documento.id ? 'Generando…' : 'Descargar PDF'}
                       </button>
+                      {esAdmin &&
+                        documento.tipoDte === 39 &&
+                        documento.estado === 'ACEPTADO' && (
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-rose-600 hover:underline"
+                            onClick={() => {
+                              setAnulando(documento)
+                              setMotivoAnulacion('')
+                              setErrorAnulacion(null)
+                            }}
+                          >
+                            Anular
+                          </button>
+                        )}
                     </div>
                   </div>
                 ))}
@@ -498,6 +548,73 @@ const TallerBoardPage = () => {
                 </div>
               </div>
             )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        abierto={anulando !== null}
+        titulo={`Anular boleta folio ${anulando?.folio ?? ''}`}
+        onCerrar={() => setAnulando(null)}
+      >
+        {anulando && (
+          <div className="grid gap-4">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p className="font-semibold">Esta acción emite una nota de crédito ante el SII.</p>
+              <p className="mt-1 text-xs">
+                La boleta original no se borra: queda marcada como anulada y se emite un
+                documento nuevo que la referencia. El folio de la nota de crédito se consume.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+              <p className="font-semibold text-slate-900">{anulando.receptorNombre}</p>
+              <p className="text-xs text-slate-500">
+                Total {formatoClp(anulando.totalClp)} · emitida el{' '}
+                {formatoFecha(anulando.emitidoEn)}
+              </p>
+            </div>
+
+            <div>
+              <label className="etiqueta" htmlFor="motivo-anulacion">
+                Motivo de la anulación
+              </label>
+              <input
+                id="motivo-anulacion"
+                className="campo"
+                maxLength={200}
+                value={motivoAnulacion}
+                onChange={(evento) => setMotivoAnulacion(evento.target.value)}
+                placeholder="Error en el monto cobrado"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Queda registrado en el SII y es visible para el cliente.
+              </p>
+            </div>
+
+            {errorAnulacion && (
+              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {errorAnulacion}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={() => setAnulando(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="boton-peligro"
+                onClick={anular}
+                disabled={procesandoAnulacion}
+              >
+                {procesandoAnulacion ? 'Anulando…' : 'Anular boleta'}
+              </button>
+            </div>
           </div>
         )}
       </Modal>

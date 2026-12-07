@@ -47,6 +47,9 @@ export interface DocumentoTributario {
   totalClp: number
   receptorRut: string
   receptorNombre: string
+  referenciaTipoDte: number | null
+  referenciaFolio: number | null
+  motivoAnulacion: string | null
   tienePdf: boolean
   respuestaSii: string | null
   emitidoEn: string
@@ -89,3 +92,10 @@ export const actualizarEstadoDocumento = (id: number) =>
 
 export const descargarPdfBoleta = (id: number) =>
   descargar(`/api/documentos/${id}/pdf`)
+
+/** Anula una boleta emitiendo una nota de credito. Solo el administrador. */
+export const anularBoleta = (id: number, motivo: string) =>
+  solicitar<DocumentoTributario>(`/api/documentos/${id}/anular`, undefined, {
+    metodo: 'POST',
+    cuerpo: { motivo },
+  })
