@@ -171,7 +171,7 @@ const InicioPage = () => {
       {datos.listasParaEntrega.length > 0 && (
         <section className="tarjeta rounded-2xl p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-slate-900">Listos para entregar</h2>
+            <h2 className="text-base font-semibold text-slate-900">Esperando retiro</h2>
             <Link to="/taller" className="text-xs font-semibold text-brand-700 hover:underline">
               Ver tablero
             </Link>
