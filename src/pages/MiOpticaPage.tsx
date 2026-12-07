@@ -13,6 +13,7 @@ import {
   type SolicitudMiOptica,
 } from '../services/apiMiOptica'
 import ImportarClientes from '../components/ImportarClientes'
+import ConfiguracionTributaria from '../components/ConfiguracionTributaria'
 
 const formularioVacio: SolicitudMiOptica = {
   nombre: '',
@@ -499,6 +500,7 @@ const MiOpticaPage = () => {
       </form>
 
       <ImportarClientes />
+      <ConfiguracionTributaria />
     </div>
   )
 }

@@ -10,6 +10,7 @@ import {
 } from '../lib/formato'
 import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
+import { boletasDeOrden, emitirBoleta, type DocumentoTributario } from '../services/apiDte'
 import { ErrorApi } from '../services/clienteHttp'
 
 const COLUMNAS: EstadoOrden[] = [
@@ -46,6 +47,12 @@ const TallerBoardPage = () => {
   const [monto, setMonto] = useState(0)
   const [referencia, setReferencia] = useState('')
   const [errorCobro, setErrorCobro] = useState<string | null>(null)
+
+  const [boleta, setBoleta] = useState<Orden | null>(null)
+  const [boletas, setBoletas] = useState<DocumentoTributario[]>([])
+  const [cargandoBoletas, setCargandoBoletas] = useState(false)
+  const [emitiendo, setEmitiendo] = useState(false)
+  const [errorBoleta, setErrorBoleta] = useState<string | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -108,8 +115,40 @@ const TallerBoardPage = () => {
     }
   }
 
-  const mensajeWhatsapp = (orden: Orden): string => {
-    if (orden.estado === 'LISTO_PARA_ENTREGA') {
+  const abrirBoleta = async (orden: Orden) => {
+    setBoleta(orden)
+    setErrorBoleta(null)
+    setBoletas([])
+    setCargandoBoletas(true)
+    try {
+      setBoletas(await boletasDeOrden(orden.id))
+    } catch (ex) {
+      setErrorBoleta(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible consultar las boletas de la orden',
+      )
+    } finally {
+      setCargandoBoletas(false)
+    }
+  }
+
+  const emitir = async () => {
+    if (!boleta) return
+    setErrorBoleta(null)
+    setEmitiendo(true)
+    try {
+      const documento = await emitirBoleta(boleta.id)
+      setBoletas((actuales) => [documento, ...actuales])
+      setAviso(`Boleta folio ${documento.folio} emitida.`)
+    } catch (ex) {
+      setErrorBoleta(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible emitir la boleta',
+      )
+    } finally {
+      setEmitiendo(false)
+    }
+  }
+
+  const mensajeWhatsapp = (orden: Orden): string => {    if (orden.estado === 'LISTO_PARA_ENTREGA') {
       return `Hola ${orden.clienteNombre ?? ''}, su pedido está listo para retiro. Saldo pendiente: ${formatoClp(orden.saldoClp)}.`
     }
     if (orden.estado === 'COTIZACION') {
@@ -261,6 +300,16 @@ const TallerBoardPage = () => {
                                 Ver
                               </button>
                             )}
+                            {(orden.estado === 'LISTO_PARA_ENTREGA' ||
+                              orden.estado === 'ENTREGADO') && (
+                              <button
+                                type="button"
+                                className="flex-1 rounded-md border border-brand-300 px-2 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-50"
+                                onClick={() => void abrirBoleta(orden)}
+                              >
+                                Boleta
+                              </button>
+                            )}
                           </div>
 
                         </div>
@@ -327,6 +376,102 @@ const TallerBoardPage = () => {
                 Cobrar y entregar
               </button>
             </div>
+            <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+              La boleta electrónica se emite después del cobro, desde el botón de la orden.
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        abierto={boleta !== null}
+        titulo={`Boleta electrónica · Orden N° ${boleta?.numeroOrden ?? ''}`}
+        onCerrar={() => setBoleta(null)}
+      >
+        {boleta && (
+          <div className="grid gap-4">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+              <p className="font-semibold text-slate-900">{boleta.clienteNombre}</p>
+              <p className="text-xs text-slate-500">
+                Total de la orden: {formatoClp(boleta.totalClp)}
+              </p>
+            </div>
+
+            {errorBoleta && (
+              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {errorBoleta}
+              </p>
+            )}
+
+            {cargandoBoletas && <p className="text-sm text-slate-500">Consultando boletas…</p>}
+
+            {!cargandoBoletas && boletas.length === 0 && (
+              <div className="grid gap-3">
+                <p className="text-sm text-slate-600">
+                  Esta orden no tiene boleta emitida. La emisión es definitiva: el folio se
+                  consume ante el SII y no se puede reutilizar.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    className="boton-secundario"
+                    onClick={() => setBoleta(null)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="boton-primario"
+                    onClick={emitir}
+                    disabled={emitiendo}
+                  >
+                    {emitiendo ? 'Emitiendo…' : 'Emitir boleta'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!cargandoBoletas && boletas.length > 0 && (
+              <div className="grid gap-3">
+                {boletas.map((documento) => (
+                  <div
+                    key={documento.id}
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-slate-900">Folio {documento.folio}</p>
+                      <span
+                        className={`chip ${
+                          documento.estado === 'ACEPTADO'
+                            ? 'bg-emerald-100 text-emerald-800 ring-emerald-200'
+                            : documento.estado === 'RECHAZADO'
+                              ? 'bg-rose-100 text-rose-700 ring-rose-200'
+                              : 'bg-amber-100 text-amber-800 ring-amber-200'
+                        }`}
+                      >
+                        {documento.estado}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Neto {formatoClp(documento.netoClp)} · IVA {formatoClp(documento.ivaClp)} ·
+                      Total {formatoClp(documento.totalClp)}
+                    </p>
+                    {documento.respuestaSii && (
+                      <p className="mt-1 text-xs text-slate-400">{documento.respuestaSii}</p>
+                    )}
+                  </div>
+                ))}
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className="boton-secundario"
+                    onClick={() => setBoleta(null)}
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Modal>

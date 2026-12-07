@@ -1,0 +1,87 @@
+import { descargar, solicitar, solicitarFormulario } from './clienteHttp'
+
+export interface DatosTributarios {
+  razonSocial: string
+  giroSii: string
+  acteco: number
+  codigoSucursal: number
+  direccion: string
+  comuna: string
+  boletasCertificadas: boolean
+  certificadoEn: string | null
+}
+
+export interface CertificadoTributario {
+  cargado: boolean
+  nombreArchivo: string | null
+  venceEn: string | null
+  subidoEn: string | null
+}
+
+export interface FoliosTributarios {
+  disponibles: number
+  folioDesde: number | null
+  folioHasta: number | null
+  folioActual: number | null
+}
+
+export interface EstadoTributario {
+  configurado: boolean
+  puedeEmitir: boolean
+  motivo: string | null
+  datos: DatosTributarios | null
+  certificado: CertificadoTributario
+  folios: FoliosTributarios
+}
+
+export interface DocumentoTributario {
+  id: number
+  ordenId: number | null
+  numeroOrden: number | null
+  tipoDte: number
+  folio: number
+  estado: 'PENDIENTE' | 'ENVIADO' | 'ACEPTADO' | 'RECHAZADO' | 'ANULADO'
+  trackId: string | null
+  netoClp: number
+  ivaClp: number
+  totalClp: number
+  receptorRut: string
+  receptorNombre: string
+  tienePdf: boolean
+  respuestaSii: string | null
+  emitidoEn: string
+}
+
+export const obtenerEstadoTributario = () =>
+  solicitar<EstadoTributario>('/api/mi-optica/tributario')
+
+export const guardarDatosTributarios = (datos: Omit<DatosTributarios, 'certificadoEn'>) =>
+  solicitar<EstadoTributario>('/api/mi-optica/tributario', undefined, {
+    metodo: 'PUT',
+    cuerpo: datos,
+  })
+
+export const subirCertificado = (archivo: File, clave: string) => {
+  const datos = new FormData()
+  datos.append('archivo', archivo)
+  datos.append('clave', clave)
+  return solicitarFormulario<EstadoTributario>('/api/mi-optica/certificado', datos)
+}
+
+export const quitarCertificado = () =>
+  solicitar<EstadoTributario>('/api/mi-optica/certificado', undefined, { metodo: 'DELETE' })
+
+export const emitirBoleta = (ordenId: number) =>
+  solicitar<DocumentoTributario>(`/api/ordenes/${ordenId}/boleta`, undefined, { metodo: 'POST' })
+
+export const boletasDeOrden = (ordenId: number) =>
+  solicitar<DocumentoTributario[]>(`/api/ordenes/${ordenId}/boletas`)
+
+export const obtenerDocumento = (id: number) =>
+  solicitar<DocumentoTributario>(`/api/documentos/${id}`)
+
+export const actualizarEstadoDocumento = (id: number) =>
+  solicitar<DocumentoTributario>(`/api/documentos/${id}/estado`, undefined, { metodo: 'POST' })
+
+export const descargarPdfBoleta = (id: number) =>
+  descargar(`/api/documentos/${id}/pdf`)

@@ -1,0 +1,362 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Aviso, BotonCargando, Cargando, MensajeError } from './Comunes'
+import { formatoFecha } from '../lib/formato'
+import {
+  guardarDatosTributarios,
+  obtenerEstadoTributario,
+  quitarCertificado,
+  subirCertificado,
+  type EstadoTributario,
+} from '../services/apiDte'
+import { ErrorApi } from '../services/clienteHttp'
+
+const vacio = {
+  razonSocial: '',
+  giroSii: '',
+  acteco: 0,
+  codigoSucursal: 1,
+  direccion: '',
+  comuna: '',
+  boletasCertificadas: false,
+}
+
+/**
+ * Configuracion tributaria de la optica: datos del emisor, certificado digital
+ * y folios del SII. Sin esto la optica opera igual, pero no puede emitir
+ * boletas electronicas.
+ */
+const ConfiguracionTributaria = () => {
+  const [estado, setEstado] = useState<EstadoTributario | null>(null)
+  const [formulario, setFormulario] = useState(vacio)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<unknown>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
+
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const [clave, setClave] = useState('')
+  const [subiendo, setSubiendo] = useState(false)
+  const [errorCertificado, setErrorCertificado] = useState<string | null>(null)
+
+  const cargar = useCallback(() => {
+    setCargando(true)
+    setError(null)
+    obtenerEstadoTributario()
+      .then((datos) => {
+        setEstado(datos)
+        if (datos.datos) {
+          setFormulario({
+            razonSocial: datos.datos.razonSocial,
+            giroSii: datos.datos.giroSii,
+            acteco: datos.datos.acteco,
+            codigoSucursal: datos.datos.codigoSucursal,
+            direccion: datos.datos.direccion,
+            comuna: datos.datos.comuna,
+            boletasCertificadas: datos.datos.boletasCertificadas,
+          })
+        }
+      })
+      .catch(setError)
+      .finally(() => setCargando(false))
+  }, [])
+
+  useEffect(cargar, [cargar])
+
+  const cambiar = <K extends keyof typeof vacio>(campo: K, valor: (typeof vacio)[K]) =>
+    setFormulario((actual) => ({ ...actual, [campo]: valor }))
+
+  const guardar = async (evento: React.FormEvent) => {
+    evento.preventDefault()
+    setErrorFormulario(null)
+    setAviso(null)
+    if (!formulario.razonSocial.trim() || !formulario.giroSii.trim()) {
+      setErrorFormulario('Complete la razón social y el giro del SII')
+      return
+    }
+    if (!formulario.acteco || formulario.acteco <= 0) {
+      setErrorFormulario('El código de actividad económica debe ser un número positivo')
+      return
+    }
+    setGuardando(true)
+    try {
+      const actualizado = await guardarDatosTributarios(formulario)
+      setEstado(actualizado)
+      setAviso('Datos tributarios guardados.')
+    } catch (ex) {
+      setErrorFormulario(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible guardar los datos tributarios',
+      )
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const subir = async (evento: React.FormEvent) => {
+    evento.preventDefault()
+    setErrorCertificado(null)
+    setAviso(null)
+    if (!archivo) {
+      setErrorCertificado('Seleccione el archivo .pfx del certificado')
+      return
+    }
+    if (!clave.trim()) {
+      setErrorCertificado('Escriba la contraseña del certificado')
+      return
+    }
+    setSubiendo(true)
+    try {
+      const actualizado = await subirCertificado(archivo, clave)
+      setEstado(actualizado)
+      setArchivo(null)
+      setClave('')
+      setAviso('Certificado cargado correctamente.')
+    } catch (ex) {
+      setErrorCertificado(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible cargar el certificado',
+      )
+    } finally {
+      setSubiendo(false)
+    }
+  }
+
+  const quitar = async () => {
+    setErrorCertificado(null)
+    setAviso(null)
+    try {
+      const actualizado = await quitarCertificado()
+      setEstado(actualizado)
+      setAviso('Certificado eliminado.')
+    } catch (ex) {
+      setErrorCertificado(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible quitar el certificado',
+      )
+    }
+  }
+
+  if (cargando) return <Cargando texto="Cargando configuración tributaria…" />
+  if (error != null) return <MensajeError error={error} onReintentar={cargar} />
+
+  const certificado = estado?.certificado
+  const folios = estado?.folios
+
+  return (
+    <section className="tarjeta rounded-2xl p-5">
+      <h2 className="mb-1 text-base font-semibold text-slate-900">Boletas electrónicas</h2>
+      <p className="mb-4 text-xs text-slate-500">
+        Cada óptica emite con su propio RUT y certificado ante el SII. Sin esta configuración
+        el sistema opera normalmente, pero no puede emitir boletas.
+      </p>
+
+      {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+
+      {estado && !estado.puedeEmitir && (
+        <Aviso tipo="alerta">
+          <strong>No se puede emitir todavía:</strong> {estado.motivo}
+        </Aviso>
+      )}
+      {estado?.puedeEmitir && (
+        <Aviso tipo="exito">
+          Configuración completa. Quedan {folios?.disponibles ?? 0} folios disponibles.
+        </Aviso>
+      )}
+
+      <form className="mt-4 grid gap-4" onSubmit={guardar}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="etiqueta" htmlFor="tri-razon">
+              Razón social
+            </label>
+            <input
+              id="tri-razon"
+              className="campo"
+              maxLength={150}
+              value={formulario.razonSocial}
+              onChange={(evento) => cambiar('razonSocial', evento.target.value)}
+              placeholder="Óptica Visión Clara SpA"
+            />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="tri-giro">
+              Giro del SII
+            </label>
+            <input
+              id="tri-giro"
+              className="campo"
+              maxLength={200}
+              value={formulario.giroSii}
+              onChange={(evento) => cambiar('giroSii', evento.target.value)}
+              placeholder="Venta al por menor de artículos ópticos"
+            />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="tri-acteco">
+              Código de actividad económica
+            </label>
+            <input
+              id="tri-acteco"
+              type="number"
+              className="campo"
+              min={1}
+              value={formulario.acteco || ''}
+              onChange={(evento) => cambiar('acteco', Number(evento.target.value))}
+              placeholder="477300"
+            />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="tri-sucursal">
+              Código de sucursal
+            </label>
+            <input
+              id="tri-sucursal"
+              type="number"
+              className="campo"
+              min={1}
+              value={formulario.codigoSucursal || 1}
+              onChange={(evento) => cambiar('codigoSucursal', Number(evento.target.value))}
+            />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="tri-direccion">
+              Dirección
+            </label>
+            <input
+              id="tri-direccion"
+              className="campo"
+              maxLength={250}
+              value={formulario.direccion}
+              onChange={(evento) => cambiar('direccion', evento.target.value)}
+              placeholder="Av. Providencia 1234"
+            />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="tri-comuna">
+              Comuna
+            </label>
+            <input
+              id="tri-comuna"
+              className="campo"
+              maxLength={100}
+              value={formulario.comuna}
+              onChange={(evento) => cambiar('comuna', evento.target.value)}
+              placeholder="Providencia"
+            />
+          </div>
+        </div>
+
+        <label className="flex items-start gap-2 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            className="mt-0.5 rounded border-slate-300"
+            checked={formulario.boletasCertificadas}
+            onChange={(evento) => cambiar('boletasCertificadas', evento.target.checked)}
+          />
+          <span>
+            El SII ya certificó el set de boletas de esta óptica
+            <span className="block text-xs text-slate-500">
+              Sin esta certificación el SII rechaza los documentos en producción.
+            </span>
+          </span>
+        </label>
+
+        {errorFormulario && (
+          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            {errorFormulario}
+          </p>
+        )}
+
+        <div className="flex justify-end">
+          <BotonCargando
+            type="submit"
+            cargando={guardando}
+            texto="Guardar datos tributarios"
+            textoCargando="Guardando…"
+          />
+        </div>
+      </form>
+
+      <div className="mt-6 border-t border-slate-100 pt-5">
+        <h3 className="mb-1 text-sm font-semibold text-slate-900">Certificado digital</h3>
+        {certificado?.cargado ? (
+          <div className="grid gap-3">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+              <p className="font-semibold">{certificado.nombreArchivo}</p>
+              <p className="text-xs">
+                {certificado.venceEn
+                  ? `Vence el ${formatoFecha(certificado.venceEn)}`
+                  : 'Sin fecha de vencimiento informada'}
+              </p>
+            </div>
+            <div className="flex justify-end">
+              <button type="button" className="boton-secundario" onClick={quitar}>
+                Quitar certificado
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form className="grid gap-3" onSubmit={subir}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="etiqueta" htmlFor="tri-archivo">
+                  Archivo .pfx
+                </label>
+                <input
+                  id="tri-archivo"
+                  type="file"
+                  accept=".pfx,.p12"
+                  className="campo"
+                  onChange={(evento) => setArchivo(evento.target.files?.[0] ?? null)}
+                />
+              </div>
+              <div>
+                <label className="etiqueta" htmlFor="tri-clave">
+                  Contraseña del certificado
+                </label>
+                <input
+                  id="tri-clave"
+                  type="password"
+                  className="campo"
+                  autoComplete="new-password"
+                  value={clave}
+                  onChange={(evento) => setClave(evento.target.value)}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-slate-500">
+              El certificado y su contraseña se guardan cifrados y nunca se muestran de vuelta.
+            </p>
+            {errorCertificado && (
+              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {errorCertificado}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <BotonCargando
+                type="submit"
+                cargando={subiendo}
+                texto="Cargar certificado"
+                textoCargando="Cargando…"
+              />
+            </div>
+          </form>
+        )}
+      </div>
+
+      <div className="mt-6 border-t border-slate-100 pt-5">
+        <h3 className="mb-1 text-sm font-semibold text-slate-900">Folios autorizados</h3>
+        {folios && folios.disponibles > 0 ? (
+          <p className="text-sm text-slate-600">
+            Rango {folios.folioDesde}–{folios.folioHasta} · quedan{' '}
+            <strong>{folios.disponibles}</strong> folios.
+          </p>
+        ) : (
+          <p className="text-sm text-slate-500">
+            Sin folios cargados. Descargue el CAF desde el portal del SII y cárguelo aquí.
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export default ConfiguracionTributaria
