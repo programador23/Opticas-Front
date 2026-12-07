@@ -11,6 +11,8 @@ import {
 import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
 import { ErrorApi } from '../services/clienteHttp'
+import ModalBoleta from '../components/ModalBoleta'
+import { obtenerEstadoTributario } from '../services/apiDte'
 
 const COLUMNAS: EstadoOrden[] = [
   'COTIZACION',
@@ -46,6 +48,16 @@ const TallerBoardPage = () => {
   const [monto, setMonto] = useState(0)
   const [referencia, setReferencia] = useState('')
   const [errorCobro, setErrorCobro] = useState<string | null>(null)
+
+  const [boleta, setBoleta] = useState<Orden | null>(null)
+  const [boletasActivas, setBoletasActivas] = useState(false)
+
+  // El boton de boleta solo existe si la optica activo el modulo en Ajustes.
+  useEffect(() => {
+    obtenerEstadoTributario()
+      .then((estado) => setBoletasActivas(estado.datos?.boletasHabilitadas === true))
+      .catch(() => setBoletasActivas(false))
+  }, [])
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -260,6 +272,17 @@ const TallerBoardPage = () => {
                                 Ver
                               </button>
                             )}
+                            {boletasActivas &&
+                              (orden.estado === 'LISTO_PARA_ENTREGA' ||
+                                orden.estado === 'ENTREGADO') && (
+                                <button
+                                  type="button"
+                                  className="flex-1 rounded-md border border-brand-300 px-2 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-50"
+                                  onClick={() => setBoleta(orden)}
+                                >
+                                  Boleta
+                                </button>
+                              )}
                           </div>
 
                         </div>
@@ -327,11 +350,20 @@ const TallerBoardPage = () => {
               </button>
             </div>
             <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
-              La boleta electrónica se emite desde el mesón, al confirmar la venta.
+              La boleta electrónica se emite al cobrar en el mesón o desde el botón de la
+              orden, si la óptica tiene el módulo activo.
             </p>
           </div>
         )}
       </Modal>
+
+      <ModalBoleta
+        ordenId={boleta?.id ?? null}
+        numeroOrden={boleta?.numeroOrden ?? null}
+        clienteNombre={boleta?.clienteNombre ?? null}
+        totalClp={boleta?.totalClp ?? 0}
+        onCerrar={() => setBoleta(null)}
+      />
 
       <Modal
         abierto={detalle !== null}
