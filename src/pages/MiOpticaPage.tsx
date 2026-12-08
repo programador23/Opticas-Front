@@ -33,6 +33,19 @@ const formularioVacio: SolicitudMiOptica = {
   horaCierre: '19:00',
 }
 
+/**
+ * Pestanas de Ajustes. La pagina reunia siete secciones en una sola columna de
+ * mas de 3.000 px, con un unico boton de guardar al final: si el usuario
+ * cambiaba el color y se iba, el cambio se perdia sin aviso.
+ */
+type Pestana = 'general' | 'apariencia' | 'boletas'
+
+const PESTANAS: { clave: Pestana; nombre: string }[] = [
+  { clave: 'general', nombre: 'General' },
+  { clave: 'apariencia', nombre: 'Apariencia' },
+  { clave: 'boletas', nombre: 'Boletas' },
+]
+
 const MiOpticaPage = () => {
   const [optica, setOptica] = useState<MiOptica | null>(null)
   const [formulario, setFormulario] = useState<SolicitudMiOptica>(formularioVacio)
@@ -41,6 +54,7 @@ const MiOpticaPage = () => {
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null)
+  const [pestana, setPestana] = useState<Pestana>('general')
   const entradaLogo = useRef<HTMLInputElement>(null)
   const [subiendoLogo, setSubiendoLogo] = useState(false)
   const [errorLogo, setErrorLogo] = useState<string | null>(null)
@@ -163,9 +177,48 @@ const MiOpticaPage = () => {
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {errorFormulario && <Aviso tipo="alerta">{errorFormulario}</Aviso>}
 
-      <form className="grid gap-5" onSubmit={guardar}>
-        <section className="tarjeta rounded-2xl p-5">
-          <h2 className="mb-4 text-base font-semibold text-slate-900">Datos de la óptica</h2>
+      <div
+        role="tablist"
+        aria-label="Secciones de ajustes"
+        className="flex flex-wrap gap-1 border-b border-slate-200"
+      >
+        {PESTANAS.map((item) => {
+          const activa = pestana === item.clave
+          return (
+            <button
+              key={item.clave}
+              type="button"
+              role="tab"
+              id={`pestana-${item.clave}`}
+              aria-selected={activa}
+              aria-controls={`panel-${item.clave}`}
+              onClick={() => {
+                setPestana(item.clave)
+                setAviso(null)
+                setErrorFormulario(null)
+              }}
+              className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+                activa
+                  ? 'border-brand-600 text-brand-700'
+                  : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
+              }`}
+            >
+              {item.nombre}
+            </button>
+          )
+        })}
+      </div>
+
+      {pestana === 'general' && (
+        <form
+          className="grid gap-5"
+          onSubmit={guardar}
+          role="tabpanel"
+          id="panel-general"
+          aria-labelledby="pestana-general"
+        >
+          <section className="tarjeta rounded-2xl p-5">
+            <h2 className="mb-4 text-base font-semibold text-slate-900">Datos de la óptica</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="etiqueta" htmlFor="mi-nombre">
@@ -306,103 +359,8 @@ const MiOpticaPage = () => {
           </div>
         </section>
 
-        <section className="tarjeta rounded-2xl p-5">
-          <h2 className="mb-1 text-base font-semibold text-slate-900">Identidad visual</h2>
-          <p className="mb-4 text-xs text-slate-500">
-            El color tiñe los botones, enlaces y encabezados de todo el sistema.
-          </p>
-          <div className="grid gap-4">
-            <div>
-              <label className="etiqueta" htmlFor="mi-color">
-                Color de la interfaz
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  id="mi-color"
-                  type="color"
-                  className="h-10 w-14 cursor-pointer rounded-lg border border-slate-300"
-                  value={formulario.colorMarca}
-                  onChange={(evento) => cambiar('colorMarca', evento.target.value.toUpperCase())}
-                />
-                <span className="font-mono text-sm text-slate-600">{formulario.colorMarca}</span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {COLORES_SUGERIDOS.map((color) => (
-                  <button
-                    key={color.valor}
-                    type="button"
-                    title={color.nombre}
-                    aria-label={color.nombre}
-                    aria-pressed={formulario.colorMarca === color.valor}
-                    onClick={() => cambiar('colorMarca', color.valor)}
-                    className={`h-8 w-8 rounded-full ring-offset-2 transition ${
-                      formulario.colorMarca === color.valor
-                        ? 'ring-2 ring-slate-900'
-                        : 'ring-1 ring-slate-200 hover:ring-slate-400'
-                    }`}
-                    style={{ backgroundColor: color.valor }}
-                  />
-                ))}
-              </div>
-            </div>
-            <div>
-              <p className="etiqueta">Logo</p>
-              <p className="text-xs text-slate-500">
-                PNG, JPG o SVG de hasta 512 KB. Sin logo propio se usa el isotipo de Enfoca.
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                {optica?.logoHash ? (
-                  <img
-                    src={`/api/opticas/${optica.id}/logo?v=${optica.logoHash}`}
-                    alt={`Logo de ${optica.nombre}`}
-                    className="h-16 w-16 rounded-lg border border-slate-200 object-contain p-1"
-                  />
-                ) : (
-                  <span className="grid h-16 w-16 place-items-center rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400">
-                    Sin logo
-                  </span>
-                )}
-                <div className="grid gap-2">
-                  <input
-                    ref={entradaLogo}
-                    type="file"
-                    accept="image/png,image/jpeg,image/svg+xml"
-                    className="hidden"
-                    onChange={(evento) => void elegirLogo(evento.target.files?.[0] ?? null)}
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className="boton-secundario"
-                      onClick={() => entradaLogo.current?.click()}
-                      disabled={subiendoLogo}
-                    >
-                      {subiendoLogo
-                        ? 'Subiendo…'
-                        : optica?.logoHash
-                          ? 'Reemplazar logo'
-                          : 'Subir logo'}
-                    </button>
-                    {optica?.logoHash && (
-                      <button
-                        type="button"
-                        className="boton-secundario"
-                        onClick={() => void quitarLogo()}
-                        disabled={subiendoLogo}
-                      >
-                        Quitar
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-              {errorLogo && <p className="mt-2 text-xs text-rose-700">{errorLogo}</p>}
-            </div>
-          </div>
-        </section>
-
-        <section className="tarjeta rounded-2xl p-5">
-          <h2 className="mb-1 text-base font-semibold text-slate-900">Operación</h2>
+          <section className="tarjeta rounded-2xl p-5">
+            <h2 className="mb-1 text-base font-semibold text-slate-900">Operación</h2>
           <p className="mb-4 text-xs text-slate-500">
             Ajustes que afectan el día a día del mostrador y la agenda.
           </p>
@@ -489,18 +447,143 @@ const MiOpticaPage = () => {
           </div>
         </section>
 
-        <div className="flex justify-end">
-          <BotonCargando
-            type="submit"
-            cargando={guardando}
-            texto="Guardar cambios"
-            textoCargando="Guardando…"
-          />
-        </div>
-      </form>
+          <div className="flex justify-end">
+            <BotonCargando
+              type="submit"
+              cargando={guardando}
+              texto="Guardar cambios"
+              textoCargando="Guardando…"
+            />
+          </div>
+        </form>
+      )}
 
-      <ImportarClientes />
-      <ConfiguracionTributaria />
+      {pestana === 'apariencia' && (
+        <form
+          className="grid gap-5"
+          onSubmit={guardar}
+          role="tabpanel"
+          id="panel-apariencia"
+          aria-labelledby="pestana-apariencia"
+        >
+          <section className="tarjeta rounded-2xl p-5">
+            <h2 className="mb-1 text-base font-semibold text-slate-900">Identidad visual</h2>
+            <p className="mb-4 text-xs text-slate-500">
+              El color tiñe los botones, enlaces y encabezados de todo el sistema.
+            </p>
+            <div className="grid gap-4">
+              <div>
+                <label className="etiqueta" htmlFor="mi-color">
+                  Color de la interfaz
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    id="mi-color"
+                    type="color"
+                    className="h-10 w-14 cursor-pointer rounded-lg border border-slate-300"
+                    value={formulario.colorMarca}
+                    onChange={(evento) => cambiar('colorMarca', evento.target.value.toUpperCase())}
+                  />
+                  <span className="font-mono text-sm text-slate-600">{formulario.colorMarca}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {COLORES_SUGERIDOS.map((color) => (
+                    <button
+                      key={color.valor}
+                      type="button"
+                      title={color.nombre}
+                      aria-label={color.nombre}
+                      aria-pressed={formulario.colorMarca === color.valor}
+                      onClick={() => cambiar('colorMarca', color.valor)}
+                      className={`h-8 w-8 rounded-full ring-offset-2 transition ${
+                        formulario.colorMarca === color.valor
+                          ? 'ring-2 ring-slate-900'
+                          : 'ring-1 ring-slate-200 hover:ring-slate-400'
+                      }`}
+                      style={{ backgroundColor: color.valor }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="etiqueta">Logo</p>
+                <p className="text-xs text-slate-500">
+                  PNG, JPG o SVG de hasta 512 KB. Sin logo propio se usa el isotipo de Enfoca.
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {optica?.logoHash ? (
+                    <img
+                      src={`/api/opticas/${optica.id}/logo?v=${optica.logoHash}`}
+                      alt={`Logo de ${optica.nombre}`}
+                      className="h-16 w-16 rounded-lg border border-slate-200 object-contain p-1"
+                    />
+                  ) : (
+                    <span className="grid h-16 w-16 place-items-center rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400">
+                      Sin logo
+                    </span>
+                  )}
+                  <div className="grid gap-2">
+                    <input
+                      ref={entradaLogo}
+                      type="file"
+                      accept="image/png,image/jpeg,image/svg+xml"
+                      className="hidden"
+                      onChange={(evento) => void elegirLogo(evento.target.files?.[0] ?? null)}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="boton-secundario"
+                        onClick={() => entradaLogo.current?.click()}
+                        disabled={subiendoLogo}
+                      >
+                        {subiendoLogo
+                          ? 'Subiendo…'
+                          : optica?.logoHash
+                            ? 'Reemplazar logo'
+                            : 'Subir logo'}
+                      </button>
+                      {optica?.logoHash && (
+                        <button
+                          type="button"
+                          className="boton-secundario"
+                          onClick={() => void quitarLogo()}
+                          disabled={subiendoLogo}
+                        >
+                          Quitar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                {errorLogo && <p className="mt-2 text-xs text-rose-700">{errorLogo}</p>}
+              </div>
+            </div>
+          </section>
+
+          <div className="flex justify-end">
+            <BotonCargando
+              type="submit"
+              cargando={guardando}
+              texto="Guardar cambios"
+              textoCargando="Guardando…"
+            />
+          </div>
+        </form>
+      )}
+
+      {pestana === 'boletas' && (
+        <div
+          role="tabpanel"
+          id="panel-boletas"
+          aria-labelledby="pestana-boletas"
+          className="grid gap-5"
+        >
+          <ConfiguracionTributaria />
+        </div>
+      )}
+
+      {pestana === 'general' && <ImportarClientes />}
     </div>
   )
 }
