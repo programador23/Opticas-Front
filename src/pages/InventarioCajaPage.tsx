@@ -8,7 +8,7 @@ import {
   formatoFechaHora,
   hoyIso,
 } from '../lib/formato'
-import type { Producto, ResumenCaja, TipoProducto } from '../lib/tipos'
+import type { MedioPago, Producto, ResumenCaja, TipoProducto } from '../lib/tipos'
 import {
   buscarProductos,
   guardarProducto,
@@ -53,6 +53,8 @@ const InventarioCajaPage = () => {
   const [caja, setCaja] = useState<ResumenCaja | null>(null)
   const [cargandoCaja, setCargandoCaja] = useState(true)
   const [errorCaja, setErrorCaja] = useState<unknown>(null)
+  const [filtroMovimiento, setFiltroMovimiento] = useState('')
+  const [filtroMedio, setFiltroMedio] = useState<'' | MedioPago>('')
 
   const [productos, setProductos] = useState<Producto[]>([])
   const [stockBajo, setStockBajo] = useState<Producto[]>([])
@@ -107,6 +109,28 @@ const InventarioCajaPage = () => {
   }
 
   const totalProductos = useMemo(() => productos.length, [productos])
+
+  /**
+   * Los movimientos ya vienen completos en el resumen de caja, asi que el
+   * filtro se resuelve en memoria: no hace falta otra llamada al backend.
+   */
+  const movimientosFiltrados = useMemo(() => {
+    if (!caja) return []
+    const texto = filtroMovimiento.trim().toLowerCase()
+    return caja.movimientos.filter((movimiento) => {
+      if (filtroMedio && movimiento.medioPago !== filtroMedio) return false
+      if (!texto) return true
+      return (
+        (movimiento.clienteNombre ?? '').toLowerCase().includes(texto) ||
+        String(movimiento.numeroOrden ?? '').includes(texto)
+      )
+    })
+  }, [caja, filtroMovimiento, filtroMedio])
+
+  const totalFiltrado = useMemo(
+    () => movimientosFiltrados.reduce((suma, movimiento) => suma + movimiento.montoClp, 0),
+    [movimientosFiltrados],
+  )
 
   const guardar = async () => {
     setGuardando(true)
@@ -283,80 +307,113 @@ const InventarioCajaPage = () => {
               </div>
             )}
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="tarjeta overflow-hidden">
-                <h3 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">
-                  Movimientos ({caja.cantidadPagos})
+            <div className="tarjeta overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2">
+                <h3 className="text-sm font-semibold text-slate-700">
+                  Movimientos ({movimientosFiltrados.length}
+                  {movimientosFiltrados.length !== caja.movimientos.length &&
+                    ` de ${caja.movimientos.length}`}
+                  )
                 </h3>
-                {caja.movimientos.length === 0 ? (
-                  <p className="px-4 py-6 text-sm text-slate-500">
-                    Sin movimientos en {modoCaja === 'mes' ? 'el mes' : 'la fecha'}.
-                  </p>
-                ) : (
-                  <div className="max-h-72 overflow-auto">
-                    <table className="tabla">
-                      <thead>
-                        <tr>
-                          <th>Hora</th>
-                          <th>Orden</th>
-                          <th>Cliente</th>
-                          <th>Medio</th>
-                          <th className="text-right">Monto</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {caja.movimientos.map((movimiento) => (
-                          <tr key={movimiento.pagoId}>
-                            <td className="text-xs text-slate-500">
-                              {formatoFechaHora(movimiento.registradoEn)}
-                            </td>
-                            <td className="font-semibold">N° {movimiento.numeroOrden}</td>
-                            <td className="text-xs">{movimiento.clienteNombre}</td>
-                            <td className="text-xs">{ETIQUETAS_MEDIO_PAGO[movimiento.medioPago]}</td>
-                            <td className="text-right font-semibold">{formatoClp(movimiento.montoClp)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    className="campo w-52"
+                    placeholder="Cliente o N° de orden"
+                    value={filtroMovimiento}
+                    onChange={(evento) => setFiltroMovimiento(evento.target.value)}
+                  />
+                  <select
+                    className="campo w-auto"
+                    value={filtroMedio}
+                    onChange={(evento) => setFiltroMedio(evento.target.value as '' | MedioPago)}
+                  >
+                    <option value="">Todos los medios</option>
+                    {Object.entries(ETIQUETAS_MEDIO_PAGO).map(([valor, etiqueta]) => (
+                      <option key={valor} value={valor}>
+                        {etiqueta}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+              {caja.movimientos.length === 0 ? (
+                <p className="px-4 py-6 text-sm text-slate-500">
+                  Sin movimientos en {modoCaja === 'mes' ? 'el mes' : 'la fecha'}.
+                </p>
+              ) : movimientosFiltrados.length === 0 ? (
+                <p className="px-4 py-6 text-sm text-slate-500">
+                  Ningún movimiento coincide con el filtro.
+                </p>
+              ) : (
+                <div className="max-h-96 overflow-auto">
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th>Hora</th>
+                        <th>Orden</th>
+                        <th>Cliente</th>
+                        <th>Medio</th>
+                        <th className="text-right">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {movimientosFiltrados.map((movimiento) => (
+                        <tr key={movimiento.pagoId}>
+                          <td className="text-xs text-slate-500">
+                            {formatoFechaHora(movimiento.registradoEn)}
+                          </td>
+                          <td className="font-semibold">N° {movimiento.numeroOrden}</td>
+                          <td className="text-xs">{movimiento.clienteNombre}</td>
+                          <td className="text-xs">{ETIQUETAS_MEDIO_PAGO[movimiento.medioPago]}</td>
+                          <td className="text-right font-semibold">{formatoClp(movimiento.montoClp)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-slate-50 font-bold">
+                        <td colSpan={4}>Total filtrado</td>
+                        <td className="text-right">{formatoClp(totalFiltrado)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )}
+            </div>
 
-              <div className="tarjeta overflow-hidden">
-                <h3 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">
-                  Órdenes con saldo pendiente ({caja.saldosPendientes.length})
-                </h3>
-                {caja.saldosPendientes.length === 0 ? (
-                  <p className="px-4 py-6 text-sm text-slate-500">Todas las órdenes están pagadas.</p>
-                ) : (
-                  <div className="max-h-72 overflow-auto">
-                    <table className="tabla">
-                      <thead>
-                        <tr>
-                          <th>Orden</th>
-                          <th>Cliente</th>
-                          <th>Estado</th>
-                          <th>Prometida</th>
-                          <th className="text-right">Saldo</th>
+            <div className="tarjeta overflow-hidden">
+              <h3 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">
+                Órdenes con saldo pendiente ({caja.saldosPendientes.length})
+              </h3>
+              {caja.saldosPendientes.length === 0 ? (
+                <p className="px-4 py-6 text-sm text-slate-500">Todas las órdenes están pagadas.</p>
+              ) : (
+                <div className="max-h-72 overflow-auto">
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th>Orden</th>
+                        <th>Cliente</th>
+                        <th>Estado</th>
+                        <th>Prometida</th>
+                        <th className="text-right">Saldo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {caja.saldosPendientes.map((saldo) => (
+                        <tr key={saldo.ordenId}>
+                          <td className="font-semibold">N° {saldo.numeroOrden}</td>
+                          <td className="text-xs">{saldo.clienteNombre}</td>
+                          <td className="text-xs">{ETIQUETAS_ESTADO[saldo.estado] ?? saldo.estado}</td>
+                          <td className="text-xs">{formatoFecha(saldo.fechaPrometida)}</td>
+                          <td className="text-right font-bold text-amber-800">
+                            {formatoClp(saldo.saldoClp)}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {caja.saldosPendientes.map((saldo) => (
-                          <tr key={saldo.ordenId}>
-                            <td className="font-semibold">N° {saldo.numeroOrden}</td>
-                            <td className="text-xs">{saldo.clienteNombre}</td>
-                            <td className="text-xs">{ETIQUETAS_ESTADO[saldo.estado] ?? saldo.estado}</td>
-                            <td className="text-xs">{formatoFecha(saldo.fechaPrometida)}</td>
-                            <td className="text-right font-bold text-amber-800">
-                              {formatoClp(saldo.saldoClp)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
