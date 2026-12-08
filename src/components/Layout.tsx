@@ -5,7 +5,6 @@ import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
 import SelectorSucursal from './SelectorSucursal'
 import ResumenSuscripcion from './ResumenSuscripcion'
-import ModalCambiarPassword from './ModalCambiarPassword'
 import BuscadorGlobal from './BuscadorGlobal'
 import BotonSoporte from './BotonSoporte'
 import { Isotipo } from './Marca'
@@ -95,7 +94,6 @@ const Layout = () => {
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [confirmarAuditoria, setConfirmarAuditoria] = useState(false)
-  const [cambiarPassword, setCambiarPassword] = useState(false)
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
   const [boletasActivas, setBoletasActivas] = useState(false)
 
@@ -247,16 +245,6 @@ const Layout = () => {
         <div className="mt-2 flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setCambiarPassword(true)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Cambiar contraseña"
-            title="Cambiar contraseña"
-          >
-            <IconoCandado className="h-3.5 w-3.5" />
-            Contraseña
-          </button>
-          <button
-            type="button"
             onClick={salir}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
             aria-label="Salir"
@@ -357,14 +345,6 @@ const Layout = () => {
                 aria-label="Buscar en el sistema"
               >
                 <IconoBuscar className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCambiarPassword(true)}
-                className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Cambiar contraseña"
-              >
-                <IconoCandado className="h-4 w-4" />
               </button>
               <button
                 type="button"
@@ -475,11 +455,6 @@ const Layout = () => {
       </Modal>
 
       <BuscadorGlobal abierto={buscadorAbierto} onCerrar={() => setBuscadorAbierto(false)} />
-
-      <ModalCambiarPassword
-        abierto={cambiarPassword}
-        onCerrar={() => setCambiarPassword(false)}
-      />
     </div>
   )
 }
