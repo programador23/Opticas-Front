@@ -1,4 +1,4 @@
-﻿import { descargar, solicitar, solicitarFormulario } from './clienteHttp'
+import { descargar, solicitar, solicitarFormulario } from './clienteHttp'
 
 export interface DatosTributarios {
   razonSocial: string
@@ -128,9 +128,6 @@ export const boletasDeOrden = (ordenId: number) =>
 /** Listado paginado de boletas de la optica, del mas reciente al mas antiguo. */
 export const listarDocumentos = (pagina = 0, tamano = 20) =>
   solicitar<PaginaDocumentos>(`/api/documentos?pagina=${pagina}&tamano=${tamano}`)
-
-export const obtenerDocumento = (id: number) =>
-  solicitar<DocumentoTributario>(`/api/documentos/${id}`)
 
 export const actualizarEstadoDocumento = (id: number) =>
   solicitar<DocumentoTributario>(`/api/documentos/${id}/estado`, undefined, { metodo: 'POST' })

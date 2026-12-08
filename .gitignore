@@ -75,3 +75,6 @@ tsconfig.tsbuildinfo
 
 # dataconnect generated files
 .dataconnect
+
+# Artefactos de build: los genera npm run build en CI y en Docker
+dist/

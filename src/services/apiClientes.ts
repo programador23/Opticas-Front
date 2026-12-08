@@ -30,12 +30,6 @@ export const autenticarConGoogle = (idToken: string) =>
 
 export const sesionActual = () => solicitar<Sesion>('/api/auth/sesion')
 
-export const cambiarPasswordPropia = (passwordActual: string, passwordNueva: string) =>
-  solicitar<void>('/api/auth/password', undefined, {
-    metodo: 'PUT',
-    cuerpo: { passwordActual, passwordNueva },
-  })
-
 export const cambiarOptica = (opticaId: number) =>
   solicitar<RespuestaLogin>('/api/auth/optica', undefined, {
     metodo: 'POST',
