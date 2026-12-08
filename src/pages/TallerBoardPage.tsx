@@ -236,11 +236,12 @@ const TallerBoardPage = () => {
                             </button>
                           )}
                           <div className="flex flex-wrap gap-1">
-                            {/* Una cotizacion no se cobra desde el taller: si el
-                                cliente acepta, se confirma la venta en el meson. */}
+                            {/* El cobro del taller cierra la venta: registra el
+                                pago y entrega la orden en un solo paso. Por eso
+                                solo aparece en LISTO_PARA_ENTREGA; en estados
+                                anteriores el abono se registra en el meson. */}
                             {orden.saldoClp > 0 &&
-                              orden.estado !== 'ENTREGADO' &&
-                              orden.estado !== 'COTIZACION' && (
+                              orden.estado === 'LISTO_PARA_ENTREGA' && (
                                 <button
                                   type="button"
                                   className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
