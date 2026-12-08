@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Sesion } from '../lib/tipos'
 import { aplicarColorMarca } from '../lib/paleta'
 import { autenticar, autenticarConGoogle, cambiarOptica, sesionActual } from '../services/apiClientes'
+import { cambiarSucursal } from '../services/apiSucursales'
 import { guardarSesion, leerSesion, leerToken, limpiarSesion } from '../services/sesion'
 
 interface ContextoSesionValor {
@@ -12,6 +13,7 @@ interface ContextoSesionValor {
   iniciar: (email: string, password: string) => Promise<void>
   iniciarConGoogle: (idToken: string) => Promise<void>
   seleccionarOptica: (opticaId: number) => Promise<void>
+  seleccionarSucursal: (sucursalId: number) => Promise<void>
   refrescar: () => Promise<void>
   cerrar: () => void
 }
@@ -57,6 +59,15 @@ export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
     setSesion(respuesta.sesion)
   }, [])
 
+  const seleccionarSucursal = useCallback(async (sucursalId: number) => {
+    const respuesta = await cambiarSucursal(sucursalId)
+    if (!respuesta?.token || !respuesta.sesion) {
+      throw new Error('La respuesta del servidor no es válida. Intente nuevamente.')
+    }
+    guardarSesion(respuesta.token, respuesta.sesion)
+    setSesion(respuesta.sesion)
+  }, [])
+
   const cerrar = useCallback(() => {
     limpiarSesion()
     setSesion(null)
@@ -95,10 +106,11 @@ export const ProveedorSesion = ({ children }: { children: ReactNode }) => {
       iniciar,
       iniciarConGoogle,
       seleccionarOptica,
+      seleccionarSucursal,
       refrescar,
       cerrar,
     }),
-    [sesion, iniciar, iniciarConGoogle, seleccionarOptica, refrescar, cerrar],
+    [sesion, iniciar, iniciarConGoogle, seleccionarOptica, seleccionarSucursal, refrescar, cerrar],
   )
 
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>

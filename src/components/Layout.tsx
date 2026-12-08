@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useSesion } from '../lib/SesionContexto'
 import { useLogoOptica } from '../lib/useLogoOptica'
 import SelectorOptica from './SelectorOptica'
+import SelectorSucursal from './SelectorSucursal'
 import ResumenSuscripcion from './ResumenSuscripcion'
 import ModalCambiarPassword from './ModalCambiarPassword'
 import BuscadorGlobal from './BuscadorGlobal'
@@ -283,6 +284,9 @@ const Layout = () => {
           {sesion?.opticaNombre ?? 'Enfoca'}
         </p>
       )}
+      <div className="mt-2 border-t border-slate-200 pt-2">
+        <SelectorSucursal />
+      </div>
     </div>
   )
 

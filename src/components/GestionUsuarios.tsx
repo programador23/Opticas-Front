@@ -12,8 +12,9 @@ import {
 import type { LimiteUsuarios } from '../services/apiClientes'
 import { ErrorApi } from '../services/clienteHttp'
 import { listarProfesionales } from '../services/apiAgenda'
+import { listarSucursales } from '../services/apiSucursales'
 import type { Profesional } from '../services/apiAgenda'
-import type { Optica, Rol, RolAsignable, Usuario } from '../lib/tipos'
+import type { Optica, Rol, RolAsignable, Sucursal, Usuario } from '../lib/tipos'
 
 interface Props {
   abierto: boolean
@@ -28,6 +29,7 @@ interface FormularioUsuario {
   rol: RolAsignable
   profesionalId: number | null
   atiende: boolean
+  sucursalId: number | null
   activo: boolean
 }
 
@@ -38,6 +40,7 @@ const formularioVacio: FormularioUsuario = {
   rol: 'VENDEDOR',
   profesionalId: null,
   atiende: false,
+  sucursalId: null,
   activo: true,
 }
 
@@ -53,6 +56,7 @@ const etiquetaRol = (rol: Rol) =>
 const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
   const [profesionales, setProfesionales] = useState<Profesional[]>([])
+  const [sucursales, setSucursales] = useState<Sucursal[]>([])
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [formulario, setFormulario] = useState<FormularioUsuario | null>(null)
@@ -91,6 +95,13 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
       .catch(() => setProfesionales([]))
   }, [abierto, optica])
 
+  useEffect(() => {
+    if (!abierto || !optica) return
+    listarSucursales(optica.id, true)
+      .then(setSucursales)
+      .catch(() => setSucursales([]))
+  }, [abierto, optica])
+
   const cerrar = () => {
     setFormulario(null)
     setUsuarioEnEdicion(null)
@@ -123,6 +134,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
             : 'VENDEDOR',
       profesionalId: usuario.profesionalId,
       atiende: usuario.profesionalId != null,
+      sucursalId: usuario.sucursalId,
       activo: usuario.activo,
     })
     setErrorFormulario(null)
@@ -145,6 +157,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           rol: formulario.rol,
           profesionalId: formulario.atiende ? formulario.profesionalId : null,
           atiende: formulario.atiende,
+          sucursalId: formulario.sucursalId,
           activo: formulario.activo,
         })
         setAviso(`Usuario "${actualizado.nombre}" actualizado correctamente`)
@@ -156,6 +169,7 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
           rol: formulario.rol,
           profesionalId: formulario.atiende ? formulario.profesionalId : null,
           atiende: formulario.atiende,
+          sucursalId: formulario.sucursalId,
         })
         setAviso(`Usuario "${creado.nombre}" creado correctamente`)
       }
@@ -460,14 +474,43 @@ const GestionUsuarios = ({ abierto, optica, onCerrar }: Props) => {
             </div>
           )}
 
+          {sucursales.length > 1 && (
+            <div>
+              <label className="etiqueta" htmlFor="usuario-sucursal">
+                Sucursal
+              </label>
+              <select
+                id="usuario-sucursal"
+                className="campo"
+                value={formulario.sucursalId ?? ''}
+                onChange={(evento) =>
+                  actualizar(
+                    'sucursalId',
+                    evento.target.value === '' ? null : Number(evento.target.value),
+                  )
+                }
+              >
+                <option value="">Casa matriz</option>
+                {sucursales.map((sucursal) => (
+                  <option key={sucursal.id} value={sucursal.id}>
+                    {sucursal.nombre}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-slate-500">
+                El vendedor y el tecnólogo operan siempre en esta sucursal. El
+                administrador puede cambiarla desde el selector de la barra lateral.
+              </p>
+            </div>
+          )}
+
           {usuarioEnEdicion && (
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
                 checked={formulario.activo}
                 onChange={(evento) => actualizar('activo', evento.target.checked)}
-              />
-              Usuario activo
+              />              Usuario activo
             </label>
           )}
 

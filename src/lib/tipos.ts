@@ -33,6 +33,7 @@ export interface Sesion {
   opticaColor: string | null
   opticaLogoHash: string | null
   profesionalId: number | null
+  sucursalId: number | null
 }
 
 export interface Optica {
@@ -102,6 +103,8 @@ export interface Usuario {
   opticaNombre: string | null
   profesionalId: number | null
   profesionalNombre: string | null
+  /** Sucursal donde opera. Nulo = casa matriz. */
+  sucursalId: number | null
   /** Cuenta que creo la optica: no se puede eliminar. */
   administradorOriginal: boolean
   creadoEn: string
@@ -116,6 +119,7 @@ export interface SolicitudUsuario {
   rol: RolAsignable
   profesionalId?: number | null
   atiende?: boolean
+  sucursalId?: number | null
 }
 
 export interface SolicitudActualizacionUsuario {
@@ -124,6 +128,7 @@ export interface SolicitudActualizacionUsuario {
   rol: RolAsignable
   profesionalId?: number | null
   atiende?: boolean
+  sucursalId?: number | null
   activo: boolean
 }
 

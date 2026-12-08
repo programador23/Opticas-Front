@@ -1,5 +1,13 @@
 import { solicitar, solicitarLista } from './clienteHttp'
+import type { RespuestaLogin } from '../lib/tipos'
 import type { SolicitudSucursal, Sucursal } from '../lib/tipos'
+
+/** Cambia la sucursal activa del admin o del master. Devuelve un token nuevo. */
+export const cambiarSucursal = (sucursalId: number) =>
+  solicitar<RespuestaLogin>('/api/auth/sucursal', undefined, {
+    metodo: 'POST',
+    cuerpo: { sucursalId },
+  })
 
 /** Sucursales de una optica. El master puede ver cualquiera. */
 export const listarSucursales = (opticaId: number, soloActivas = false) =>
