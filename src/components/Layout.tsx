@@ -9,7 +9,7 @@ import BuscadorGlobal from './BuscadorGlobal'
 import BotonSoporte from './BotonSoporte'
 import { Isotipo } from './Marca'
 import { Modal } from './Comunes'
-import { obtenerEstadoTributario } from '../services/apiDte'
+import { obtenerDisponibilidadBoletas } from '../services/apiDte'
 import {
   IconoAgenda,
   IconoAjustes,
@@ -103,8 +103,8 @@ const Layout = () => {
       setBoletasActivas(false)
       return
     }
-    obtenerEstadoTributario()
-      .then((estado) => setBoletasActivas(estado.datos?.boletasHabilitadas === true))
+    obtenerDisponibilidadBoletas()
+      .then((estado) => setBoletasActivas(estado.habilitadas === true))
       .catch(() => setBoletasActivas(false))
   }, [sesion?.opticaId])
 

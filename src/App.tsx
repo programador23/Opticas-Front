@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSesion } from './lib/SesionContexto'
 import { Cargando } from './components/Comunes'
-import { obtenerEstadoTributario } from './services/apiDte'
+import { obtenerDisponibilidadBoletas } from './services/apiDte'
 import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import MesonPage from './pages/MesonPage'
@@ -64,8 +64,8 @@ const RutaConBoletas = ({ children }: { children: ReactNode }) => {
   const [activas, setActivas] = useState<boolean | null>(null)
 
   useEffect(() => {
-    obtenerEstadoTributario()
-      .then((estado) => setActivas(estado.datos?.boletasHabilitadas === true))
+    obtenerDisponibilidadBoletas()
+      .then((estado) => setActivas(estado.habilitadas === true))
       .catch(() => setActivas(false))
   }, [])
 

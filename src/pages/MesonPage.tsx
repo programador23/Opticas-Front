@@ -5,7 +5,7 @@ import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaForm from '../components/RecetaForm'
 import { Aviso, Cargando, MensajeError } from '../components/Comunes'
 import ModalBoleta from '../components/ModalBoleta'
-import { obtenerEstadoTributario } from '../services/apiDte'
+import { obtenerDisponibilidadBoletas } from '../services/apiDte'
 import { IconoBasura } from '../components/Iconos'
 import { formatoClp, hoyIso } from '../lib/formato'
 import { validarReceta } from '../lib/receta'
@@ -85,8 +85,8 @@ const MesonPage = () => {
   const [boletasActivas, setBoletasActivas] = useState(false)
 
   useEffect(() => {
-    obtenerEstadoTributario()
-      .then((estado) => setBoletasActivas(estado.datos?.boletasHabilitadas === true))
+    obtenerDisponibilidadBoletas()
+      .then((estado) => setBoletasActivas(estado.habilitadas === true))
       .catch(() => setBoletasActivas(false))
   }, [])
 

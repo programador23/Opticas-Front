@@ -67,6 +67,14 @@ export interface PaginaDocumentos {
 export const obtenerEstadoTributario = () =>
   solicitar<EstadoTributario>('/api/mi-optica/tributario')
 
+/**
+ * Disponibilidad del modulo de boletas para cualquier rol de mostrador. El
+ * estado tributario completo es solo del administrador, pero el vendedor
+ * necesita saber si debe ofrecer la emision al cobrar.
+ */
+export const obtenerDisponibilidadBoletas = () =>
+  solicitar<{ habilitadas: boolean }>('/api/mi-optica/boletas-habilitadas')
+
 export const guardarDatosTributarios = (datos: Omit<DatosTributarios, 'certificadoEn'>) =>
   solicitar<EstadoTributario>('/api/mi-optica/tributario', undefined, {
     metodo: 'PUT',

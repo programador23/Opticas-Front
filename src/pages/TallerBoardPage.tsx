@@ -12,7 +12,7 @@ import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
 import { ErrorApi } from '../services/clienteHttp'
 import ModalBoleta from '../components/ModalBoleta'
-import { obtenerEstadoTributario } from '../services/apiDte'
+import { obtenerDisponibilidadBoletas } from '../services/apiDte'
 
 const COLUMNAS: EstadoOrden[] = [
   'COTIZACION',
@@ -54,8 +54,8 @@ const TallerBoardPage = () => {
 
   // El boton de boleta solo existe si la optica activo el modulo en Ajustes.
   useEffect(() => {
-    obtenerEstadoTributario()
-      .then((estado) => setBoletasActivas(estado.datos?.boletasHabilitadas === true))
+    obtenerDisponibilidadBoletas()
+      .then((estado) => setBoletasActivas(estado.habilitadas === true))
       .catch(() => setBoletasActivas(false))
   }, [])
 
