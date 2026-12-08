@@ -9,6 +9,11 @@ export interface DatosTributarios {
   comuna: string
   boletasCertificadas: boolean
   boletasHabilitadas: boolean
+  boletasVerificadas: boolean
+  verificadoEn: string | null
+  pruebaFolio: number | null
+  pruebaEstado: string | null
+  pruebaMensaje: string | null
   certificadoEn: string | null
 }
 
@@ -75,7 +80,24 @@ export const obtenerEstadoTributario = () =>
 export const obtenerDisponibilidadBoletas = () =>
   solicitar<{ habilitadas: boolean }>('/api/mi-optica/boletas-habilitadas')
 
-export const guardarDatosTributarios = (datos: Omit<DatosTributarios, 'certificadoEn'>) =>
+/**
+ * Emite una boleta de prueba. Es el ultimo paso antes de habilitar la emision
+ * real: si el SII la acepta, la optica queda verificada.
+ */
+export const probarEmisionBoletas = () =>
+  solicitar<EstadoTributario>('/api/mi-optica/prueba', undefined, { metodo: 'POST' })
+
+export const guardarDatosTributarios = (
+  datos: Omit<
+    DatosTributarios,
+    | 'certificadoEn'
+    | 'boletasVerificadas'
+    | 'verificadoEn'
+    | 'pruebaFolio'
+    | 'pruebaEstado'
+    | 'pruebaMensaje'
+  >,
+) =>
   solicitar<EstadoTributario>('/api/mi-optica/tributario', undefined, {
     metodo: 'PUT',
     cuerpo: datos,

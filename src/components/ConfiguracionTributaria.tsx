@@ -5,6 +5,7 @@ import {
   descargarFolios,
   guardarDatosTributarios,
   obtenerEstadoTributario,
+  probarEmisionBoletas,
   quitarCertificado,
   subirCertificado,
   type EstadoTributario,
@@ -44,6 +45,9 @@ const ConfiguracionTributaria = () => {
   const [descargandoFolios, setDescargandoFolios] = useState(false)
   const [errorFolios, setErrorFolios] = useState<string | null>(null)
   const [cantidadFolios, setCantidadFolios] = useState(100)
+
+  const [probando, setProbando] = useState(false)
+  const [errorPrueba, setErrorPrueba] = useState<string | null>(null)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -187,11 +191,35 @@ const ConfiguracionTributaria = () => {
     }
   }
 
+  const ejecutarPrueba = async () => {
+    setErrorPrueba(null)
+    setAviso(null)
+    setProbando(true)
+    try {
+      const actualizado = await probarEmisionBoletas()
+      setEstado(actualizado)
+      if (actualizado.datos?.boletasVerificadas) {
+        setAviso('El SII aceptó la boleta de prueba. Las boletas quedan habilitadas.')
+      } else {
+        setErrorPrueba(
+          actualizado.datos?.pruebaMensaje ?? 'El SII no aceptó la boleta de prueba.',
+        )
+      }
+    } catch (ex) {
+      setErrorPrueba(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible ejecutar la prueba',
+      )
+    } finally {
+      setProbando(false)
+    }
+  }
+
   if (cargando) return <Cargando texto="Cargando configuración tributaria…" />
   if (error != null) return <MensajeError error={error} onReintentar={cargar} />
 
   const certificado = estado?.certificado
   const folios = estado?.folios
+  const datos = estado?.datos
 
   return (
     <section className="tarjeta rounded-2xl p-5">
@@ -249,7 +277,9 @@ const ConfiguracionTributaria = () => {
       )}
       {estado?.puedeEmitir && (
         <Aviso tipo="exito">
-          Configuración completa. Quedan {folios?.disponibles ?? 0} folios disponibles.
+          <strong>Boletas aprobadas.</strong> El SII aceptó la prueba de emisión
+          {datos?.verificadoEn && ` el ${formatoFecha(datos.verificadoEn.slice(0, 10))}`}.
+          Quedan {folios?.disponibles ?? 0} folios disponibles.
         </Aviso>
       )}
 
@@ -490,6 +520,39 @@ const ConfiguracionTributaria = () => {
               </p>
             )}
           </div>
+        )}
+      </div>
+
+      <div className="mt-6 border-t border-slate-100 pt-5">
+        <h3 className="mb-1 text-sm font-semibold text-slate-900">Prueba de emisión</h3>
+        <p className="mb-3 text-sm text-slate-600">
+          Emite una boleta de prueba al SII. Si la acepta, las boletas quedan habilitadas
+          para tu óptica. Consume un folio real del CAF cargado.
+        </p>
+        {errorPrueba && (
+          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            {errorPrueba}
+          </p>
+        )}
+        {datos?.pruebaEstado === 'RECHAZADO' && datos.pruebaMensaje && (
+          <Aviso tipo="alerta">
+            <strong>La prueba falló:</strong> {datos.pruebaMensaje}
+          </Aviso>
+        )}
+        <div className="flex justify-end">
+          <BotonCargando
+            type="button"
+            cargando={probando}
+            texto="Generar boleta de prueba"
+            textoCargando="Enviando al SII…"
+            onClick={ejecutarPrueba}
+            disabled={!certificado?.cargado || (folios?.disponibles ?? 0) <= 0}
+          />
+        </div>
+        {(!certificado?.cargado || (folios?.disponibles ?? 0) <= 0) && (
+          <p className="mt-2 text-xs text-slate-500">
+            Cargue el certificado y descargue folios antes de probar la emisión.
+          </p>
         )}
       </div>
       </fieldset>
