@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Modal } from './Comunes'
 import { formatoClp } from '../lib/formato'
+import { impresionAutomaticaActiva, imprimirTicket } from '../lib/ticket'
 import { useSesion } from '../lib/SesionContexto'
 import {
   anularBoleta,
@@ -43,6 +44,7 @@ export default function ModalBoleta({
   const [emitiendo, setEmitiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [descargandoPdf, setDescargandoPdf] = useState<number | null>(null)
+  const [imprimiendo, setImprimiendo] = useState<number | null>(null)
   const [anulando, setAnulando] = useState<DocumentoTributario | null>(null)
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
   const [errorAnulacion, setErrorAnulacion] = useState<string | null>(null)
@@ -73,11 +75,36 @@ export default function ModalBoleta({
       onAviso?.(
         `Boleta folio ${documento.folio} emitida y enviada al SII. Estado: ${documento.estado}.`,
       )
+      // La boleta se imprime sola al cobrar: el cliente la espera en el meson.
+      // Si falla, la emision ya quedo hecha y el boton Imprimir sigue a mano.
+      if (impresionAutomaticaActiva()) {
+        try {
+          await imprimirTicketDeOrden(documento)
+        } catch {
+          setError(
+            `La boleta folio ${documento.folio} se emitió, pero no se pudo imprimir. ` +
+              'Use el botón Imprimir para reintentar.',
+          )
+        }
+      }
     } catch (ex) {
       setError(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible emitir la boleta')
     } finally {
       setEmitiendo(false)
     }
+  }
+
+  /**
+   * Imprime el ticket de la boleta con el formato del SII.
+   *
+   * <p>El ticket lo arma el backend como imagen monocroma de 203 dpi: ahi el
+   * timbre electronico se dibuja en puntos enteros del cabezal y sale nitido.
+   * Armarlo en el navegador hacia que el PDF417 se antialiaseara hasta
+   * volverse ilegible.
+   */
+  const imprimirTicketDeOrden = async (documento: DocumentoTributario) => {
+    if (ordenId == null) return
+    await imprimirTicket(ordenId, documento.id)
   }
 
   const descargarPdf = async (documentoId: number) => {
@@ -90,6 +117,19 @@ export default function ModalBoleta({
       setError(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible descargar el PDF')
     } finally {
       setDescargandoPdf(null)
+    }
+  }
+
+  /** Manda la boleta a la termica con el ticket de 72 mm del backend. */
+  const imprimir = async (documento: DocumentoTributario) => {
+    setImprimiendo(documento.id)
+    setError(null)
+    try {
+      await imprimirTicketDeOrden(documento)
+    } catch (ex) {
+      setError(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible imprimir la boleta')
+    } finally {
+      setImprimiendo(null)
     }
   }
 
@@ -179,15 +219,35 @@ export default function ModalBoleta({
                   {documento.respuestaSii && (
                     <p className="mt-1 text-xs text-slate-400">{documento.respuestaSii}</p>
                   )}
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      className="text-xs font-semibold text-brand-700 hover:underline"
-                      onClick={() => void descargarPdf(documento.id)}
-                      disabled={descargandoPdf === documento.id}
-                    >
-                      {descargandoPdf === documento.id ? 'Generando…' : 'Descargar PDF'}
-                    </button>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        className="boton-mini"
+                        onClick={() => void imprimir(documento)}
+                        disabled={imprimiendo === documento.id || !documento.trackId}
+                        title={
+                          documento.trackId
+                            ? 'Imprimir en térmica de 80 mm'
+                            : 'El documento aún no fue enviado al SII'
+                        }
+                      >
+                        {imprimiendo === documento.id ? 'Preparando…' : 'Imprimir 80 mm'}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-brand-700 hover:underline disabled:text-slate-400 disabled:hover:no-underline"
+                        onClick={() => void descargarPdf(documento.id)}
+                        disabled={descargandoPdf === documento.id || !documento.tieneSobre}
+                        title={
+                          documento.tieneSobre
+                            ? 'Descargar la representación impresa con el timbre electrónico'
+                            : 'Este documento se emitió antes de guardar el sobre de envío: su PDF no se puede generar'
+                        }
+                      >
+                        {descargandoPdf === documento.id ? 'Generando…' : 'Descargar PDF'}
+                      </button>
+                    </div>
                     {esAdmin &&
                       documento.tipoDte === 39 &&
                       documento.estado === 'ACEPTADO' && (

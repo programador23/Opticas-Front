@@ -4,8 +4,8 @@ import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaForm from '../components/RecetaForm'
 import { Aviso, Cargando, MensajeError } from '../components/Comunes'
-import ModalBoleta from '../components/ModalBoleta'
-import { obtenerDisponibilidadBoletas } from '../services/apiDte'
+import { emitirBoleta, obtenerDisponibilidadBoletas } from '../services/apiDte'
+import { imprimirTicket } from '../lib/ticket'
 import { IconoBasura } from '../components/Iconos'
 import { formatoClp, hoyIso } from '../lib/formato'
 import { validarReceta } from '../lib/receta'
@@ -81,7 +81,6 @@ const MesonPage = () => {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
-  const [boletaOrden, setBoletaOrden] = useState<Orden | null>(null)
   const [boletasActivas, setBoletasActivas] = useState(false)
 
   useEffect(() => {
@@ -330,6 +329,51 @@ const MesonPage = () => {
     },
   ])
 
+  /**
+   * Imprime el ticket de la venta recien confirmada.
+   *
+   * <p>Si la optica tiene las boletas configuradas se emite la boleta ante el
+   * SII y se imprime el formato de boleta electronica. Si no, o si la emision
+   * falla, se imprime el comprobante no fiscal: el cliente se va con un
+   * respaldo del pago y la boleta se puede emitir despues desde el listado.
+   */
+  const imprimirTicketDeVenta = async (orden: Orden) => {
+    if (boletasActivas && orden.saldoClp <= 0) {
+      try {
+        const documento = await emitirBoleta(orden.id)
+        await imprimirTicket(orden.id, documento.id)
+        setExito(
+          `Venta confirmada: orden N° ${orden.numeroOrden}. ` +
+            `Boleta folio ${documento.folio} emitida y enviada al SII.`,
+        )
+        return
+      } catch (ex) {
+        const motivo =
+          ex instanceof ErrorApi ? ex.mensaje : 'no fue posible emitir la boleta'
+        // El mensaje se arma despues de intentar el comprobante no fiscal: si se
+        // anunciara antes, diria que se imprimio algo que todavia no salio.
+        try {
+          await imprimirTicket(orden.id)
+          setError(
+            `La venta quedó registrada, pero ${motivo}. ` +
+              'Se imprimió un comprobante no fiscal; emita la boleta desde Boletas.',
+          )
+        } catch {
+          setError(
+            `La venta quedó registrada, pero ${motivo} y tampoco se pudo imprimir ` +
+              'el comprobante. Emita la boleta desde Boletas.',
+          )
+        }
+        return
+      }
+    }
+    try {
+      await imprimirTicket(orden.id)
+    } catch {
+      setError('La venta quedó registrada, pero no se pudo imprimir el comprobante.')
+    }
+  }
+
   const guardar = async (tipo: 'cotizacion' | 'confirmar') => {
     const solicitud = construirSolicitud()
     if (!solicitud) return
@@ -339,16 +383,18 @@ const MesonPage = () => {
     try {
       const orden =
         tipo === 'cotizacion' ? await cotizarOrden(solicitud) : await confirmarOrden(solicitud)
-      setExito(
-        tipo === 'cotizacion'
-          ? `Cotización N° ${orden.numeroOrden} guardada (sin descontar stock ni folio).`
-          : `Venta confirmada: orden N° ${orden.numeroOrden} con folio MINSAL ${orden.folioLibro ?? '—'}. Saldo: ${formatoClp(orden.saldoClp)}`,
-      )
-      // La boleta se emite al cobrar, no al entregar: se ofrece aqui mismo.
-      // Solo si la optica tiene las boletas activadas y la orden quedo pagada.
-      setBoletaOrden(
-        tipo === 'confirmar' && boletasActivas && orden.saldoClp <= 0 ? orden : null,
-      )
+      if (tipo === 'cotizacion') {
+        setExito(
+          `Cotización N° ${orden.numeroOrden} guardada (sin descontar stock ni folio).`,
+        )
+      } else {
+        setExito(
+          `Venta confirmada: orden N° ${orden.numeroOrden} con folio MINSAL ${orden.folioLibro ?? '—'}. Saldo: ${formatoClp(orden.saldoClp)}`,
+        )
+        // El ticket se imprime al cobrar, no al entregar. La boleta se emite
+        // aqui mismo cuando la optica la tiene configurada.
+        await imprimirTicketDeVenta(orden)
+      }
       setLineas([])
       setPagos([])
       setDescuento(0)
@@ -870,18 +916,6 @@ const MesonPage = () => {
           </section>
         </aside>
       </div>
-
-      <ModalBoleta
-        ordenId={boletaOrden?.id ?? null}
-        numeroOrden={boletaOrden?.numeroOrden ?? null}
-        clienteNombre={boletaOrden?.clienteNombre ?? null}
-        totalClp={boletaOrden?.totalClp ?? 0}
-        onCerrar={() => setBoletaOrden(null)}
-        onAviso={(mensaje) => {
-          setBoletaOrden(null)
-          setExito(mensaje)
-        }}
-      />
     </div>
   )
 }

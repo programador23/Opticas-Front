@@ -11,6 +11,7 @@ import {
   type EstadoTributario,
 } from '../services/apiDte'
 import { ErrorApi } from '../services/clienteHttp'
+import { guardarImpresionAutomatica, impresionAutomaticaActiva } from '../lib/ticket'
 
 const vacio = {
   razonSocial: '',
@@ -48,6 +49,8 @@ const ConfiguracionTributaria = () => {
 
   const [probando, setProbando] = useState(false)
   const [errorPrueba, setErrorPrueba] = useState<string | null>(null)
+
+  const [imprimirAlEmitir, setImprimirAlEmitir] = useState(impresionAutomaticaActiva)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -263,6 +266,40 @@ const ConfiguracionTributaria = () => {
           los datos tributarios, el certificado y los folios.
         </Aviso>
       )}
+
+      <div className="mt-4 flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">Imprimir al emitir</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Envía la boleta a la térmica de 80 mm apenas se emite, sin pasar por el diálogo
+            de impresión. Se guarda en este equipo, no en la óptica.
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Con la térmica conectada por USB se imprime directo, sin diálogo. Sin ella se abre
+            el diálogo del navegador.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={imprimirAlEmitir}
+          aria-label="Imprimir la boleta al emitir"
+          onClick={() => {
+            const nuevo = !imprimirAlEmitir
+            setImprimirAlEmitir(nuevo)
+            guardarImpresionAutomatica(nuevo)
+          }}
+          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+            imprimirAlEmitir ? 'bg-brand-700' : 'bg-slate-300'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+              imprimirAlEmitir ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </button>
+      </div>
 
       <fieldset
         disabled={!formulario.boletasHabilitadas}

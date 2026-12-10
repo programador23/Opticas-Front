@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import { formatoClp, formatoFechaHora } from '../lib/formato'
+import { imprimirTicket } from '../lib/ticket'
 import { useSesion } from '../lib/SesionContexto'
 import {
   actualizarEstadoDocumento,
@@ -52,6 +53,7 @@ const BoletasPage = () => {
   const [aviso, setAviso] = useState<string | null>(null)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
   const [descargando, setDescargando] = useState<number | null>(null)
+  const [imprimiendo, setImprimiendo] = useState<number | null>(null)
   const [consultando, setConsultando] = useState<number | null>(null)
   const [anulando, setAnulando] = useState<DocumentoTributario | null>(null)
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
@@ -81,6 +83,32 @@ const BoletasPage = () => {
       )
     } finally {
       setDescargando(null)
+    }
+  }
+
+  /**
+   * Reimprime una boleta en la termica. Sirve para la copia que pide el
+   * cliente o para recuperar una impresion que salio mal.
+   *
+   * <p>El ticket lo arma el backend como imagen monocroma con el timbre
+   * electronico dibujado en puntos enteros del cabezal. El PDF firmado de
+   * SimpleAPI sigue disponible en el boton "PDF" para el respaldo tributario.
+   */
+  const imprimir = async (documento: DocumentoTributario) => {
+    if (documento.ordenId == null) {
+      setErrorAccion('Esta boleta no tiene una orden asociada para reimprimir')
+      return
+    }
+    setErrorAccion(null)
+    setImprimiendo(documento.id)
+    try {
+      await imprimirTicket(documento.ordenId, documento.id)
+    } catch (ex) {
+      setErrorAccion(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible imprimir la boleta',
+      )
+    } finally {
+      setImprimiendo(null)
     }
   }
 
@@ -232,8 +260,26 @@ const BoletasPage = () => {
                         <button
                           type="button"
                           className="text-xs font-semibold text-brand-700 hover:underline disabled:text-slate-400"
+                          onClick={() => void imprimir(documento)}
+                          disabled={imprimiendo === documento.id || !documento.trackId}
+                          title={
+                            documento.trackId
+                              ? 'Imprimir en térmica de 80 mm'
+                              : 'El documento aún no fue enviado al SII'
+                          }
+                        >
+                          {imprimiendo === documento.id ? 'Preparando…' : 'Imprimir'}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-brand-700 hover:underline disabled:text-slate-400"
                           onClick={() => void descargarPdf(documento)}
-                          disabled={descargando === documento.id}
+                          disabled={descargando === documento.id || !documento.tieneSobre}
+                          title={
+                            documento.tieneSobre
+                              ? 'Descargar la representación impresa con el timbre electrónico'
+                              : 'Emitido antes de guardar el sobre de envío: el PDF no se puede generar'
+                          }
                         >
                           {descargando === documento.id ? 'Generando…' : 'PDF'}
                         </button>
