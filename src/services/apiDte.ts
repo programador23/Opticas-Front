@@ -39,6 +39,8 @@ export interface EstadoTributario {
   datos: DatosTributarios | null
   certificado: CertificadoTributario
   folios: FoliosTributarios
+  /** Hay un plan pagado vigente: la prueba gratuita no habilita boletas. */
+  planPagado: boolean
 }
 
 export interface DocumentoTributario {
@@ -139,6 +141,20 @@ export const actualizarEstadoDocumento = (id: number) =>
 
 export const descargarPdfBoleta = (id: number) =>
   descargar(`/api/documentos/${id}/pdf`)
+
+/**
+ * Vista previa del ticket armada por el backend.
+ *
+ * <p>Es la misma imagen que se manda a la termica, con datos de ejemplo. Se
+ * pide como blob porque la ruta exige el token en la cabecera Authorization,
+ * que un `<img src>` no envia.
+ *
+ * @param conTimbre true para la boleta electronica, false para el comprobante
+ */
+export const vistaPreviaTicket = async (conTimbre: boolean): Promise<string> => {
+  const { blob } = await descargar(`/api/mi-optica/ticket.png?timbre=${conTimbre}`)
+  return URL.createObjectURL(blob)
+}
 
 /** Anula una boleta emitiendo una nota de credito. Solo el administrador. */
 export const anularBoleta = (id: number, motivo: string) =>

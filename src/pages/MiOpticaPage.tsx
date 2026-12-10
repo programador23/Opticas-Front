@@ -14,6 +14,7 @@ import {
 } from '../services/apiMiOptica'
 import ImportarClientes from '../components/ImportarClientes'
 import ConfiguracionTributaria from '../components/ConfiguracionTributaria'
+import VistaPreviaTicket from '../components/VistaPreviaTicket'
 
 const formularioVacio: SolicitudMiOptica = {
   nombre: '',
@@ -580,6 +581,7 @@ const MiOpticaPage = () => {
           className="grid gap-5"
         >
           <ConfiguracionTributaria />
+          <VistaPreviaTicket />
         </div>
       )}
 

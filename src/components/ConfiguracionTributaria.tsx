@@ -223,6 +223,9 @@ const ConfiguracionTributaria = () => {
   const certificado = estado?.certificado
   const folios = estado?.folios
   const datos = estado?.datos
+  // El modulo entero depende de un plan pagado: la prueba de 14 dias no incluye
+  // facturacion electronica porque consume folios del SII y cuota de SimpleAPI.
+  const sinPlan = estado != null && !estado.planPagado
 
   return (
     <section className="tarjeta rounded-2xl p-5">
@@ -232,8 +235,20 @@ const ConfiguracionTributaria = () => {
         el sistema opera normalmente, pero no puede emitir boletas.
       </p>
 
+      {sinPlan && (
+        <Aviso tipo="alerta">
+          <strong>Necesitas un plan activo.</strong> La facturación electrónica no está
+          incluida en la prueba gratuita de 14 días, porque consume folios del SII y cuota de
+          SimpleAPI. Activa tu plan para configurar y emitir boletas.
+        </Aviso>
+      )}
+
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
 
+      <div
+        className={sinPlan ? 'pointer-events-none select-none opacity-40' : undefined}
+        aria-hidden={sinPlan || undefined}
+      >
       <div className="mb-4 flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">Emitir boletas electrónicas</p>
@@ -593,6 +608,7 @@ const ConfiguracionTributaria = () => {
         )}
       </div>
       </fieldset>
+      </div>
     </section>
   )
 }

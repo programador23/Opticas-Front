@@ -5,7 +5,7 @@ import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaForm from '../components/RecetaForm'
 import { Aviso, Cargando, MensajeError } from '../components/Comunes'
 import { emitirBoleta, obtenerDisponibilidadBoletas } from '../services/apiDte'
-import { imprimirTicket } from '../lib/ticket'
+import { impresionAutomaticaActiva, imprimirTicket } from '../lib/ticket'
 import { IconoBasura } from '../components/Iconos'
 import { formatoClp, hoyIso } from '../lib/formato'
 import { validarReceta } from '../lib/receta'
@@ -330,18 +330,33 @@ const MesonPage = () => {
   ])
 
   /**
-   * Imprime el ticket de la venta recien confirmada.
+     * Emite la boleta de la venta recien confirmada.
+     *
+     * <p>La emision ocurre siempre que la optica tenga las boletas configuradas:
+     * es una obligacion tributaria, no una preferencia de impresion. Lo que
+     * decide el interruptor "Imprimir al emitir" es solo si el ticket sale por la
+     * termica en ese momento.
    *
-   * <p>Si la optica tiene las boletas configuradas se emite la boleta ante el
-   * SII y se imprime el formato de boleta electronica. Si no, o si la emision
-   * falla, se imprime el comprobante no fiscal: el cliente se va con un
-   * respaldo del pago y la boleta se puede emitir despues desde el listado.
+     * <p>Si la emision falla se imprime el comprobante no fiscal, para que el
+     * cliente se vaya con un respaldo del pago y la boleta se pueda emitir
+     * despues desde el listado.
    */
   const imprimirTicketDeVenta = async (orden: Orden) => {
+      const imprimir = impresionAutomaticaActiva()
     if (boletasActivas && orden.saldoClp <= 0) {
       try {
         const documento = await emitirBoleta(orden.id)
-        await imprimirTicket(orden.id, documento.id)
+          if (imprimir) {
+            try {
+              await imprimirTicket(orden.id, documento.id)
+            } catch {
+              setError(
+                `Boleta folio ${documento.folio} emitida, pero no se pudo imprimir. ` +
+                  'Use el botón Imprimir en Boletas para reintentar.',
+              )
+              return
+            }
+          }
         setExito(
           `Venta confirmada: orden N° ${orden.numeroOrden}. ` +
             `Boleta folio ${documento.folio} emitida y enviada al SII.`,
@@ -352,6 +367,10 @@ const MesonPage = () => {
           ex instanceof ErrorApi ? ex.mensaje : 'no fue posible emitir la boleta'
         // El mensaje se arma despues de intentar el comprobante no fiscal: si se
         // anunciara antes, diria que se imprimio algo que todavia no salio.
+          if (!imprimir) {
+            setError(`La venta quedó registrada, pero ${motivo}. Emita la boleta desde Boletas.`)
+            return
+          }
         try {
           await imprimirTicket(orden.id)
           setError(
@@ -367,6 +386,7 @@ const MesonPage = () => {
         return
       }
     }
+      if (!imprimir) return
     try {
       await imprimirTicket(orden.id)
     } catch {
