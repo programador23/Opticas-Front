@@ -45,6 +45,32 @@
   button {
     font-size: 16px;
   }
+
+  /*
+   * Scrollbar delgado en el menu lateral. El de Windows ocupa 17px y, al
+   * convivir con overflow-x-hidden, deja el contenido pegado al borde.
+   */
+  .scroll-fino {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(203 213 225) transparent;
+  }
+
+  .scroll-fino::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scroll-fino::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-fino::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: rgb(203 213 225);
+  }
+
+  .scroll-fino::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(148 163 184);
+  }
 }
 
 @layer components {

@@ -63,6 +63,22 @@ export const IconoInventario = (props: Props) => (
   </svg>
 )
 
+/** Boleta con signo peso: ventas cobradas y abonos recibidos. */
+export const IconoVentas = (props: Props) => (
+  <svg {...base(props)}>
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M8.25 7.5h7.5m-7.5 3.75h4.5M6.75 21h10.5a1.5 1.5 0 0 0 1.5-1.5V4.5A1.5 1.5 0 0 0 17.25 3H6.75a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 6.75 21Z"
+    />
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M12 13.5v4.125m0 0c-.621 0-1.125-.504-1.125-1.125m1.125 1.125c.621 0 1.125-.504 1.125-1.125m-1.125-3c-.621 0-1.125.504-1.125 1.125m1.125-1.125c.621 0 1.125.504 1.125 1.125"
+    />
+  </svg>
+)
+
 export const IconoAgenda = (props: Props) => (
   <svg {...base(props)}>
     <path
