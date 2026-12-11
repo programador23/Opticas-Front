@@ -238,11 +238,11 @@ export default function ModalBoleta({
                         type="button"
                         className="text-xs font-semibold text-brand-700 hover:underline disabled:text-slate-400 disabled:hover:no-underline"
                         onClick={() => void descargarPdf(documento.id)}
-                        disabled={descargandoPdf === documento.id || !documento.tieneSobre}
+                        disabled={descargandoPdf === documento.id || !documento.tieneDte}
                         title={
-                          documento.tieneSobre
+                          documento.tieneDte
                             ? 'Descargar la representación impresa con el timbre electrónico'
-                            : 'Este documento se emitió antes de guardar el sobre de envío: su PDF no se puede generar'
+                            : 'Este documento se emitió sin guardar el DTE: su PDF no se puede generar'
                         }
                       >
                         {descargandoPdf === documento.id ? 'Generando…' : 'Descargar PDF'}

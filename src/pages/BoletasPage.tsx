@@ -455,11 +455,11 @@ const BoletasPage = () => {
                           type="button"
                           className="text-xs font-semibold text-brand-700 hover:underline disabled:text-slate-400"
                           onClick={() => void descargarPdf(documento)}
-                          disabled={descargando === documento.id || !documento.tieneSobre}
+                          disabled={descargando === documento.id || !documento.tieneDte}
                           title={
-                            documento.tieneSobre
+                            documento.tieneDte
                               ? 'Descargar la representación impresa con el timbre electrónico'
-                              : 'Emitido antes de guardar el sobre de envío: el PDF no se puede generar'
+                              : 'Emitido sin guardar el DTE: el PDF no se puede generar'
                           }
                         >
                           {descargando === documento.id ? 'Generando…' : 'PDF'}

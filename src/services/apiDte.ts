@@ -65,10 +65,10 @@ export interface DocumentoTributario {
   motivoAnulacion: string | null
   tienePdf: boolean
     /**
-     * Hay sobre de envio guardado, asi que el PDF se puede generar o regenerar.
+     * Hay DTE guardado, asi que el PDF se puede generar o regenerar.
      * Los documentos emitidos antes de guardarlo vienen en false.
      */
-    tieneSobre: boolean
+    tieneDte: boolean
   respuestaSii: string | null
   emitidoEn: string
 }
