@@ -211,13 +211,6 @@ const VentasPage = () => {
                         >
                           Ver detalle
                         </button>
-                        <button
-                          type="button"
-                          className="text-xs font-semibold text-brand-700 hover:underline"
-                          onClick={() => irATaller(orden)}
-                        >
-                          Ir a taller
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -259,7 +252,12 @@ const VentasPage = () => {
         titulo={`Venta N° ${detalle?.numeroOrden ?? ''}`}
         onCerrar={() => setDetalle(null)}
       >
-        {detalle && <DetalleVenta orden={detalle} onIrATaller={() => irATaller(detalle)} />}
+        {detalle && (
+          <DetalleVenta
+            orden={detalle}
+            onAbrirEnTaller={() => irATaller(detalle)}
+          />
+        )}
       </Modal>
     </div>
   )
@@ -268,10 +266,10 @@ const VentasPage = () => {
 /** Detalle completo de una venta: items, montos y abonos. */
 const DetalleVenta = ({
   orden,
-  onIrATaller,
+  onAbrirEnTaller,
 }: {
   orden: Orden
-  onIrATaller: () => void
+  onAbrirEnTaller: () => void
 }) => (
   <div className="grid gap-4">
     <div className="grid gap-1">
@@ -378,11 +376,8 @@ const DetalleVenta = ({
       <p className="text-xs text-slate-500">Observaciones: {orden.observaciones}</p>
     )}
 
-    <div className="flex justify-end gap-2">
-      <button type="button" className="boton-secundario" onClick={onIrATaller}>
-        Ir a taller
-      </button>
-      <button type="button" className="boton-primario" onClick={onIrATaller}>
+    <div className="flex justify-end">
+      <button type="button" className="boton-primario" onClick={onAbrirEnTaller}>
         Abrir en taller
       </button>
     </div>
