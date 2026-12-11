@@ -41,6 +41,8 @@ export interface EstadoTributario {
   datos: DatosTributarios | null
   certificado: CertificadoTributario
   folios: FoliosTributarios
+  /** Folios de nota de credito (tipo 61): sin ellos no se puede anular. */
+  foliosNotaCredito: FoliosTributarios
   /** Hay un plan pagado vigente: la prueba gratuita no habilita boletas. */
   planPagado: boolean
 }
@@ -127,9 +129,24 @@ export const subirCertificado = (archivo: File, clave: string) => {
 export const quitarCertificado = () =>
   solicitar<EstadoTributario>('/api/mi-optica/certificado', undefined, { metodo: 'DELETE' })
 
-/** Descarga un CAF nuevo desde el SII. Requiere el certificado cargado. */
-export const descargarFolios = (cantidad = 100) =>
-  solicitar<EstadoTributario>(`/api/mi-optica/folios?cantidad=${cantidad}`, undefined, {
+/**
+ * Descarga un CAF nuevo desde el SII. Requiere el certificado cargado.
+ *
+ * @param tipoDte 39 para boletas, 61 para notas de credito (anulaciones)
+ */
+export const descargarFolios = (cantidad = 100, tipoDte = 39) =>
+  solicitar<EstadoTributario>(
+    `/api/mi-optica/folios?cantidad=${cantidad}&tipoDte=${tipoDte}`,
+    undefined,
+    { metodo: 'POST' },
+  )
+
+/**
+ * Fuerza la sincronizacion de los documentos en vuelo. El backend tambien lo
+ * hace cada 5 minutos; esto evita esperar cuando se acaba de emitir.
+ */
+export const sincronizarBoletas = () =>
+  solicitar<{ consultados: number }>('/api/mi-optica/boletas/sincronizar', undefined, {
     metodo: 'POST',
   })
 

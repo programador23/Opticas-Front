@@ -8,6 +8,7 @@ import {
   anularBoleta,
   descargarPdfBoleta,
   listarDocumentos,
+  sincronizarBoletas,
   type DocumentoTributario,
   type PaginaDocumentos,
 } from '../services/apiDte'
@@ -55,6 +56,7 @@ const BoletasPage = () => {
   const [descargando, setDescargando] = useState<number | null>(null)
   const [imprimiendo, setImprimiendo] = useState<number | null>(null)
   const [consultando, setConsultando] = useState<number | null>(null)
+  const [sincronizando, setSincronizando] = useState(false)
   const [anulando, setAnulando] = useState<DocumentoTributario | null>(null)
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
   const [errorAnulacion, setErrorAnulacion] = useState<string | null>(null)
@@ -139,6 +141,27 @@ const BoletasPage = () => {
     }
   }
 
+  const sincronizar = async () => {
+    setErrorAccion(null)
+    setAviso(null)
+    setSincronizando(true)
+    try {
+      const { consultados } = await sincronizarBoletas()
+      cargar()
+      setAviso(
+        consultados === 0
+          ? 'No hay documentos pendientes de confirmar.'
+          : `Se consultaron ${consultados} documento${consultados === 1 ? '' : 's'} al SII.`,
+      )
+    } catch (ex) {
+      setErrorAccion(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible sincronizar con el SII',
+      )
+    } finally {
+      setSincronizando(false)
+    }
+  }
+
   const confirmarAnulacion = async () => {
     if (!anulando) return
     setErrorAnulacion(null)
@@ -172,10 +195,23 @@ const BoletasPage = () => {
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">
           Operación
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Boletas</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Documentos emitidos ante el SII, con su estado de recepción.
-        </p>
+        <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950">Boletas</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Documentos emitidos ante el SII, con su estado de recepción.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void sincronizar()}
+            disabled={sincronizando}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
+            title="Vuelve a preguntar al SII el estado de los documentos en vuelo"
+          >
+            {sincronizando ? 'Sincronizando…' : 'Sincronizar con el SII'}
+          </button>
+        </div>
       </header>
 
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}

@@ -47,6 +47,8 @@ const ConfiguracionTributaria = () => {
   const [descargandoFolios, setDescargandoFolios] = useState(false)
   const [errorFolios, setErrorFolios] = useState<string | null>(null)
   const [cantidadFolios, setCantidadFolios] = useState(100)
+  // 39 = boletas, 61 = notas de credito (necesarias para anular).
+  const [tipoCaf, setTipoCaf] = useState(39)
 
   const [probando, setProbando] = useState(false)
   const [errorPrueba, setErrorPrueba] = useState<string | null>(null)
@@ -227,9 +229,13 @@ const ConfiguracionTributaria = () => {
     setAviso(null)
     setDescargandoFolios(true)
     try {
-      const actualizado = await descargarFolios(cantidadFolios)
+      const actualizado = await descargarFolios(cantidadFolios, tipoCaf)
       setEstado(actualizado)
-      setAviso('Folios descargados del SII.')
+      setAviso(
+        tipoCaf === 61
+          ? 'Folios de nota de crédito descargados. Ya puede anular boletas.'
+          : 'Folios descargados del SII.',
+      )
     } catch (ex) {
       setErrorFolios(
         ex instanceof ErrorApi ? ex.mensaje : 'No fue posible descargar los folios',
@@ -267,6 +273,7 @@ const ConfiguracionTributaria = () => {
 
   const certificado = estado?.certificado
   const folios = estado?.folios
+  const foliosNotaCredito = estado?.foliosNotaCredito
   const datos = estado?.datos
   // El modulo entero depende de un plan pagado: la prueba de 14 dias no incluye
   // facturacion electronica porque consume folios del SII y cuota de SimpleAPI.
@@ -603,60 +610,95 @@ const ConfiguracionTributaria = () => {
 
       <div className="mt-6 border-t border-slate-100 pt-5">
         <h3 className="mb-1 text-sm font-semibold text-slate-900">Folios autorizados</h3>
-        {folios && folios.disponibles > 0 ? (
-          <div className="grid gap-3">
-            <p className="text-sm text-slate-600">
-              Rango {folios.folioDesde}–{folios.folioHasta} · quedan{' '}
-              <strong>{folios.disponibles}</strong> folios.
+        <p className="mb-3 text-sm text-slate-600">
+          Cada tipo de documento consume su propio rango de folios. Las boletas necesitan
+          folios tipo 39; para anular una boleta hace falta un folio de nota de crédito
+          tipo 61.
+        </p>
+
+        <div className="mb-4 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-slate-200 px-3 py-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Boletas (39)
             </p>
-            {folios.disponibles <= folios.umbralAviso && (
-              <Aviso tipo="alerta">
-                Quedan pocos folios. Descargue un CAF nuevo antes de que se agoten.
-              </Aviso>
+            {folios && folios.disponibles > 0 ? (
+              <p className="mt-1 text-sm text-slate-700">
+                Rango {folios.folioDesde}–{folios.folioHasta} · quedan{' '}
+                <strong>{folios.disponibles}</strong>
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-slate-500">Sin folios</p>
             )}
           </div>
-        ) : (
-          <div className="grid gap-3">
-            <p className="text-sm text-slate-500">
-              Sin folios cargados. La descarga se hace directo desde el SII con el certificado
-              de la óptica.
+          <div className="rounded-lg border border-slate-200 px-3 py-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Notas de crédito (61)
             </p>
-            {errorFolios && (
-              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                {errorFolios}
+            {foliosNotaCredito && foliosNotaCredito.disponibles > 0 ? (
+              <p className="mt-1 text-sm text-slate-700">
+                Rango {foliosNotaCredito.folioDesde}–{foliosNotaCredito.folioHasta} · quedan{' '}
+                <strong>{foliosNotaCredito.disponibles}</strong>
               </p>
-            )}
-            <div className="flex items-end justify-end gap-3">
-              <label className="grid gap-1 text-xs font-medium text-slate-600">
-                Cantidad de folios
-                <input
-                  type="number"
-                  min={1}
-                  max={1000}
-                  value={cantidadFolios}
-                  onChange={(e) => setCantidadFolios(Number(e.target.value))}
-                  className="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
-                />
-              </label>
-              <BotonCargando
-                type="button"
-                cargando={descargandoFolios}
-                texto="Descargar CAF del SII"
-                textoCargando="Descargando…"
-                onClick={descargarCaf}
-                disabled={!certificado?.cargado || cantidadFolios < 1}
-              />
-            </div>
-            <p className="text-xs text-slate-500">
-              El SII demora entre 40 y 80 segundos en entregar el CAF. No cierre esta
-              pantalla mientras se descarga.
-            </p>
-            {!certificado?.cargado && (
-              <p className="text-xs text-slate-500">
-                Cargue primero el certificado digital: el SII lo exige para entregar folios.
+            ) : (
+              <p className="mt-1 text-sm text-slate-500">
+                Sin folios · no se puede anular
               </p>
             )}
           </div>
+        </div>
+
+        {folios && folios.disponibles > 0 && folios.disponibles <= folios.umbralAviso && (
+          <Aviso tipo="alerta">
+            Quedan pocos folios de boleta. Descargue un CAF nuevo antes de que se agoten.
+          </Aviso>
+        )}
+
+        {errorFolios && (
+          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            {errorFolios}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-end justify-end gap-3">
+          <label className="grid gap-1 text-xs font-medium text-slate-600">
+            Tipo de documento
+            <select
+              value={tipoCaf}
+              onChange={(e) => setTipoCaf(Number(e.target.value))}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            >
+              <option value={39}>Boleta electrónica (39)</option>
+              <option value={61}>Nota de crédito (61)</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-slate-600">
+            Cantidad de folios
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              value={cantidadFolios}
+              onChange={(e) => setCantidadFolios(Number(e.target.value))}
+              className="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            />
+          </label>
+          <BotonCargando
+            type="button"
+            cargando={descargandoFolios}
+            texto="Descargar CAF del SII"
+            textoCargando="Descargando…"
+            onClick={descargarCaf}
+            disabled={!certificado?.cargado || cantidadFolios < 1}
+          />
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          El SII demora entre 40 y 80 segundos en entregar el CAF. No cierre esta
+          pantalla mientras se descarga.
+        </p>
+        {!certificado?.cargado && (
+          <p className="mt-1 text-xs text-slate-500">
+            Cargue primero el certificado digital: el SII lo exige para entregar folios.
+          </p>
         )}
       </div>
 
