@@ -80,9 +80,10 @@ const MesonPage = () => {
 
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorAbono, setErrorAbono] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
   const [boletasActivas, setBoletasActivas] = useState(false)
-    const [comprobanteActivo, setComprobanteActivo] = useState(true)
+  const [comprobanteActivo, setComprobanteActivo] = useState(true)
 
   useEffect(() => {
     obtenerDisponibilidadBoletas()
@@ -232,14 +233,16 @@ const MesonPage = () => {
 
   const agregarPago = () => {
     if (montoAbono <= 0) {
-      setError('El monto del abono debe ser mayor a cero')
+      setErrorAbono('El monto del abono debe ser mayor a cero')
       return
     }
     if (abonado + montoAbono > total) {
-      setError('Los abonos no pueden superar el total de la orden')
+      setErrorAbono(
+        `El abono supera el saldo pendiente de ${formatoClp(saldo)}`,
+      )
       return
     }
-    setError(null)
+    setErrorAbono(null)
     setPagos((actuales) => [...actuales, { medioPago, montoClp: montoAbono, referencia }])
     setMontoAbono(0)
     setReferencia('')
@@ -814,7 +817,7 @@ const MesonPage = () => {
 
         {/* Bloque 3: resumen y abonos */}
         <aside className="grid min-w-0 content-start gap-4 lg:sticky lg:top-24 lg:self-start">
-          <section className="tarjeta min-w-0 rounded-2xl p-4 shadow-md sm:p-5">
+          <section className="tarjeta min-w-0 rounded-2xl p-4 sm:p-5">
             <h2 className="mb-4 flex items-center gap-3 text-base font-semibold text-slate-900">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">
                 3
@@ -837,7 +840,13 @@ const MesonPage = () => {
                     max={subtotal}
                     className="campo w-28 px-2 py-1 text-right"
                     value={descuento}
-                    onChange={(evento) => setDescuento(Math.max(0, Number(evento.target.value)))}
+                    onChange={(evento) =>
+                      // Se acota al subtotal: un descuento mayor daria un total
+                      // negativo y el backend lo rechazaria al confirmar.
+                      setDescuento(
+                        Math.min(Math.max(0, Number(evento.target.value) || 0), subtotal),
+                      )
+                    }
                   />
                 </dd>
               </div>
@@ -875,11 +884,15 @@ const MesonPage = () => {
                 <input
                   type="number"
                   min={1}
+                  max={saldo}
                   className="campo"
                   aria-label="Monto del abono en pesos"
                   placeholder="Monto en pesos"
                   value={montoAbono || ''}
-                  onChange={(evento) => setMontoAbono(Number(evento.target.value))}
+                  onChange={(evento) => {
+                    setMontoAbono(Number(evento.target.value))
+                    setErrorAbono(null)
+                  }}
                 />
                 <input
                   className="campo"
@@ -889,14 +902,27 @@ const MesonPage = () => {
                   onChange={(evento) => setReferencia(evento.target.value)}
                 />
                 <div className="flex gap-2">
-                  <button type="button" className="boton-secundario flex-1" onClick={agregarPago}>
+                  <button
+                    type="button"
+                    className="boton-secundario flex-1"
+                    onClick={agregarPago}
+                    disabled={montoAbono <= 0 || saldo <= 0}
+                    title={
+                      saldo <= 0
+                        ? 'No hay saldo pendiente que abonar'
+                        : 'Agrega el abono a la lista'
+                    }
+                  >
                     Agregar abono
                   </button>
                   <button
                     type="button"
                     className="boton-secundario"
                     title="Abono inicial habitual: 50% del total"
-                    onClick={() => setMontoAbono(Math.min(Math.round(total / 2), saldo))}
+                    onClick={() => {
+                      setMontoAbono(Math.min(Math.round(total / 2), saldo))
+                      setErrorAbono(null)
+                    }}
                     disabled={saldo <= 0}
                   >
                     50%
@@ -905,12 +931,18 @@ const MesonPage = () => {
                     type="button"
                     className="boton-secundario"
                     title="Cobrar todo el saldo pendiente"
-                    onClick={() => setMontoAbono(saldo)}
+                    onClick={() => {
+                      setMontoAbono(saldo)
+                      setErrorAbono(null)
+                    }}
                     disabled={saldo <= 0}
                   >
                     Saldo
                   </button>
                 </div>
+                {errorAbono && (
+                  <p className="text-xs font-medium text-rose-600">{errorAbono}</p>
+                )}
               </div>
 
               {pagos.length > 0 && (
