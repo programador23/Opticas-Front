@@ -8,6 +8,7 @@ import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import MesonPage from './pages/MesonPage'
 import TallerBoardPage from './pages/TallerBoardPage'
+import VentasPage from './pages/VentasPage'
 import LibroRecetasPage from './pages/LibroRecetasPage'
 import RecetasTecnologoPage from './pages/RecetasTecnologoPage'
 import MisFichasPage from './pages/MisFichasPage'
@@ -173,6 +174,16 @@ const App = () => {
             <RutaConOptica>
               <RutaDeMostrador>
                 <TallerBoardPage />
+              </RutaDeMostrador>
+            </RutaConOptica>
+          }
+        />
+        <Route
+          path="ventas"
+          element={
+            <RutaConOptica>
+              <RutaDeMostrador>
+                <VentasPage />
               </RutaDeMostrador>
             </RutaConOptica>
           }

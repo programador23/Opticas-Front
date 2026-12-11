@@ -57,6 +57,23 @@ export const listarOrdenes = (estado?: EstadoOrden, texto?: string, pagina = 0, 
 
 export const tableroTaller = () => solicitarLista<Orden>('/api/ordenes/tablero')
 
+/**
+ * Ventas y abonos: historico de ordenes confirmadas con su estado de pago.
+ * `soloConSaldo` deja unicamente las que aun esperan pago.
+ */
+export const listarVentas = (
+  texto?: string,
+  soloConSaldo = false,
+  pagina = 0,
+  tamano = 20,
+) =>
+  solicitar<Pagina<Orden>>('/api/ordenes/ventas', {
+    texto,
+    soloConSaldo,
+    pagina,
+    tamano,
+  })
+
 export const obtenerOrden = (id: number) => solicitar<Orden>(`/api/ordenes/${id}`)
 
 export const cambiarEstadoOrden = (id: number, estado: EstadoOrden) =>

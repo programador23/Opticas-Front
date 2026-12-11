@@ -91,24 +91,18 @@ const ConfiguracionTributaria = () => {
    */
   const alternarBoletas = async () => {
     const nuevo = !formulario.boletasHabilitadas
-    // Los dos modos son excluyentes: activar la boleta apaga el comprobante.
-    setFormulario((actual) => ({
-      ...actual,
-      boletasHabilitadas: nuevo,
-      comprobanteHabilitado: nuevo ? false : actual.comprobanteHabilitado,
-    }))
+    setFormulario((actual) => ({ ...actual, boletasHabilitadas: nuevo }))
     setErrorFormulario(null)
     setAviso(null)
     try {
       const actualizado = await guardarDatosTributarios({
         ...formulario,
         boletasHabilitadas: nuevo,
-        comprobanteHabilitado: nuevo ? false : formulario.comprobanteHabilitado,
       })
       setEstado(actualizado)
       setAviso(
         nuevo
-          ? 'Boletas electrónicas activadas. El comprobante no fiscal quedó desactivado.'
+          ? 'Boletas electrónicas activadas. Se emiten al pagar el total de la venta.'
           : 'Boletas electrónicas desactivadas.',
       )
     } catch (ex) {
@@ -123,29 +117,26 @@ const ConfiguracionTributaria = () => {
    * Interruptor del comprobante de venta no fiscal.
    *
    * <p>Guarda al instante, igual que el de boletas: el meson lo consulta al
-   * cobrar y un cambio pendiente de "Guardar" no surtiria efecto. Activar el
-   * comprobante apaga la boleta electronica, porque una venta se respalda con
-   * uno u otro, no con los dos.
+   * cobrar y un cambio pendiente de "Guardar" no surtiria efecto.
+   *
+   * <p>Convive con la boleta electronica: la boleta respalda la venta pagada
+   * completa y el comprobante respalda los abonos parciales, que no pueden
+   * emitir boleta porque el SII exige el total pagado.
    */
   const alternarComprobante = async () => {
     const nuevo = !formulario.comprobanteHabilitado
-    setFormulario((actual) => ({
-      ...actual,
-      comprobanteHabilitado: nuevo,
-      boletasHabilitadas: nuevo ? false : actual.boletasHabilitadas,
-    }))
+    setFormulario((actual) => ({ ...actual, comprobanteHabilitado: nuevo }))
     setErrorFormulario(null)
     setAviso(null)
     try {
       const actualizado = await guardarDatosTributarios({
         ...formulario,
         comprobanteHabilitado: nuevo,
-        boletasHabilitadas: nuevo ? false : formulario.boletasHabilitadas,
       })
       setEstado(actualizado)
       setAviso(
         nuevo
-          ? 'Comprobante de venta no fiscal activado. Las boletas electrónicas quedaron desactivadas.'
+          ? 'Comprobante de venta no fiscal activado. Se imprime en los abonos parciales.'
           : 'Comprobante de venta no fiscal desactivado.',
       )
     } catch (ex) {
@@ -308,8 +299,8 @@ const ConfiguracionTributaria = () => {
             no requiere plan ni configuración del SII.
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Es excluyente con la boleta electrónica: al activar uno se desactiva el otro,
-            porque una venta se respalda con un solo documento.
+            Convive con la boleta electrónica: la boleta respalda la venta pagada completa y
+            el comprobante respalda los abonos parciales, que no pueden emitir boleta.
           </p>
         </div>
         <button
@@ -345,8 +336,9 @@ const ConfiguracionTributaria = () => {
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">Emitir boletas electrónicas</p>
           <p className="mt-0.5 text-xs text-slate-500">
-            Al activarlo, el mesón ofrece emitir la boleta al cobrar. Si lo desactivas, el
-            sistema sigue operando con el comprobante interno y no consume folios del SII.
+            Al activarlo, el mesón emite la boleta cuando la venta se paga completa. Si lo
+            desactivas, el sistema sigue operando con el comprobante interno y no consume
+            folios del SII.
           </p>
         </div>
         <button

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import {
   COLORES_ESTADO,
@@ -7,6 +8,7 @@ import {
   enlaceWhatsapp,
   formatoClp,
   formatoFecha,
+  formatoFechaHora,
 } from '../lib/formato'
 import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
@@ -36,11 +38,13 @@ const SIGUIENTE: Partial<Record<EstadoOrden, EstadoOrden>> = {
 }
 
 const TallerBoardPage = () => {
+  const [parametros] = useSearchParams()
   const [ordenes, setOrdenes] = useState<Orden[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [procesando, setProcesando] = useState<number | null>(null)
+  const [busqueda, setBusqueda] = useState('')
 
   const [cobro, setCobro] = useState<Orden | null>(null)
   const [detalle, setDetalle] = useState<Orden | null>(null)
@@ -70,15 +74,41 @@ const TallerBoardPage = () => {
 
   useEffect(cargar, [cargar])
 
+  // El buscador global llega con ?orden=<id>: se abre el detalle de esa orden
+  // en cuanto el tablero termina de cargar.
+  useEffect(() => {
+    const id = parametros.get('orden')
+    if (!id || ordenes.length === 0) return
+    const encontrada = ordenes.find((orden) => String(orden.id) === id)
+    if (encontrada) setDetalle(encontrada)
+  }, [parametros, ordenes])
+
+  /** Filtra las tarjetas por numero de orden, cliente o descripcion. */
+  const filtradas = useMemo(() => {
+    const limpio = busqueda.trim().toLowerCase()
+    if (!limpio) return ordenes
+    return ordenes.filter((orden) => {
+      const texto = [
+        String(orden.numeroOrden),
+        orden.clienteNombre ?? '',
+        orden.clienteRut ?? '',
+        ...orden.items.map((item) => item.descripcion),
+      ]
+        .join(' ')
+        .toLowerCase()
+      return texto.includes(limpio)
+    })
+  }, [ordenes, busqueda])
+
   const porEstado = useMemo(() => {
     const mapa = new Map<EstadoOrden, Orden[]>()
     COLUMNAS.forEach((estado) => mapa.set(estado, []))
-    ordenes.forEach((orden) => {
+    filtradas.forEach((orden) => {
       const lista = mapa.get(orden.estado)
       if (lista) lista.push(orden)
     })
     return mapa
-  }, [ordenes])
+  }, [filtradas])
 
   const mover = async (orden: Orden, destino: EstadoOrden) => {
     setProcesando(orden.id)
@@ -138,10 +168,26 @@ const TallerBoardPage = () => {
             Trazabilidad de órdenes, control de saldos y avisos por WhatsApp.
           </p>
         </div>
-        <button type="button" className="boton-secundario" onClick={cargar}>
-          Actualizar
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(evento) => setBusqueda(evento.target.value)}
+            placeholder="Buscar orden, cliente o producto…"
+            className="w-56 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Buscar en el tablero"
+          />
+          <button type="button" className="boton-secundario" onClick={cargar}>
+            Actualizar
+          </button>
+        </div>
       </header>
+
+      {busqueda.trim() && (
+        <p className="text-xs text-slate-500">
+          {filtradas.length} de {ordenes.length} órdenes coinciden con «{busqueda.trim()}».
+        </p>
+      )}
 
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {error != null && <MensajeError error={error} onReintentar={cargar} />}
@@ -264,15 +310,13 @@ const TallerBoardPage = () => {
                                 WhatsApp
                               </a>
                             )}
-                            {orden.estado === 'COTIZACION' && (
-                              <button
-                                type="button"
-                                className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                                onClick={() => setDetalle(orden)}
-                              >
-                                Ver
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                              onClick={() => setDetalle(orden)}
+                            >
+                              Ver detalle
+                            </button>
                             {boletasActivas &&
                               orden.saldoClp <= 0 &&
                               (orden.estado === 'LISTO_PARA_ENTREGA' ||
@@ -373,7 +417,7 @@ const TallerBoardPage = () => {
 
       <Modal
         abierto={detalle !== null}
-        titulo={`Cotización N° ${detalle?.numeroOrden ?? ''}`}
+        titulo={`Orden N° ${detalle?.numeroOrden ?? ''}`}
         onCerrar={() => setDetalle(null)}
       >
         {detalle && (
@@ -428,6 +472,54 @@ const TallerBoardPage = () => {
                 <span>Total</span>
                 <span>{formatoClp(detalle.totalClp)}</span>
               </div>
+              <div className="flex justify-between text-slate-600">
+                <span>Abonado</span>
+                <span>{formatoClp(detalle.abonadoClp)}</span>
+              </div>
+              <div className="flex justify-between font-bold">
+                <span className={detalle.saldoClp > 0 ? 'text-amber-700' : 'text-emerald-700'}>
+                  {detalle.saldoClp > 0 ? 'Saldo pendiente' : 'Pagado'}
+                </span>
+                <span className={detalle.saldoClp > 0 ? 'text-amber-700' : 'text-emerald-700'}>
+                  {formatoClp(detalle.saldoClp)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                Abonos registrados
+              </p>
+              {detalle.pagos.length === 0 ? (
+                <p className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-500">
+                  Sin abonos registrados.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-slate-200">
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th>Fecha</th>
+                        <th>Medio</th>
+                        <th>Referencia</th>
+                        <th className="text-right">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detalle.pagos.map((pago) => (
+                        <tr key={pago.id}>
+                          <td className="text-xs">{formatoFechaHora(pago.registradoEn)}</td>
+                          <td>{ETIQUETAS_MEDIO_PAGO[pago.medioPago]}</td>
+                          <td className="text-xs text-slate-500">{pago.referencia ?? '—'}</td>
+                          <td className="text-right font-semibold">
+                            {formatoClp(pago.montoClp)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             <div className="grid gap-1 text-xs text-slate-500">
@@ -440,8 +532,9 @@ const TallerBoardPage = () => {
             </div>
 
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              Esta cotización vence a las 24 horas. Si el cliente acepta, confirme la venta desde el
-              mesón para asignar el folio y cobrar el abono.
+              {detalle.estado === 'COTIZACION'
+                ? 'Esta cotización vence a las 24 horas. Si el cliente acepta, confirme la venta desde el mesón para asignar el folio y cobrar el abono.'
+                : 'La boleta electrónica se emite al pagar el total. Mientras haya saldo, el respaldo es el comprobante de abono.'}
             </p>
 
             <div className="flex justify-end">

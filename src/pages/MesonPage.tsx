@@ -337,40 +337,41 @@ const MesonPage = () => {
   ])
 
   /**
-     * Respalda la venta recien confirmada con el documento que la optica eligio.
-     *
-     * <p>Los dos modos son excluyentes y los decide el dueno en Ajustes:
-     * <ul>
-     *   <li>Boleta electronica: se emite ante el SII. Es una obligacion
-     *       tributaria, asi que ocurre aunque el interruptor de impresion este
-     *       apagado; lo que ese interruptor decide es solo si sale por la
-     *       termica en ese momento.</li>
-     *   <li>Comprobante no fiscal: se imprime solo si su interruptor esta activo.
-     *       Si esta apagado no se imprime nada, que es lo que el dueno pidio al
-     *       desactivarlo.</li>
-     * </ul>
+   * Respalda la venta recien confirmada con el documento que corresponda.
    *
-     * <p>Si la emision de la boleta falla y el comprobante esta activo, se
-     * imprime el comprobante para que el cliente se vaya con un respaldo del
-     * pago; la boleta se puede emitir despues desde el listado.
+   * <p>La regla depende del estado de pago, no de un interruptor:
+   * <ul>
+   *   <li><b>Pago total</b>: se emite la boleta electronica si la optica la
+   *       tiene activa. Es una obligacion tributaria, asi que ocurre aunque el
+   *       interruptor de impresion este apagado; ese interruptor decide solo si
+   *       sale por la termica en ese momento.</li>
+   *   <li><b>Abono parcial</b>: no se puede emitir boleta, porque el SII exige
+   *       el total pagado. Se imprime el comprobante no fiscal, que sirve de
+   *       respaldo del abono y muestra el saldo pendiente.</li>
+   * </ul>
+   *
+   * <p>Si la emision de la boleta falla y el comprobante esta activo, se
+   * imprime el comprobante para que el cliente se vaya con un respaldo del
+   * pago; la boleta se puede emitir despues desde el listado.
    */
   const imprimirTicketDeVenta = async (orden: Orden) => {
-      const imprimir = impresionAutomaticaActiva()
+    const imprimir = impresionAutomaticaActiva()
+    const pagoCompleto = orden.saldoClp <= 0
 
-    if (boletasActivas && orden.saldoClp <= 0) {
+    if (boletasActivas && pagoCompleto) {
       try {
         const documento = await emitirBoleta(orden.id)
-          if (imprimir) {
-            try {
-              await imprimirTicket(orden.id, documento.id)
-            } catch {
-              setError(
-                `Boleta folio ${documento.folio} emitida, pero no se pudo imprimir. ` +
-                  'Use el botón Imprimir en Boletas para reintentar.',
-              )
-              return
+        if (imprimir) {
+          try {
+            await imprimirTicket(orden.id, documento.id)
+          } catch {
+            setError(
+              `Boleta folio ${documento.folio} emitida, pero no se pudo imprimir. ` +
+                'Use el botón Imprimir en Boletas para reintentar.',
+            )
+            return
           }
-          }
+        }
         setExito(
           `Venta confirmada: orden N° ${orden.numeroOrden}. ` +
             `Boleta folio ${documento.folio} emitida y enviada al SII.`,
@@ -379,12 +380,12 @@ const MesonPage = () => {
       } catch (ex) {
         const motivo =
           ex instanceof ErrorApi ? ex.mensaje : 'no fue posible emitir la boleta'
-          // El mensaje se arma despues de intentar el comprobante: si se anunciara
-          // antes, diria que se imprimio algo que todavia no salio.
-          if (!imprimir || !comprobanteActivo) {
-            setError(`La venta quedó registrada, pero ${motivo}. Emita la boleta desde Boletas.`)
-            return
-          }
+        // El mensaje se arma despues de intentar el comprobante: si se anunciara
+        // antes, diria que se imprimio algo que todavia no salio.
+        if (!imprimir || !comprobanteActivo) {
+          setError(`La venta quedó registrada, pero ${motivo}. Emita la boleta desde Boletas.`)
+          return
+        }
         try {
           await imprimirTicket(orden.id)
           setError(
@@ -401,11 +402,18 @@ const MesonPage = () => {
       }
     }
 
-      // Sin boletas electronicas: el unico respaldo posible es el comprobante, y
-      // solo si el dueno lo dejo activo.
-      if (!imprimir || !comprobanteActivo) return
+    // Abono parcial, o boletas desactivadas: el respaldo es el comprobante, y
+    // solo si el dueno lo dejo activo.
+    if (!imprimir || !comprobanteActivo) return
     try {
       await imprimirTicket(orden.id)
+      if (!pagoCompleto) {
+        setExito(
+          `Abono registrado en la orden N° ${orden.numeroOrden}. ` +
+            `Saldo pendiente: ${formatoClp(orden.saldoClp)}. ` +
+            'Se imprimió el comprobante del abono.',
+        )
+      }
     } catch {
       setError('La venta quedó registrada, pero no se pudo imprimir el comprobante.')
     }
