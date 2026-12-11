@@ -211,6 +211,13 @@ const VentasPage = () => {
                         >
                           Ver detalle
                         </button>
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-brand-700 hover:underline"
+                          onClick={() => irATaller(orden)}
+                        >
+                          Abrir en taller
+                        </button>
                       </div>
                     </td>
                   </tr>
