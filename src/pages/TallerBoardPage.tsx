@@ -46,12 +46,12 @@ const TallerBoardPage = () => {
   const [procesando, setProcesando] = useState<number | null>(null)
   const [busqueda, setBusqueda] = useState('')
 
-  const [cobro, setCobro] = useState<Orden | null>(null)
   const [detalle, setDetalle] = useState<Orden | null>(null)
   const [medioPago, setMedioPago] = useState<MedioPago>('EFECTIVO')
   const [monto, setMonto] = useState(0)
   const [referencia, setReferencia] = useState('')
   const [errorCobro, setErrorCobro] = useState<string | null>(null)
+  const [cobrando, setCobrando] = useState(false)
 
   const [boleta, setBoleta] = useState<Orden | null>(null)
   const [boletasActivas, setBoletasActivas] = useState(false)
@@ -80,7 +80,7 @@ const TallerBoardPage = () => {
     const id = parametros.get('orden')
     if (!id || ordenes.length === 0) return
     const encontrada = ordenes.find((orden) => String(orden.id) === id)
-    if (encontrada) setDetalle(encontrada)
+    if (encontrada) abrirDetalle(encontrada)
   }, [parametros, ordenes])
 
   /** Filtra las tarjetas por numero de orden, cliente o descripcion. */
@@ -122,8 +122,9 @@ const TallerBoardPage = () => {
       setAviso(`Orden N° ${actualizada.numeroOrden} → ${ETIQUETAS_ESTADO[destino]}`)
     } catch (ex) {
       if (ex instanceof ErrorApi && ex.estado === 409 && destino === 'ENTREGADO') {
-        setCobro(orden)
-        setMonto(orden.saldoClp)
+        // No se puede entregar con saldo: se abre el detalle, que es donde
+        // vive el formulario de cobro.
+        abrirDetalle(orden)
         setErrorCobro(ex.mensaje)
       } else {
         setError(ex)
@@ -134,20 +135,38 @@ const TallerBoardPage = () => {
   }
 
   const cobrar = async () => {
-    if (!cobro) return
+    if (!detalle) return
     setErrorCobro(null)
+    setCobrando(true)
     try {
-      await registrarPago(cobro.id, { medioPago, montoClp: monto, referencia: referencia || undefined })
-      const actualizada = await cambiarEstadoOrden(cobro.id, 'ENTREGADO')
+      await registrarPago(detalle.id, {
+        medioPago,
+        montoClp: monto,
+        referencia: referencia || undefined,
+      })
+      const actualizada = await cambiarEstadoOrden(detalle.id, 'ENTREGADO')
       setOrdenes((actuales) =>
         actuales.map((item) => (item.id === actualizada.id ? actualizada : item)),
       )
-      setAviso(`Orden N° ${actualizada.numeroOrden} cobrada y entregada.`)
-      setCobro(null)
+      // El detalle abierto se refresca con los montos nuevos: si el pago fue
+      // parcial, el saldo baja y el formulario sigue disponible.
+      setDetalle(actualizada)
+      setMonto(actualizada.saldoClp)
       setReferencia('')
+      setAviso(`Orden N° ${actualizada.numeroOrden} cobrada y entregada.`)
     } catch (ex) {
       setErrorCobro(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible registrar el cobro')
+    } finally {
+      setCobrando(false)
     }
+  }
+
+  /** Abre el detalle y prepara el cobro con el saldo pendiente. */
+  const abrirDetalle = (orden: Orden) => {
+    setDetalle(orden)
+    setMonto(orden.saldoClp)
+    setReferencia('')
+    setErrorCobro(null)
   }
 
   const mensajeWhatsapp = (orden: Orden): string => {    if (orden.estado === 'LISTO_PARA_ENTREGA') {
@@ -282,24 +301,6 @@ const TallerBoardPage = () => {
                             </button>
                           )}
                           <div className="flex flex-wrap gap-1">
-                            {/* El cobro del taller cierra la venta: registra el
-                                pago y entrega la orden en un solo paso. Por eso
-                                solo aparece en LISTO_PARA_ENTREGA; en estados
-                                anteriores el abono se registra en el meson. */}
-                            {orden.saldoClp > 0 &&
-                              orden.estado === 'LISTO_PARA_ENTREGA' && (
-                                <button
-                                  type="button"
-                                  className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                                  onClick={() => {
-                                    setCobro(orden)
-                                    setMonto(orden.saldoClp)
-                                    setErrorCobro(null)
-                                  }}
-                                >
-                                  Cobrar saldo
-                                </button>
-                              )}
                             {wa && (
                               <a
                                 className="flex-1 rounded-md border border-emerald-300 px-2 py-1 text-center text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
@@ -313,7 +314,7 @@ const TallerBoardPage = () => {
                             <button
                               type="button"
                               className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                              onClick={() => setDetalle(orden)}
+                              onClick={() => abrirDetalle(orden)}
                             >
                               Ver detalle
                             </button>
@@ -341,67 +342,6 @@ const TallerBoardPage = () => {
           })}
         </div>
       )}
-
-      <Modal abierto={cobro !== null} titulo={`Cobrar saldo · Orden N° ${cobro?.numeroOrden ?? ''}`} onCerrar={() => setCobro(null)}>
-        {cobro && (
-          <div className="grid gap-3">
-            <p className="text-sm text-slate-600">
-              {cobro.clienteNombre} mantiene un saldo pendiente de{' '}
-              <strong>{formatoClp(cobro.saldoClp)}</strong>. Registre el pago para permitir la entrega.
-            </p>
-            {errorCobro && (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                {errorCobro}
-              </p>
-            )}
-            <div>
-              <label className="etiqueta">Medio de pago</label>
-              <select
-                className="campo"
-                value={medioPago}
-                onChange={(evento) => setMedioPago(evento.target.value as MedioPago)}
-              >
-                {Object.entries(ETIQUETAS_MEDIO_PAGO).map(([valor, etiqueta]) => (
-                  <option key={valor} value={valor}>
-                    {etiqueta}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="etiqueta">Monto</label>
-              <input
-                type="number"
-                className="campo"
-                value={monto}
-                min={1}
-                max={cobro.saldoClp}
-                onChange={(evento) => setMonto(Number(evento.target.value))}
-              />
-            </div>
-            <div>
-              <label className="etiqueta">Referencia / voucher</label>
-              <input
-                className="campo"
-                value={referencia}
-                onChange={(evento) => setReferencia(evento.target.value)}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" className="boton-secundario" onClick={() => setCobro(null)}>
-                Cancelar
-              </button>
-              <button type="button" className="boton-primario" onClick={cobrar}>
-                Cobrar y entregar
-              </button>
-            </div>
-            <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
-              La boleta electrónica se emite al cobrar en el mesón o desde el botón de la
-              orden, si la óptica tiene el módulo activo.
-            </p>
-          </div>
-        )}
-      </Modal>
 
       <ModalBoleta
         ordenId={boleta?.id ?? null}
@@ -521,6 +461,83 @@ const TallerBoardPage = () => {
                 </div>
               )}
             </div>
+
+            {/* El cobro vive dentro del detalle: el usuario ya esta mirando la
+                venta y no tiene que volver a la tarjeta para cerrarla. */}
+            {detalle.saldoClp > 0 && detalle.estado !== 'COTIZACION' && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="text-sm font-semibold text-amber-900">
+                  Cobrar saldo pendiente
+                </p>
+                <p className="mt-0.5 text-xs text-amber-800">
+                  Registra el pago y entrega la orden en un solo paso.
+                </p>
+
+                <div className="mt-3 grid gap-2">
+                  <label className="grid gap-1 text-xs font-semibold text-amber-900">
+                    Medio de pago
+                    <select
+                      className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-normal text-slate-800"
+                      value={medioPago}
+                      onChange={(evento) => setMedioPago(evento.target.value as MedioPago)}
+                    >
+                      {Object.entries(ETIQUETAS_MEDIO_PAGO).map(([valor, etiqueta]) => (
+                        <option key={valor} value={valor}>
+                          {etiqueta}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="grid gap-1 text-xs font-semibold text-amber-900">
+                    Monto a cobrar
+                    <input
+                      type="number"
+                      className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-normal text-slate-800"
+                      value={monto}
+                      min={1}
+                      max={detalle.saldoClp}
+                      onChange={(evento) => setMonto(Number(evento.target.value))}
+                    />
+                  </label>
+
+                  <label className="grid gap-1 text-xs font-semibold text-amber-900">
+                    Referencia / voucher (opcional)
+                    <input
+                      className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-normal text-slate-800"
+                      value={referencia}
+                      onChange={(evento) => setReferencia(evento.target.value)}
+                      placeholder="Ej: voucher 1234"
+                    />
+                  </label>
+
+                  {errorCobro && (
+                    <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                      {errorCobro}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="boton-primario"
+                      onClick={() => void cobrar()}
+                      disabled={cobrando || monto <= 0 || monto > detalle.saldoClp}
+                    >
+                      {cobrando ? 'Cobrando…' : 'Cobrar y entregar'}
+                    </button>
+                    <button
+                      type="button"
+                      className="boton-secundario"
+                      onClick={() => setMonto(detalle.saldoClp)}
+                      disabled={monto === detalle.saldoClp}
+                    >
+                      Cobrar todo el saldo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid gap-1 text-xs text-slate-500">
               <p>
