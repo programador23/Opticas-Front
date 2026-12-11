@@ -153,46 +153,53 @@ const TallerBoardPage = () => {
   }
 
   /**
-   * Lleva la orden hasta ENTREGADO respetando el flujo del taller.
+   * Registra el pago del saldo.
    *
-   * <p>Las transiciones son de una sola direccion: no se puede saltar de
-   * EN_BISELADO a ENTREGADO. El cobro en el taller cierra la venta, asi que
-   * avanza por los estados intermedios en vez de exigir que el operador los
-   * mueva a mano antes de cobrar.
+   * <p>El cambio de estado depende de donde este la orden:
+   * <ul>
+   *   <li><b>LISTO_PARA_ENTREGA</b>: el cobro cierra la venta, asi que la
+   *       entrega en el mismo paso ("Cobrar y entregar").</li>
+   *   <li><b>Estados anteriores</b>: solo registra el abono ("Cobrar"). La
+   *       orden sigue su curso en el taller; adelantarla a ENTREGADO saltaria
+   *       la produccion y el cliente aun no tiene sus lentes.</li>
+   * </ul>
    */
-  const avanzarHastaEntregado = async (orden: Orden): Promise<Orden> => {
-    const ruta: EstadoOrden[] = ['LISTO_PARA_ENTREGA', 'ENTREGADO']
-    let actual = orden
-    for (const destino of ruta) {
-      if (actual.estado === 'ENTREGADO') break
-      if (actual.estado === destino) continue
-      actual = await cambiarEstadoOrden(actual.id, destino)
-    }
-    return actual
-  }
-
   const cobrar = async () => {
     if (!detalle) return
     setErrorCobro(null)
     setErrorEmision(null)
     setCobrando(true)
+    const entrega = detalle.estado === 'LISTO_PARA_ENTREGA'
     try {
       await registrarPago(detalle.id, {
         medioPago,
         montoClp: monto,
         referencia: referencia || undefined,
       })
-      const actualizada = await avanzarHastaEntregado(detalle)
+
+      const actualizada = entrega
+        ? await cambiarEstadoOrden(detalle.id, 'ENTREGADO')
+        : await obtenerOrden(detalle.id)
+
       setOrdenes((actuales) =>
         actuales.map((item) => (item.id === actualizada.id ? actualizada : item)),
       )
       setMonto(actualizada.saldoClp)
       setReferencia('')
-      setAviso(`Orden N° ${actualizada.numeroOrden} cobrada y entregada.`)
+      setAviso(
+        entrega
+          ? `Orden N° ${actualizada.numeroOrden} cobrada y entregada.`
+          : `Abono registrado en la orden N° ${actualizada.numeroOrden}. ` +
+              `Saldo pendiente: ${formatoClp(actualizada.saldoClp)}.`,
+      )
 
-      // La orden quedo cerrada: el detalle ya no tiene nada que cobrar, asi que
-      // se cierra en vez de dejar al usuario en un modal sin acciones.
-      setDetalle(null)
+      // Si queda saldo el detalle sigue abierto para cobrar el resto; si la
+      // orden quedo cerrada no hay nada mas que hacer y se cierra.
+      if (actualizada.saldoClp <= 0) {
+        setDetalle(null)
+      } else {
+        setDetalle(actualizada)
+      }
 
       // El cobro que cierra el saldo es la venta completa: corresponde emitir
       // la boleta electronica, igual que en el meson. Un abono parcial no la
@@ -556,7 +563,9 @@ const TallerBoardPage = () => {
                   Cobrar saldo pendiente
                 </p>
                 <p className="mt-0.5 text-xs text-amber-800">
-                  Registra el pago y entrega la orden en un solo paso.
+                  {detalle.estado === 'LISTO_PARA_ENTREGA'
+                    ? 'Registra el pago y entrega la orden en un solo paso.'
+                    : 'Registra el abono. La orden sigue su curso en el taller.'}
                   {boletasActivas && (
                     <>
                       {' '}
@@ -616,7 +625,11 @@ const TallerBoardPage = () => {
                       onClick={() => void cobrar()}
                       disabled={cobrando || monto <= 0 || monto > detalle.saldoClp}
                     >
-                      {cobrando ? 'Cobrando…' : 'Cobrar y entregar'}
+                      {cobrando
+                        ? 'Cobrando…'
+                        : detalle.estado === 'LISTO_PARA_ENTREGA'
+                          ? 'Cobrar y entregar'
+                          : 'Cobrar'}
                     </button>
                     <button
                       type="button"
