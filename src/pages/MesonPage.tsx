@@ -957,7 +957,10 @@ const MesonPage = () => {
                         <button
                           type="button"
                           className="text-xs text-rose-600 hover:underline"
-                          onClick={() => setPagos((actuales) => actuales.filter((_, i) => i !== indice))}
+                          onClick={() => {
+                            setPagos((actuales) => actuales.filter((_, i) => i !== indice))
+                            setErrorAbono(null)
+                          }}
                         >
                           ✕
                         </button>
