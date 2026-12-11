@@ -14,7 +14,8 @@ import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
 import { cambiarEstadoOrden, obtenerOrden, registrarPago, tableroTaller } from '../services/apiOptica'
 import { ErrorApi } from '../services/clienteHttp'
 import ModalBoleta from '../components/ModalBoleta'
-import { obtenerDisponibilidadBoletas } from '../services/apiDte'
+import { emitirBoleta, obtenerDisponibilidadBoletas } from '../services/apiDte'
+import { impresionAutomaticaActiva, imprimirTicket } from '../lib/ticket'
 
 const COLUMNAS: EstadoOrden[] = [
   'COTIZACION',
@@ -51,6 +52,7 @@ const TallerBoardPage = () => {
   const [monto, setMonto] = useState(0)
   const [referencia, setReferencia] = useState('')
   const [errorCobro, setErrorCobro] = useState<string | null>(null)
+  const [errorEmision, setErrorEmision] = useState<string | null>(null)
   const [cobrando, setCobrando] = useState(false)
 
   const [boleta, setBoleta] = useState<Orden | null>(null)
@@ -150,9 +152,29 @@ const TallerBoardPage = () => {
     }
   }
 
+  /**
+   * Lleva la orden hasta ENTREGADO respetando el flujo del taller.
+   *
+   * <p>Las transiciones son de una sola direccion: no se puede saltar de
+   * EN_BISELADO a ENTREGADO. El cobro en el taller cierra la venta, asi que
+   * avanza por los estados intermedios en vez de exigir que el operador los
+   * mueva a mano antes de cobrar.
+   */
+  const avanzarHastaEntregado = async (orden: Orden): Promise<Orden> => {
+    const ruta: EstadoOrden[] = ['LISTO_PARA_ENTREGA', 'ENTREGADO']
+    let actual = orden
+    for (const destino of ruta) {
+      if (actual.estado === 'ENTREGADO') break
+      if (actual.estado === destino) continue
+      actual = await cambiarEstadoOrden(actual.id, destino)
+    }
+    return actual
+  }
+
   const cobrar = async () => {
     if (!detalle) return
     setErrorCobro(null)
+    setErrorEmision(null)
     setCobrando(true)
     try {
       await registrarPago(detalle.id, {
@@ -160,7 +182,7 @@ const TallerBoardPage = () => {
         montoClp: monto,
         referencia: referencia || undefined,
       })
-      const actualizada = await cambiarEstadoOrden(detalle.id, 'ENTREGADO')
+      const actualizada = await avanzarHastaEntregado(detalle)
       setOrdenes((actuales) =>
         actuales.map((item) => (item.id === actualizada.id ? actualizada : item)),
       )
@@ -170,10 +192,56 @@ const TallerBoardPage = () => {
       setMonto(actualizada.saldoClp)
       setReferencia('')
       setAviso(`Orden N° ${actualizada.numeroOrden} cobrada y entregada.`)
+
+      // El cobro que cierra el saldo es la venta completa: corresponde emitir
+      // la boleta electronica, igual que en el meson. Un abono parcial no la
+      // emite, porque el SII exige el total pagado.
+      await emitirBoletaSiCorresponde(actualizada)
     } catch (ex) {
       setErrorCobro(ex instanceof ErrorApi ? ex.mensaje : 'No fue posible registrar el cobro')
     } finally {
       setCobrando(false)
+    }
+  }
+
+  /**
+   * Emite la boleta electronica cuando el cobro cierra la venta.
+   *
+   * <p>Solo aplica si la optica tiene las boletas activas y el saldo quedo en
+   * cero. La emision es una obligacion tributaria, asi que ocurre aunque la
+   * impresion automatica este apagada; ese interruptor decide unicamente si el
+   * ticket sale por la termica en ese momento.
+   *
+   * <p>Si la emision falla, la venta ya quedo registrada y cobrada: se avisa
+   * sin revertir nada, y la boleta se puede emitir despues desde Boletas.
+   */
+  const emitirBoletaSiCorresponde = async (orden: Orden) => {
+    if (!boletasActivas || orden.saldoClp > 0) return
+    try {
+      const documento = await emitirBoleta(orden.id)
+      if (impresionAutomaticaActiva()) {
+        try {
+          await imprimirTicket(orden.id, documento.id)
+        } catch {
+          setAviso(
+            `Orden N° ${orden.numeroOrden} cobrada. Boleta folio ${documento.folio} ` +
+              'emitida, pero no se pudo imprimir. Use el botón Imprimir en Boletas.',
+          )
+          return
+        }
+      }
+      setAviso(
+        `Orden N° ${orden.numeroOrden} cobrada y entregada. ` +
+          `Boleta folio ${documento.folio} emitida y enviada al SII.`,
+      )
+    } catch (ex) {
+      const motivo = ex instanceof ErrorApi ? ex.mensaje : 'no fue posible emitir la boleta'
+      // El formulario de cobro desaparece al quedar el saldo en cero, asi que
+      // el error se muestra en el aviso de la pagina y no dentro del modal.
+      setErrorEmision(
+        `El cobro quedó registrado, pero no se pudo emitir la boleta: ${motivo} ` +
+          'Puede emitirla desde Boletas.',
+      )
     }
   }
 
@@ -225,6 +293,7 @@ const TallerBoardPage = () => {
       )}
 
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+      {errorEmision && <Aviso tipo="alerta">{errorEmision}</Aviso>}
       {error != null && <MensajeError error={error} onReintentar={cargar} />}
       {cargando && <Cargando texto="Cargando órdenes…" />}
 
@@ -487,6 +556,12 @@ const TallerBoardPage = () => {
                 </p>
                 <p className="mt-0.5 text-xs text-amber-800">
                   Registra el pago y entrega la orden en un solo paso.
+                  {boletasActivas && (
+                    <>
+                      {' '}
+                      Si el pago cubre el total, se emite la boleta electrónica.
+                    </>
+                  )}
                 </p>
 
                 <div className="mt-3 grid gap-2">
