@@ -18,6 +18,9 @@ const TIPOS: { clave: Tipo; nombre: string; detalle: string }[] = [
   },
 ]
 
+/** Ancho de impresión del ticket, en milímetros. */
+const ANCHO_IMPRESION_MM = 72
+
 /**
  * Vista previa del ticket tal como sale por la térmica.
  *
@@ -25,15 +28,18 @@ const TIPOS: { clave: Tipo; nombre: string; detalle: string }[] = [
  * ejemplo de la venta. No emite nada ni consume folios: sirve para revisar el
  * encabezado, el pie y el tamaño del timbre antes de la primera boleta.
  *
- * <p>Se muestra más grande que su tamaño de impresión porque en pantalla un
- * ticket de 72 mm es ilegible. La proporción se mantiene, así que lo que se ve
- * es lo que sale, solo que ampliado.
+ * <p>Se muestra a tamaño real, con la opción de ampliarla. Mostrarla siempre
+ * ampliada con el `width` de CSS no mejoraba nada: el navegador agrandaba una
+ * imagen compuesta con los puntos del cabezal, así que el texto salía igual de
+ * dentado, solo que más grande. La nitidez real viene de que el backend dibuje
+ * la vista previa a mayor resolución y con el texto suavizado.
  */
 const VistaPreviaTicket = () => {
   const [tipo, setTipo] = useState<Tipo>('boleta')
   const [imagen, setImagen] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [cargando, setCargando] = useState(true)
+  const [ampliada, setAmpliada] = useState(false)
 
   const cargar = useCallback(() => {
     setCargando(true)
@@ -104,25 +110,42 @@ const VistaPreviaTicket = () => {
       {error != null && <MensajeError error={error} onReintentar={cargar} />}
 
       {error == null && (
-        <div className="flex justify-center rounded-xl border border-slate-200 bg-slate-100 p-4">
-          {cargando || !imagen ? (
-            <p className="py-16 text-xs text-slate-500">Generando vista previa…</p>
-          ) : (
-            <img
-              src={imagen}
-              alt={`Vista previa de ${activo.nombre.toLowerCase()}`}
-              className="rounded border border-slate-300 bg-white shadow-sm"
-              // Se muestra al doble del ancho de impresión: en pantalla un
-              // ticket de 72 mm es demasiado chico para revisar el texto.
-              style={{ width: '216px', imageRendering: 'pixelated' }}
-            />
-          )}
+        <div className="rounded-xl border border-slate-200 bg-slate-100 p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">
+              {ampliada ? 'Ampliada para revisar el detalle' : 'Tamaño real de impresión'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setAmpliada((valor) => !valor)}
+              disabled={cargando || !imagen}
+              className="text-xs font-semibold text-brand-700 hover:underline disabled:text-slate-400"
+            >
+              {ampliada ? 'Ver tamaño real' : 'Ampliar'}
+            </button>
+          </div>
+          <div className="flex justify-center">
+            {cargando || !imagen ? (
+              <p className="py-16 text-xs text-slate-500">Generando vista previa…</p>
+            ) : (
+              <img
+                src={imagen}
+                alt={`Vista previa de ${activo.nombre.toLowerCase()}`}
+                className="rounded border border-slate-300 bg-white shadow-sm"
+                // A tamaño real se declara el ancho en milímetros: el navegador
+                // respeta el tamaño físico del papel. Al ampliar se ajusta al
+                // ancho disponible, porque un múltiplo fijo en mm se sale de la
+                // tarjeta en pantallas angostas.
+                style={ampliada ? { width: '100%' } : { width: `${ANCHO_IMPRESION_MM}mm` }}
+              />
+            )}
+          </div>
         </div>
       )}
 
       <p className="mt-3 text-xs text-slate-400">
-        En pantalla se ve ampliado. Impreso mide 72 mm de ancho, con el timbre a su tamaño
-        legal de al menos 2 × 4,5 cm.
+        Se muestra a tamaño real de impresión. Impreso mide 72 mm de ancho, con el timbre a su
+        tamaño legal de al menos 2 × 4,5 cm.
       </p>
     </section>
   )
