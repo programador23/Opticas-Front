@@ -82,11 +82,18 @@ const MesonPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
   const [boletasActivas, setBoletasActivas] = useState(false)
+    const [comprobanteActivo, setComprobanteActivo] = useState(true)
 
   useEffect(() => {
     obtenerDisponibilidadBoletas()
-      .then((estado) => setBoletasActivas(estado.habilitadas === true))
-      .catch(() => setBoletasActivas(false))
+        .then((estado) => {
+          setBoletasActivas(estado.habilitadas === true)
+          setComprobanteActivo(estado.comprobanteHabilitado === true)
+        })
+        .catch(() => {
+          setBoletasActivas(false)
+          setComprobanteActivo(true)
+        })
   }, [])
 
   const cargarCatalogo = () => {
@@ -330,19 +337,26 @@ const MesonPage = () => {
   ])
 
   /**
-     * Emite la boleta de la venta recien confirmada.
+     * Respalda la venta recien confirmada con el documento que la optica eligio.
      *
-     * <p>La emision ocurre siempre que la optica tenga las boletas configuradas:
-     * es una obligacion tributaria, no una preferencia de impresion. Lo que
-     * decide el interruptor "Imprimir al emitir" es solo si el ticket sale por la
-     * termica en ese momento.
+     * <p>Los dos modos son excluyentes y los decide el dueno en Ajustes:
+     * <ul>
+     *   <li>Boleta electronica: se emite ante el SII. Es una obligacion
+     *       tributaria, asi que ocurre aunque el interruptor de impresion este
+     *       apagado; lo que ese interruptor decide es solo si sale por la
+     *       termica en ese momento.</li>
+     *   <li>Comprobante no fiscal: se imprime solo si su interruptor esta activo.
+     *       Si esta apagado no se imprime nada, que es lo que el dueno pidio al
+     *       desactivarlo.</li>
+     * </ul>
    *
-     * <p>Si la emision falla se imprime el comprobante no fiscal, para que el
-     * cliente se vaya con un respaldo del pago y la boleta se pueda emitir
-     * despues desde el listado.
+     * <p>Si la emision de la boleta falla y el comprobante esta activo, se
+     * imprime el comprobante para que el cliente se vaya con un respaldo del
+     * pago; la boleta se puede emitir despues desde el listado.
    */
   const imprimirTicketDeVenta = async (orden: Orden) => {
       const imprimir = impresionAutomaticaActiva()
+
     if (boletasActivas && orden.saldoClp <= 0) {
       try {
         const documento = await emitirBoleta(orden.id)
@@ -355,7 +369,7 @@ const MesonPage = () => {
                   'Use el botón Imprimir en Boletas para reintentar.',
               )
               return
-            }
+          }
           }
         setExito(
           `Venta confirmada: orden N° ${orden.numeroOrden}. ` +
@@ -365,9 +379,9 @@ const MesonPage = () => {
       } catch (ex) {
         const motivo =
           ex instanceof ErrorApi ? ex.mensaje : 'no fue posible emitir la boleta'
-        // El mensaje se arma despues de intentar el comprobante no fiscal: si se
-        // anunciara antes, diria que se imprimio algo que todavia no salio.
-          if (!imprimir) {
+          // El mensaje se arma despues de intentar el comprobante: si se anunciara
+          // antes, diria que se imprimio algo que todavia no salio.
+          if (!imprimir || !comprobanteActivo) {
             setError(`La venta quedó registrada, pero ${motivo}. Emita la boleta desde Boletas.`)
             return
           }
@@ -386,7 +400,10 @@ const MesonPage = () => {
         return
       }
     }
-      if (!imprimir) return
+
+      // Sin boletas electronicas: el unico respaldo posible es el comprobante, y
+      // solo si el dueno lo dejo activo.
+      if (!imprimir || !comprobanteActivo) return
     try {
       await imprimirTicket(orden.id)
     } catch {

@@ -15,6 +15,8 @@ export interface DatosTributarios {
   pruebaEstado: string | null
   pruebaMensaje: string | null
   certificadoEn: string | null
+  /** Imprime comprobante de venta no fiscal. Excluyente con boletas. */
+  comprobanteHabilitado: boolean
 }
 
 export interface CertificadoTributario {
@@ -82,10 +84,15 @@ export const obtenerEstadoTributario = () =>
 /**
  * Disponibilidad del modulo de boletas para cualquier rol de mostrador. El
  * estado tributario completo es solo del administrador, pero el vendedor
- * necesita saber si debe ofrecer la emision al cobrar.
+ * necesita saber con que documento respaldar la venta al cobrar.
+ *
+ * <p>Los dos modos son excluyentes: boleta electronica ante el SII, o
+ * comprobante de venta no fiscal.
  */
 export const obtenerDisponibilidadBoletas = () =>
-  solicitar<{ habilitadas: boolean }>('/api/mi-optica/boletas-habilitadas')
+  solicitar<{ habilitadas: boolean; comprobanteHabilitado: boolean }>(
+    '/api/mi-optica/boletas-habilitadas',
+  )
 
 /**
  * Emite una boleta de prueba. Es el ultimo paso antes de habilitar la emision

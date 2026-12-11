@@ -22,6 +22,7 @@ const vacio = {
   comuna: '',
   boletasCertificadas: false,
   boletasHabilitadas: false,
+  comprobanteHabilitado: true,
 }
 
 /**
@@ -68,6 +69,7 @@ const ConfiguracionTributaria = () => {
             comuna: datos.datos.comuna,
             boletasCertificadas: datos.datos.boletasCertificadas,
             boletasHabilitadas: datos.datos.boletasHabilitadas,
+            comprobanteHabilitado: datos.datos.comprobanteHabilitado,
           })
         }
       })
@@ -87,22 +89,65 @@ const ConfiguracionTributaria = () => {
    */
   const alternarBoletas = async () => {
     const nuevo = !formulario.boletasHabilitadas
-    setFormulario((actual) => ({ ...actual, boletasHabilitadas: nuevo }))
+    // Los dos modos son excluyentes: activar la boleta apaga el comprobante.
+    setFormulario((actual) => ({
+      ...actual,
+      boletasHabilitadas: nuevo,
+      comprobanteHabilitado: nuevo ? false : actual.comprobanteHabilitado,
+    }))
     setErrorFormulario(null)
     setAviso(null)
     try {
       const actualizado = await guardarDatosTributarios({
         ...formulario,
         boletasHabilitadas: nuevo,
+        comprobanteHabilitado: nuevo ? false : formulario.comprobanteHabilitado,
       })
       setEstado(actualizado)
       setAviso(
         nuevo
-          ? 'Boletas electrónicas activadas.'
+          ? 'Boletas electrónicas activadas. El comprobante no fiscal quedó desactivado.'
           : 'Boletas electrónicas desactivadas.',
       )
     } catch (ex) {
       setFormulario((actual) => ({ ...actual, boletasHabilitadas: !nuevo }))
+      setErrorFormulario(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible cambiar el estado',
+      )
+    }
+  }
+
+  /**
+   * Interruptor del comprobante de venta no fiscal.
+   *
+   * <p>Guarda al instante, igual que el de boletas: el meson lo consulta al
+   * cobrar y un cambio pendiente de "Guardar" no surtiria efecto. Activar el
+   * comprobante apaga la boleta electronica, porque una venta se respalda con
+   * uno u otro, no con los dos.
+   */
+  const alternarComprobante = async () => {
+    const nuevo = !formulario.comprobanteHabilitado
+    setFormulario((actual) => ({
+      ...actual,
+      comprobanteHabilitado: nuevo,
+      boletasHabilitadas: nuevo ? false : actual.boletasHabilitadas,
+    }))
+    setErrorFormulario(null)
+    setAviso(null)
+    try {
+      const actualizado = await guardarDatosTributarios({
+        ...formulario,
+        comprobanteHabilitado: nuevo,
+        boletasHabilitadas: nuevo ? false : formulario.boletasHabilitadas,
+      })
+      setEstado(actualizado)
+      setAviso(
+        nuevo
+          ? 'Comprobante de venta no fiscal activado. Las boletas electrónicas quedaron desactivadas.'
+          : 'Comprobante de venta no fiscal desactivado.',
+      )
+    } catch (ex) {
+      setFormulario((actual) => ({ ...actual, comprobanteHabilitado: !nuevo }))
       setErrorFormulario(
         ex instanceof ErrorApi ? ex.mensaje : 'No fue posible cambiar el estado',
       )
@@ -244,6 +289,46 @@ const ConfiguracionTributaria = () => {
       )}
 
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+
+      {/* El comprobante no fiscal es la opcion gratuita: no depende del plan. */}
+      <div className="mb-4 flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">
+            Comprobante de venta no fiscal
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Imprime un respaldo interno de la venta, sin validez tributaria. Es la opción que
+            no requiere plan ni configuración del SII.
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Es excluyente con la boleta electrónica: al activar uno se desactiva el otro,
+            porque una venta se respalda con un solo documento.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={formulario.comprobanteHabilitado}
+          aria-label="Imprimir comprobante de venta no fiscal"
+          onClick={() => void alternarComprobante()}
+          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+            formulario.comprobanteHabilitado ? 'bg-brand-700' : 'bg-slate-300'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+              formulario.comprobanteHabilitado ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </button>
+      </div>
+
+      {!formulario.boletasHabilitadas && !formulario.comprobanteHabilitado && (
+        <Aviso tipo="alerta">
+          <strong>No se imprimirá ningún documento.</strong> Active la boleta electrónica o
+          el comprobante no fiscal: el cliente necesita un respaldo de la venta.
+        </Aviso>
+      )}
 
       <div
         className={sinPlan ? 'pointer-events-none select-none opacity-40' : undefined}
