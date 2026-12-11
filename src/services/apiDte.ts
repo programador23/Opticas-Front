@@ -144,11 +144,16 @@ export const descargarFolios = (cantidad = 100, tipoDte = 39) =>
 /**
  * Fuerza la sincronizacion de los documentos en vuelo. El backend tambien lo
  * hace cada 5 minutos; esto evita esperar cuando se acaba de emitir.
+ *
+ * <p>El backend limita a una llamada por minuto y optica: cada consulta
+ * consume cuota de SimpleAPI. Si se llama antes, responde 429.
  */
 export const sincronizarBoletas = () =>
-  solicitar<{ consultados: number }>('/api/mi-optica/boletas/sincronizar', undefined, {
-    metodo: 'POST',
-  })
+  solicitar<{ consultados: number; esperaSegundos: number }>(
+    '/api/mi-optica/boletas/sincronizar',
+    undefined,
+    { metodo: 'POST' },
+  )
 
 export const emitirBoleta = (ordenId: number) =>
   solicitar<DocumentoTributario>(`/api/ordenes/${ordenId}/boleta`, undefined, { metodo: 'POST' })
@@ -173,6 +178,24 @@ export const listarDocumentos = (
 
 export const actualizarEstadoDocumento = (id: number) =>
   solicitar<DocumentoTributario>(`/api/documentos/${id}/estado`, undefined, { metodo: 'POST' })
+
+/**
+ * Reintenta una boleta rechazada. El SII no permite reenviar un folio ya
+ * usado, asi que el backend emite un documento nuevo con el siguiente folio.
+ */
+export const reintentarBoleta = (id: number) =>
+  solicitar<DocumentoTributario>(`/api/documentos/${id}/reintentar`, undefined, {
+    metodo: 'POST',
+  })
+
+/** Descarga el libro de boletas en CSV, con los filtros activos. */
+export const exportarBoletas = (filtros: { estado?: string; tipoDte?: number } = {}) => {
+  const parametros = new URLSearchParams()
+  if (filtros.estado) parametros.set('estado', filtros.estado)
+  if (filtros.tipoDte != null) parametros.set('tipoDte', String(filtros.tipoDte))
+  const consulta = parametros.toString()
+  return descargar(`/api/documentos/exportar${consulta ? `?${consulta}` : ''}`)
+}
 
 export const descargarPdfBoleta = (id: number) =>
   descargar(`/api/documentos/${id}/pdf`)

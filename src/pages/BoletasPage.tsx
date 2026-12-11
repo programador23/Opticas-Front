@@ -7,7 +7,9 @@ import {
   actualizarEstadoDocumento,
   anularBoleta,
   descargarPdfBoleta,
+  exportarBoletas,
   listarDocumentos,
+  reintentarBoleta,
   sincronizarBoletas,
   type DocumentoTributario,
   type PaginaDocumentos,
@@ -59,6 +61,9 @@ const BoletasPage = () => {
   const [imprimiendo, setImprimiendo] = useState<number | null>(null)
   const [consultando, setConsultando] = useState<number | null>(null)
   const [sincronizando, setSincronizando] = useState(false)
+  const [esperaSincronizar, setEsperaSincronizar] = useState(0)
+  const [exportando, setExportando] = useState(false)
+  const [reintentando, setReintentando] = useState<number | null>(null)
   const [anulando, setAnulando] = useState<DocumentoTributario | null>(null)
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
   const [errorAnulacion, setErrorAnulacion] = useState<string | null>(null)
@@ -77,6 +82,16 @@ const BoletasPage = () => {
   }, [pagina, filtroEstado, filtroTipo])
 
   useEffect(cargar, [cargar])
+
+  // Cuenta atras del limite de sincronizacion: el backend rechaza con 429 si se
+  // llama antes, asi que el boton se deshabilita en vez de dejar que falle.
+  useEffect(() => {
+    if (esperaSincronizar <= 0) return
+    const temporizador = setInterval(() => {
+      setEsperaSincronizar((segundos) => Math.max(segundos - 1, 0))
+    }, 1000)
+    return () => clearInterval(temporizador)
+  }, [esperaSincronizar])
 
   const descargarPdf = async (documento: DocumentoTributario) => {
     setErrorAccion(null)
@@ -151,7 +166,8 @@ const BoletasPage = () => {
     setAviso(null)
     setSincronizando(true)
     try {
-      const { consultados } = await sincronizarBoletas()
+      const { consultados, esperaSegundos } = await sincronizarBoletas()
+      setEsperaSincronizar(esperaSegundos)
       cargar()
       setAviso(
         consultados === 0
@@ -164,6 +180,43 @@ const BoletasPage = () => {
       )
     } finally {
       setSincronizando(false)
+    }
+  }
+
+  const exportar = async () => {
+    setErrorAccion(null)
+    setExportando(true)
+    try {
+      const { blob, nombre } = await exportarBoletas({
+        estado: filtroEstado || undefined,
+        tipoDte: filtroTipo ? Number(filtroTipo) : undefined,
+      })
+      guardarArchivo(blob, nombre)
+    } catch (ex) {
+      setErrorAccion(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible exportar las boletas',
+      )
+    } finally {
+      setExportando(false)
+    }
+  }
+
+  const reintentar = async (documento: DocumentoTributario) => {
+    setErrorAccion(null)
+    setAviso(null)
+    setReintentando(documento.id)
+    try {
+      const nuevo = await reintentarBoleta(documento.id)
+      setAviso(
+        `Boleta folio ${documento.folio} reintentada con el folio ${nuevo.folio}.`,
+      )
+      cargar()
+    } catch (ex) {
+      setErrorAccion(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible reintentar la emisión',
+      )
+    } finally {
+      setReintentando(null)
     }
   }
 
@@ -207,15 +260,34 @@ const BoletasPage = () => {
               Documentos emitidos ante el SII, con su estado de recepción.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void sincronizar()}
-            disabled={sincronizando}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
-            title="Vuelve a preguntar al SII el estado de los documentos en vuelo"
-          >
-            {sincronizando ? 'Sincronizando…' : 'Sincronizar con el SII'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void exportar()}
+              disabled={exportando}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
+              title="Descarga el libro de boletas en CSV con los filtros aplicados"
+            >
+              {exportando ? 'Exportando…' : 'Exportar CSV'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void sincronizar()}
+              disabled={sincronizando || esperaSincronizar > 0}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
+              title={
+                esperaSincronizar > 0
+                  ? `Cada consulta consume cuota de SimpleAPI. Disponible en ${esperaSincronizar} s`
+                  : 'Vuelve a preguntar al SII el estado de los documentos en vuelo'
+              }
+            >
+              {sincronizando
+                ? 'Sincronizando…'
+                : esperaSincronizar > 0
+                  ? `Sincronizar en ${esperaSincronizar} s`
+                  : 'Sincronizar con el SII'}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -392,6 +464,17 @@ const BoletasPage = () => {
                         >
                           {descargando === documento.id ? 'Generando…' : 'PDF'}
                         </button>
+                        {documento.estado === 'RECHAZADO' && (
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-brand-700 hover:underline disabled:text-slate-400"
+                            onClick={() => void reintentar(documento)}
+                            disabled={reintentando === documento.id}
+                            title="Emite un documento nuevo con el siguiente folio"
+                          >
+                            {reintentando === documento.id ? 'Reintentando…' : 'Reintentar'}
+                          </button>
+                        )}
                         {esAdmin &&
                           documento.tipoDte === 39 &&
                           documento.estado === 'ACEPTADO' && (
