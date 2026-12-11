@@ -186,12 +186,13 @@ const TallerBoardPage = () => {
       setOrdenes((actuales) =>
         actuales.map((item) => (item.id === actualizada.id ? actualizada : item)),
       )
-      // El detalle abierto se refresca con los montos nuevos: si el pago fue
-      // parcial, el saldo baja y el formulario sigue disponible.
-      setDetalle(actualizada)
       setMonto(actualizada.saldoClp)
       setReferencia('')
       setAviso(`Orden N° ${actualizada.numeroOrden} cobrada y entregada.`)
+
+      // La orden quedo cerrada: el detalle ya no tiene nada que cobrar, asi que
+      // se cierra en vez de dejar al usuario en un modal sin acciones.
+      setDetalle(null)
 
       // El cobro que cierra el saldo es la venta completa: corresponde emitir
       // la boleta electronica, igual que en el meson. Un abono parcial no la
