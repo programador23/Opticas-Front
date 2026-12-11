@@ -53,6 +53,8 @@ const BoletasPage = () => {
   const [error, setError] = useState<unknown>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
+  const [filtroEstado, setFiltroEstado] = useState('')
+  const [filtroTipo, setFiltroTipo] = useState('')
   const [descargando, setDescargando] = useState<number | null>(null)
   const [imprimiendo, setImprimiendo] = useState<number | null>(null)
   const [consultando, setConsultando] = useState<number | null>(null)
@@ -65,11 +67,14 @@ const BoletasPage = () => {
   const cargar = useCallback(() => {
     setCargando(true)
     setError(null)
-    listarDocumentos(pagina, TAMANO_PAGINA)
+    listarDocumentos(pagina, TAMANO_PAGINA, {
+      estado: filtroEstado || undefined,
+      tipoDte: filtroTipo ? Number(filtroTipo) : undefined,
+    })
       .then(setDatos)
       .catch(setError)
       .finally(() => setCargando(false))
-  }, [pagina])
+  }, [pagina, filtroEstado, filtroTipo])
 
   useEffect(cargar, [cargar])
 
@@ -217,12 +222,72 @@ const BoletasPage = () => {
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
       {errorAccion && <Aviso tipo="alerta">{errorAccion}</Aviso>}
 
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="grid gap-1 text-xs font-semibold text-slate-600">
+          Estado
+          <select
+            value={filtroEstado}
+            onChange={(evento) => {
+              setFiltroEstado(evento.target.value)
+              setPagina(0)
+            }}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800"
+          >
+            <option value="">Todos</option>
+            <option value="ACEPTADO">Aceptado</option>
+            <option value="ENVIADO">Enviado</option>
+            <option value="RECHAZADO">Rechazado</option>
+            <option value="ANULADO">Anulado</option>
+            <option value="PENDIENTE">Pendiente</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs font-semibold text-slate-600">
+          Tipo
+          <select
+            value={filtroTipo}
+            onChange={(evento) => {
+              setFiltroTipo(evento.target.value)
+              setPagina(0)
+            }}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800"
+          >
+            <option value="">Todos</option>
+            <option value="39">Boleta</option>
+            <option value="61">Nota de crédito</option>
+          </select>
+        </label>
+        {(filtroEstado || filtroTipo) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFiltroEstado('')
+              setFiltroTipo('')
+              setPagina(0)
+            }}
+            className="pb-2 text-xs font-semibold text-brand-700 hover:underline"
+          >
+            Limpiar filtros
+          </button>
+        )}
+      </div>
+
       {documentos.length === 0 ? (
         <MensajeVacio>
-          <p className="font-semibold text-slate-700">Sin boletas emitidas</p>
-          <p className="mt-1">
-            Las boletas aparecen aquí en cuanto se emiten desde el mesón.
-          </p>
+          {filtroEstado || filtroTipo ? (
+            <>
+              <p className="font-semibold text-slate-700">Sin resultados</p>
+              <p className="mt-1">
+                Ningún documento coincide con los filtros aplicados.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-slate-700">Sin boletas emitidas</p>
+              <p className="mt-1">
+                Las boletas aparecen aquí en cuanto se emiten desde el mesón.
+              </p>
+            </>
+          )}
         </MensajeVacio>
       ) : (
         <section className="tarjeta overflow-hidden rounded-2xl">
@@ -277,6 +342,14 @@ const BoletasPage = () => {
                       >
                         {ETIQUETAS_ESTADO[documento.estado] ?? documento.estado}
                       </span>
+                      {documento.estado === 'RECHAZADO' && documento.respuestaSii && (
+                        <span
+                          className="mt-1 block max-w-[220px] truncate text-xs text-rose-600"
+                          title={documento.respuestaSii}
+                        >
+                          {documento.respuestaSii}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-500">
                       {formatoFechaHora(documento.emitidoEn)}

@@ -157,8 +157,19 @@ export const boletasDeOrden = (ordenId: number) =>
   solicitar<DocumentoTributario[]>(`/api/ordenes/${ordenId}/boletas`)
 
 /** Listado paginado de boletas de la optica, del mas reciente al mas antiguo. */
-export const listarDocumentos = (pagina = 0, tamano = 20) =>
-  solicitar<PaginaDocumentos>(`/api/documentos?pagina=${pagina}&tamano=${tamano}`)
+export const listarDocumentos = (
+  pagina = 0,
+  tamano = 20,
+  filtros: { estado?: string; tipoDte?: number } = {},
+) => {
+  const parametros = new URLSearchParams({
+    pagina: String(pagina),
+    tamano: String(tamano),
+  })
+  if (filtros.estado) parametros.set('estado', filtros.estado)
+  if (filtros.tipoDte != null) parametros.set('tipoDte', String(filtros.tipoDte))
+  return solicitar<PaginaDocumentos>(`/api/documentos?${parametros.toString()}`)
+}
 
 export const actualizarEstadoDocumento = (id: number) =>
   solicitar<DocumentoTributario>(`/api/documentos/${id}/estado`, undefined, { metodo: 'POST' })
