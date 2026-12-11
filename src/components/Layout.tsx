@@ -29,7 +29,6 @@ import {
   IconoSalir,
   IconoTaller,
   IconoUsuarios,
-  IconoVentas,
 } from './Iconos'
 
 /**
@@ -45,7 +44,7 @@ const operacion = [
   { ruta: '/inicio-general', etiqueta: 'Inicio', Icono: IconoInicio, soloMostrador: true },
   { ruta: '/meson', etiqueta: 'Mesón', Icono: IconoMeson, soloMostrador: true },
   { ruta: '/taller', etiqueta: 'Taller', Icono: IconoTaller, soloMostrador: true },
-  { ruta: '/ventas', etiqueta: 'Ventas y Abonos', Icono: IconoVentas, soloMostrador: true },
+  { ruta: '/ventas', etiqueta: 'Ventas y Abonos', Icono: IconoInventario, soloMostrador: true },
   { ruta: '/libro-recetas', etiqueta: 'Libro de Recetas', Icono: IconoRecetas, soloMostrador: true },
   { ruta: '/inicio', etiqueta: 'Inicio', Icono: IconoInicio, soloTecnologo: true },
   { ruta: '/mis-recetas', etiqueta: 'Mis Recetas', Icono: IconoRecetas, soloTecnologo: true },
@@ -166,7 +165,7 @@ const Layout = () => {
           : 'Vendedor'
 
   const claseEnlace = ({ isActive }: { isActive: boolean }) =>
-    `relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+    `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${
       isActive
         ? 'bg-brand-50 text-brand-700 before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-brand-600'
         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -176,10 +175,11 @@ const Layout = () => {
     `h-[18px] w-[18px] shrink-0 ${isActive ? 'text-brand-600' : 'text-slate-400'}`
 
   const navegacion = (
-    <nav className="scroll-fino flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-4">
+    <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
       <p className="px-2 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
         Operación
-      </p>      {operacionVisible.map(({ ruta, etiqueta, Icono }) => (
+      </p>
+      {operacionVisible.map(({ ruta, etiqueta, Icono }) => (
         <NavLink key={ruta} to={ruta} className={claseEnlace} onClick={() => setMenuAbierto(false)}>
           {({ isActive }) => (
             <>
@@ -192,7 +192,7 @@ const Layout = () => {
 
       {visibles.length > 0 && (
         <>
-          <p className="px-2 pb-1.5 pt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+          <p className="px-2 pb-1.5 pt-4 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
             Administración
           </p>
           {visibles.map(({ ruta, etiqueta, Icono, conCandado }) =>
