@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Aviso, Cargando, MensajeError, MensajeVacio, Modal } from '../components/Comunes'
 import {
@@ -11,7 +11,7 @@ import {
   formatoFechaHora,
 } from '../lib/formato'
 import type { EstadoOrden, MedioPago, Orden } from '../lib/tipos'
-import { cambiarEstadoOrden, registrarPago, tableroTaller } from '../services/apiOptica'
+import { cambiarEstadoOrden, obtenerOrden, registrarPago, tableroTaller } from '../services/apiOptica'
 import { ErrorApi } from '../services/clienteHttp'
 import ModalBoleta from '../components/ModalBoleta'
 import { obtenerDisponibilidadBoletas } from '../services/apiDte'
@@ -74,14 +74,30 @@ const TallerBoardPage = () => {
 
   useEffect(cargar, [cargar])
 
-  // El buscador global llega con ?orden=<id>: se abre el detalle de esa orden
-  // en cuanto el tablero termina de cargar.
+  // El buscador global y el boton "Abrir en taller" de Ventas llegan con
+  // ?orden=<id>: se abre el detalle de esa orden, que es donde vive el cobro.
+  //
+  // No alcanza con buscarla en el tablero: ese listado excluye las entregadas
+  // y las anuladas, asi que una venta cerrada nunca apareceria. Si no esta en
+  // el tablero se pide por id.
+  const ordenAbierta = useRef<string | null>(null)
   useEffect(() => {
     const id = parametros.get('orden')
-    if (!id || ordenes.length === 0) return
-    const encontrada = ordenes.find((orden) => String(orden.id) === id)
-    if (encontrada) abrirDetalle(encontrada)
-  }, [parametros, ordenes])
+    if (!id || ordenAbierta.current === id) return
+
+    const enTablero = ordenes.find((orden) => String(orden.id) === id)
+    if (enTablero) {
+      ordenAbierta.current = id
+      abrirDetalle(enTablero)
+      return
+    }
+    // El tablero ya cargo y la orden no esta: se busca aparte.
+    if (cargando) return
+    ordenAbierta.current = id
+    obtenerOrden(Number(id))
+      .then(abrirDetalle)
+      .catch(() => setError(new Error('No se encontró la orden solicitada')))
+  }, [parametros, ordenes, cargando])
 
   /** Filtra las tarjetas por numero de orden, cliente o descripcion. */
   const filtradas = useMemo(() => {
