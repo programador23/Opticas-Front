@@ -108,8 +108,19 @@
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1;
   }
 
+  /*
+   * Sin min-w-max: esa regla fija el ancho al contenido en una sola linea, asi
+   * que una tabla de dos filas con un nombre largo desbordaba su contenedor y
+   * mostraba scroll horizontal sin necesidad. Con w-full el texto se envuelve
+   * y el scroll aparece solo cuando el contenido realmente no cabe.
+   */
   .tabla {
-    @apply min-w-max w-full border-collapse text-sm;
+    @apply w-full border-collapse text-sm;
+  }
+
+  /* Para tablas de muchas columnas que necesitan scroll horizontal. */
+  .tabla-ancha {
+    @apply min-w-max;
   }
 
   .tabla thead th {
