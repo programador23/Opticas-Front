@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Aviso, BotonCargando, Cargando, MensajeError } from './Comunes'
 import { formatoFecha } from '../lib/formato'
 import {
+  actualizarInterruptoresTributarios,
   descargarFolios,
   guardarDatosTributarios,
   obtenerEstadoTributario,
@@ -22,7 +23,7 @@ const vacio = {
   comuna: '',
   boletasCertificadas: false,
   boletasHabilitadas: false,
-  comprobanteHabilitado: true,
+  comprobanteHabilitado: false,
 }
 
 /**
@@ -55,6 +56,38 @@ const ConfiguracionTributaria = () => {
 
   const [imprimirAlEmitir, setImprimirAlEmitir] = useState(impresionAutomaticaActiva)
 
+  // El modulo de boletas electronicas depende de un plan pagado: la prueba de
+  // 14 dias no incluye facturacion electronica porque consume folios del SII y
+  // cuota de SimpleAPI. El comprobante no fiscal y la impresion al cobrar no
+  // dependen del plan.
+  const sinPlan = estado != null && !estado.planPagado
+
+  /**
+   * Hay al menos un documento activo (boleta o comprobante). Sin ninguno no
+   * hay nada que imprimir al cobrar, asi que ese interruptor queda apagado.
+   */
+  const hayDocumentoActivo =
+    formulario.boletasHabilitadas || formulario.comprobanteHabilitado
+
+  /**
+   * Sincroniza "Imprimir al cobrar" con los documentos activos.
+   *
+   * <p>Si no queda ningun documento activo se apaga; si se activa alguno y
+   * estaba apagado, se vuelve a encender solo. Se guarda en el equipo para que
+   * el meson lo respete al cobrar.
+   */
+  const sincronizarImpresion = (hayActivo: boolean) => {
+    if (!hayActivo) {
+      setImprimirAlEmitir(false)
+      guardarImpresionAutomatica(false)
+      return
+    }
+    if (!imprimirAlEmitir) {
+      setImprimirAlEmitir(true)
+      guardarImpresionAutomatica(true)
+    }
+  }
+
   const cargar = useCallback(() => {
     setCargando(true)
     setError(null)
@@ -73,6 +106,12 @@ const ConfiguracionTributaria = () => {
             boletasHabilitadas: datos.datos.boletasHabilitadas,
             comprobanteHabilitado: datos.datos.comprobanteHabilitado,
           })
+          // Al cargar, si no hay ningun documento activo la impresion al
+          // cobrar no tiene sentido y queda apagada.
+          if (!datos.datos.boletasHabilitadas && !datos.datos.comprobanteHabilitado) {
+            setImprimirAlEmitir(false)
+            guardarImpresionAutomatica(false)
+          }
         }
       })
       .catch(setError)
@@ -90,16 +129,17 @@ const ConfiguracionTributaria = () => {
    * el meson seguiria ofreciendo la boleta.
    */
   const alternarBoletas = async () => {
+    if (sinPlan) return
     const nuevo = !formulario.boletasHabilitadas
     setFormulario((actual) => ({ ...actual, boletasHabilitadas: nuevo }))
     setErrorFormulario(null)
     setAviso(null)
     try {
-      const actualizado = await guardarDatosTributarios({
-        ...formulario,
+      const actualizado = await actualizarInterruptoresTributarios({
         boletasHabilitadas: nuevo,
       })
       setEstado(actualizado)
+      sincronizarImpresion(nuevo || formulario.comprobanteHabilitado)
       setAviso(
         nuevo
           ? 'Boletas electrónicas activadas. Se emiten al pagar el total de la venta.'
@@ -129,11 +169,11 @@ const ConfiguracionTributaria = () => {
     setErrorFormulario(null)
     setAviso(null)
     try {
-      const actualizado = await guardarDatosTributarios({
-        ...formulario,
+      const actualizado = await actualizarInterruptoresTributarios({
         comprobanteHabilitado: nuevo,
       })
       setEstado(actualizado)
+      sincronizarImpresion(formulario.boletasHabilitadas || nuevo)
       setAviso(
         nuevo
           ? 'Comprobante de venta no fiscal activado. Se imprime en los abonos parciales.'
@@ -266,9 +306,6 @@ const ConfiguracionTributaria = () => {
   const folios = estado?.folios
   const foliosNotaCredito = estado?.foliosNotaCredito
   const datos = estado?.datos
-  // El modulo entero depende de un plan pagado: la prueba de 14 dias no incluye
-  // facturacion electronica porque consume folios del SII y cuota de SimpleAPI.
-  const sinPlan = estado != null && !estado.planPagado
 
   return (
     <section className="tarjeta rounded-2xl p-5">
@@ -328,6 +365,51 @@ const ConfiguracionTributaria = () => {
         </Aviso>
       )}
 
+      {/* Imprimir al cobrar no depende del plan: sirve tambien para el
+          comprobante no fiscal, que es la opcion gratuita. */}
+      <div className="mt-4 flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">Imprimir al cobrar</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Envía el ticket a la impresora apenas se confirma la venta: la boleta electrónica
+            o el comprobante no fiscal, según corresponda. Se guarda en este equipo, no en la
+            óptica.
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Abre el diálogo de impresión del navegador. Para imprimir directo a la térmica,
+            sin diálogo, abra la aplicación con Imprimir-Boletas.cmd y deje la térmica como
+            impresora predeterminada.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={imprimirAlEmitir && hayDocumentoActivo}
+          aria-label="Imprimir el ticket al cobrar"
+          disabled={!hayDocumentoActivo}
+          title={
+            hayDocumentoActivo
+              ? undefined
+              : 'Active la boleta electrónica o el comprobante no fiscal para imprimir al cobrar'
+          }
+          onClick={() => {
+            if (!hayDocumentoActivo) return
+            const nuevo = !imprimirAlEmitir
+            setImprimirAlEmitir(nuevo)
+            guardarImpresionAutomatica(nuevo)
+          }}
+          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+            hayDocumentoActivo ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'
+          } ${imprimirAlEmitir && hayDocumentoActivo ? 'bg-brand-700' : 'bg-slate-300'}`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+              imprimirAlEmitir && hayDocumentoActivo ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </button>
+      </div>
+
       <div
         className={sinPlan ? 'pointer-events-none select-none opacity-40' : undefined}
         aria-hidden={sinPlan || undefined}
@@ -346,10 +428,11 @@ const ConfiguracionTributaria = () => {
           role="switch"
           aria-checked={formulario.boletasHabilitadas}
           aria-label="Emitir boletas electrónicas"
+          disabled={sinPlan}
           onClick={() => void alternarBoletas()}
-          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-            formulario.boletasHabilitadas ? 'bg-brand-700' : 'bg-slate-300'
-          }`}
+          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+            sinPlan ? 'cursor-not-allowed' : 'cursor-pointer'
+          } ${formulario.boletasHabilitadas ? 'bg-brand-700' : 'bg-slate-300'}`}
         >
           <span
             className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
@@ -365,40 +448,6 @@ const ConfiguracionTributaria = () => {
           los datos tributarios, el certificado y los folios.
         </Aviso>
       )}
-
-      <div className="mt-4 flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-900">Imprimir al emitir</p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Envía la boleta a la térmica de 80 mm apenas se emite, sin pasar por el diálogo
-            de impresión. Se guarda en este equipo, no en la óptica.
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Con la térmica conectada por USB se imprime directo, sin diálogo. Sin ella se abre
-            el diálogo del navegador.
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={imprimirAlEmitir}
-          aria-label="Imprimir la boleta al emitir"
-          onClick={() => {
-            const nuevo = !imprimirAlEmitir
-            setImprimirAlEmitir(nuevo)
-            guardarImpresionAutomatica(nuevo)
-          }}
-          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-            imprimirAlEmitir ? 'bg-brand-700' : 'bg-slate-300'
-          }`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-              imprimirAlEmitir ? 'translate-x-6' : 'translate-x-1'
-            }`}
-          />
-        </button>
-      </div>
 
       <fieldset
         disabled={!formulario.boletasHabilitadas}

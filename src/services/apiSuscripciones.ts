@@ -39,11 +39,18 @@ export const registrarOpticaConLogo = (datos: SolicitudRegistro, logo: File | nu
 /** Estado de la suscripcion de la optica activa. */
 export const obtenerSuscripcion = () => solicitar<Suscripcion>('/api/suscripcion')
 
-/** El master activa o renueva el cobro de una optica. */
-export const activarSuscripcion = (opticaId: number, planCodigo: string, ciclo: CicloSuscripcion) =>
+/**
+ * El master activa o renueva el cobro de una optica. En planes permanentes
+ * el ciclo se puede omitir: el backend lo deduce del plan.
+ */
+export const activarSuscripcion = (
+  opticaId: number,
+  planCodigo: string,
+  ciclo?: CicloSuscripcion,
+) =>
   solicitar<Suscripcion>(`/api/opticas/${opticaId}/suscripcion`, undefined, {
     metodo: 'POST',
-    cuerpo: { planCodigo, ciclo },
+    cuerpo: ciclo ? { planCodigo, ciclo } : { planCodigo },
   })
 
 /** Catalogo completo de planes, incluidos los inactivos. Solo master. */

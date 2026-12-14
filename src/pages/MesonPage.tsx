@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAtajos } from '../lib/useAtajos'
 import BuscadorCliente from '../components/BuscadorCliente'
 import type { ClienteSeleccionado } from '../components/BuscadorCliente'
 import RecetaForm from '../components/RecetaForm'
-import { Aviso, Cargando, MensajeError } from '../components/Comunes'
+import { Aviso, Cargando, MensajeError, ModalConfirmacion } from '../components/Comunes'
 import { emitirBoleta, obtenerDisponibilidadBoletas } from '../services/apiDte'
 import { impresionAutomaticaActiva, imprimirTicket } from '../lib/ticket'
 import { IconoBasura } from '../components/Iconos'
@@ -44,6 +44,12 @@ const MEDIOS: { valor: MedioPago; etiqueta: string }[] = [
   { valor: 'TRANSFERENCIA', etiqueta: 'Transferencia' },
 ]
 
+/**
+ * Tipos que se venden sin receta. Si el pedido solo tiene estos, no se exige
+ * cliente ni receta: la venta queda a consumidor final.
+ */
+const TIPOS_SIN_RECETA: TipoItemOrden[] = ['LENTE_SOL', 'ACCESORIO', 'SERVICIO']
+
 const MesonPage = () => {
   const [cliente, setCliente] = useState<ClienteSeleccionado | null>(null)
   const [recetas, setRecetas] = useState<Receta[]>([])
@@ -52,6 +58,7 @@ const MesonPage = () => {
 
   const [armazones, setArmazones] = useState<Producto[]>([])
   const [cristales, setCristales] = useState<Producto[]>([])
+  const [lentesSol, setLentesSol] = useState<Producto[]>([])
   const [cargandoCatalogo, setCargandoCatalogo] = useState(true)
   const [errorCatalogo, setErrorCatalogo] = useState<unknown>(null)
 
@@ -83,7 +90,23 @@ const MesonPage = () => {
   const [errorAbono, setErrorAbono] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
   const [boletasActivas, setBoletasActivas] = useState(false)
-  const [comprobanteActivo, setComprobanteActivo] = useState(true)
+  const [comprobanteActivo, setComprobanteActivo] = useState(false)
+  // Aviso breve al agregar un producto al pedido. El id permite reiniciar el
+  // temporizador aunque se agregue dos veces el mismo producto.
+  const [notificacion, setNotificacion] = useState<{ texto: string; id: number } | null>(null)
+  const secuenciaNotificacion = useRef(0)
+  const avisar = (texto: string) => {
+    secuenciaNotificacion.current += 1
+    setNotificacion({ texto, id: secuenciaNotificacion.current })
+  }
+
+  useEffect(() => {
+    if (!notificacion) return
+    const temporizador = window.setTimeout(() => setNotificacion(null), 5000)
+    return () => window.clearTimeout(temporizador)
+  }, [notificacion])
+  // Confirmacion cuando la venta se cobra sin abono (saldo pendiente).
+  const [confirmarSinAbono, setConfirmarSinAbono] = useState(false)
 
   useEffect(() => {
     obtenerDisponibilidadBoletas()
@@ -93,17 +116,22 @@ const MesonPage = () => {
         })
         .catch(() => {
           setBoletasActivas(false)
-          setComprobanteActivo(true)
+          setComprobanteActivo(false)
         })
   }, [])
 
   const cargarCatalogo = () => {
     setCargandoCatalogo(true)
     setErrorCatalogo(null)
-    Promise.all([productosDisponibles('ARMAZON'), productosDisponibles('CRISTAL_STOCK')])
-      .then(([listaArmazones, listaCristales]) => {
+    Promise.all([
+      productosDisponibles('ARMAZON'),
+      productosDisponibles('CRISTAL_STOCK'),
+      productosDisponibles('LENTE_SOL'),
+    ])
+      .then(([listaArmazones, listaCristales, listaLentesSol]) => {
         setArmazones(listaArmazones)
         setCristales(listaCristales)
+        setLentesSol(listaLentesSol)
       })
       .catch((ex) => setErrorCatalogo(ex))
       .finally(() => setCargandoCatalogo(false))
@@ -135,6 +163,14 @@ const MesonPage = () => {
   const total = Math.max(subtotal - descuento, 0)
   const abonado = pagos.reduce((suma, pago) => suma + pago.montoClp, 0)
   const saldo = Math.max(total - abonado, 0)
+  // Monto escrito en el campo de abono que aun no se agrega a la lista. Se
+  // incluye al confirmar o cotizar para no perderlo si se olvido pulsar
+  // "Agregar abono".
+  const abonoPendiente = montoAbono > 0 ? montoAbono : 0
+  // Venta rapida: solo lentes de sol, accesorios o servicios. No requiere
+  // cliente ni receta; si se agrega un armazon o cristal vuelve a exigirlos.
+  const ventaSinReceta =
+    lineas.length > 0 && lineas.every((linea) => TIPOS_SIN_RECETA.includes(linea.tipo))
 
   const agregarProducto = (producto: Producto, tipo: TipoItemOrden) => {
     setLineas((actuales) => {
@@ -159,6 +195,7 @@ const MesonPage = () => {
         },
       ]
     })
+    avisar(`Se agregó «${producto.descripcion}» al pedido.`)
   }
 
   const agregarArmazonSinStock = (producto: Producto) => {
@@ -176,6 +213,7 @@ const MesonPage = () => {
         bajoPedido: true,
       },
     ])
+    avisar(`Se agregó «${producto.descripcion}» al pedido (bajo pedido).`)
   }
 
   const agregarArmazonBajoPedido = () => {
@@ -184,13 +222,14 @@ const MesonPage = () => {
       return
     }
     setError(null)
+    const descripcion = armazonPedido.descripcion.trim()
     setLineas((actuales) => [
       ...actuales,
       {
         clave: `ap-${Date.now()}`,
         productoId: null,
         tipo: 'ARMAZON',
-        descripcion: armazonPedido.descripcion.trim(),
+        descripcion,
         cantidad: 1,
         precioUnitarioClp: armazonPedido.precio,
         costoUnitarioClp: armazonPedido.costo,
@@ -198,6 +237,7 @@ const MesonPage = () => {
       },
     ])
     setArmazonPedido({ descripcion: '', precio: 0, costo: 0 })
+    avisar(`Se agregó «${descripcion}» al pedido (bajo pedido).`)
   }
 
   const agregarLaboratorio = () => {
@@ -206,19 +246,21 @@ const MesonPage = () => {
       return
     }
     setError(null)
+    const descripcion = cristalLaboratorio.descripcion.trim()
     setLineas((actuales) => [
       ...actuales,
       {
         clave: `lab-${Date.now()}`,
         productoId: null,
         tipo: 'CRISTAL_LABORATORIO',
-        descripcion: cristalLaboratorio.descripcion.trim(),
+        descripcion,
         cantidad: 1,
         precioUnitarioClp: cristalLaboratorio.precio,
         costoUnitarioClp: cristalLaboratorio.costo,
       },
     ])
     setCristalLaboratorio({ descripcion: '', precio: 0, costo: 0 })
+    avisar(`Se agregó «${descripcion}» al pedido.`)
   }
 
   const cambiarCantidad = (clave: string, cantidad: number) => {
@@ -249,15 +291,15 @@ const MesonPage = () => {
   }
 
   const construirSolicitud = (): SolicitudOrden | null => {
-    if (!cliente) {
-      setError('Seleccione o cree el cliente antes de continuar')
-      return null
-    }
     if (lineas.length === 0) {
       setError('Agregue al menos un armazón, cristal o servicio')
       return null
     }
-    if (!recetaExistente && !recetaNueva) {
+    if (!ventaSinReceta && !cliente) {
+      setError('Seleccione o cree el cliente antes de continuar')
+      return null
+    }
+    if (!ventaSinReceta && !recetaExistente && !recetaNueva) {
       setError('Debe cargar una receta vigente o ingresar una nueva prescripción')
       return null
     }
@@ -299,7 +341,12 @@ const MesonPage = () => {
       )
       return null
     }
+    if (abonoPendiente > saldo) {
+      setErrorAbono(`El abono supera el saldo pendiente de ${formatoClp(saldo)}`)
+      return null
+    }
     setError(null)
+    setErrorAbono(null)
 
     const items: ItemSolicitud[] = lineas.map((linea) => ({
       productoId: linea.productoId,
@@ -311,26 +358,33 @@ const MesonPage = () => {
     }))
 
     return {
-      clienteId: cliente.id,
-      recetaId: recetaExistente?.id ?? null,
-      receta: recetaNueva ?? null,
+      // Sin cliente la venta es a consumidor final; la boleta sale con el RUT
+      // generico 66666666-6. Si hay cliente, se respeta su receta si la tiene.
+      clienteId: cliente?.id ?? null,
+      recetaId: cliente ? recetaExistente?.id ?? null : null,
+      receta: cliente ? recetaNueva ?? null : null,
       fechaPrometida: fechaPrometida || null,
       observaciones: observaciones || null,
       armazonPropio,
       descuentoClp: descuento,
       items,
-      pagos: pagos.map((pago) => ({
-        medioPago: pago.medioPago,
-        montoClp: pago.montoClp,
-        referencia: pago.referencia || undefined,
-      })),
+      pagos: [
+        ...pagos.map((pago) => ({
+          medioPago: pago.medioPago,
+          montoClp: pago.montoClp,
+          referencia: pago.referencia || undefined,
+        })),
+        ...(abonoPendiente > 0
+          ? [{ medioPago, montoClp: abonoPendiente, referencia: referencia || undefined }]
+          : []),
+      ],
     }
   }
 
   // Ctrl+Enter confirma la venta sin soltar el teclado; Ctrl+N limpia la
   // pantalla para atender al siguiente cliente.
   useAtajos([
-    { tecla: 'enter', ctrl: true, permitirEnCampos: true, accion: () => void guardar('confirmar') },
+    { tecla: 'enter', ctrl: true, permitirEnCampos: true, accion: () => confirmarVenta() },
     {
       tecla: 'n',
       ctrl: true,
@@ -345,6 +399,11 @@ const MesonPage = () => {
         setRecetaExistente(null)
         setExito(null)
         setError(null)
+        setNotificacion(null)
+        setConfirmarSinAbono(false)
+        setMontoAbono(0)
+        setReferencia('')
+        setErrorAbono(null)
       },
     },
   ])
@@ -438,6 +497,7 @@ const MesonPage = () => {
 
     setEnviando(true)
     setExito(null)
+    setNotificacion(null)
     try {
       const orden =
         tipo === 'cotizacion' ? await cotizarOrden(solicitud) : await confirmarOrden(solicitud)
@@ -447,7 +507,13 @@ const MesonPage = () => {
         )
       } else {
         setExito(
-          `Venta confirmada: orden N° ${orden.numeroOrden} con folio MINSAL ${orden.folioLibro ?? '—'}. Saldo: ${formatoClp(orden.saldoClp)}`,
+          orden.estado === 'ENTREGADO'
+            ? `Venta confirmada y entregada: orden N° ${orden.numeroOrden}.`
+            : orden.estado === 'LISTO_PARA_ENTREGA'
+              ? `Venta confirmada: orden N° ${orden.numeroOrden}, lista para entrega. Saldo: ${formatoClp(orden.saldoClp)}`
+              : orden.folioLibro != null
+                ? `Venta confirmada: orden N° ${orden.numeroOrden} con folio MINSAL ${orden.folioLibro}. Saldo: ${formatoClp(orden.saldoClp)}`
+                : `Venta confirmada: orden N° ${orden.numeroOrden}. Saldo: ${formatoClp(orden.saldoClp)}`,
         )
         // El ticket se imprime al cobrar, no al entregar. La boleta se emite
         // aqui mismo cuando la optica la tiene configurada.
@@ -455,6 +521,9 @@ const MesonPage = () => {
       }
       setLineas([])
       setPagos([])
+      setMontoAbono(0)
+      setReferencia('')
+      setErrorAbono(null)
       setDescuento(0)
       setObservaciones('')
       setFechaPrometida('')
@@ -468,6 +537,23 @@ const MesonPage = () => {
     } finally {
       setEnviando(false)
     }
+  }
+
+  /**
+   * Confirmar venta: si la venta no lleva abono (saldo pendiente igual al
+   * total) se pide confirmacion antes de generar el folio, porque el cliente
+   * se va sin pagar nada y la orden queda con saldo por cobrar.
+   */
+  const confirmarVenta = () => {
+    const solicitud = construirSolicitud()
+    if (!solicitud) return
+    // La solicitud ya incluye el monto escrito aunque no se haya pulsado
+    // "Agregar abono": solo se pide confirmar si no hay ningun abono.
+    if ((solicitud.pagos ?? []).length === 0) {
+      setConfirmarSinAbono(true)
+      return
+    }
+    void guardar('confirmar')
   }
 
   return (
@@ -495,17 +581,34 @@ const MesonPage = () => {
               </span>
               Cliente y receta
             </h2>
-            <BuscadorCliente
-              cliente={cliente}
-              onSeleccionar={(seleccionado) => {
-                setCliente(seleccionado)
-                setRecetaExistente(null)
-                setRecetaNueva(null)
-              }}
-            />
+            {ventaSinReceta && !cliente ? (
+              <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                <p className="font-semibold">Venta a consumidor final</p>
+                <p className="mt-0.5 text-xs text-sky-800">
+                  Los lentes de sol y accesorios no requieren receta. Puedes confirmar sin
+                  cliente: la boleta se emitirá a nombre de Consumidor final. Si el cliente
+                  quiere su RUT en la boleta, búscalo o créalo aquí.
+                </p>
+              </div>
+            ) : (
+              <BuscadorCliente
+                cliente={cliente}
+                onSeleccionar={(seleccionado) => {
+                  setCliente(seleccionado)
+                  setRecetaExistente(null)
+                  setRecetaNueva(null)
+                }}
+              />
+            )}
 
             {cliente && (
               <div className="mt-4 border-t border-slate-200 pt-4">
+                {ventaSinReceta && (
+                  <p className="mb-3 text-xs text-slate-500">
+                    La receta es opcional para esta venta; si el cliente tiene una vigente se
+                    usará para el folio MINSAL.
+                  </p>
+                )}
                 <RecetaForm
                   clienteId={cliente.id}
                   recetaExistente={recetaExistente}
@@ -526,6 +629,25 @@ const MesonPage = () => {
               </span>
               Armazón y cristales
             </h2>
+
+            {notificacion && (
+              <div
+                key={notificacion.id}
+                role="status"
+                aria-live="polite"
+                className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+              >
+                <span className="min-w-0">{notificacion.texto}</span>
+                <button
+                  type="button"
+                  className="shrink-0 text-xs font-semibold text-emerald-700 hover:underline"
+                  onClick={() => setNotificacion(null)}
+                  aria-label="Cerrar notificación"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
             {cargandoCatalogo && <Cargando texto="Cargando inventario…" />}
             {errorCatalogo != null && <MensajeError error={errorCatalogo} onReintentar={cargarCatalogo} />}
@@ -605,6 +727,49 @@ const MesonPage = () => {
                           type="button"
                           disabled={producto.stockActual <= 0}
                           onClick={() => agregarProducto(producto, 'CRISTAL_STOCK')}
+                          className="group flex min-h-[72px] w-full min-w-0 flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-brand-400 hover:bg-brand-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
+                        >
+                          <span className="block w-full truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-brand-800">
+                            {producto.descripcion}
+                          </span>
+                          <span className="flex w-full flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-slate-900">
+                              {formatoClp(producto.precioVentaClp)}
+                            </span>
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                producto.stockActual <= 0
+                                  ? 'bg-slate-100 text-slate-600'
+                                  : producto.stockBajo
+                                    ? 'bg-amber-50 text-amber-800'
+                                    : 'bg-emerald-50 text-emerald-800'
+                              }`}
+                            >
+                              {producto.stockActual <= 0
+                                ? 'Sin stock'
+                                : producto.stockBajo
+                                  ? `Stock bajo · ${producto.stockActual}`
+                                  : `${producto.stockActual} disponibles`}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <p className="mb-2 text-sm font-semibold text-slate-800">Lentes de sol</p>
+                  {lentesSol.length === 0 ? (
+                    <p className="text-sm text-slate-500">Sin lentes de sol activos en inventario.</p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {lentesSol.map((producto) => (
+                        <button
+                          key={producto.id}
+                          type="button"
+                          disabled={producto.stockActual <= 0}
+                          onClick={() => agregarProducto(producto, 'LENTE_SOL')}
                           className="group flex min-h-[72px] w-full min-w-0 flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-brand-400 hover:bg-brand-50/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
                         >
                           <span className="block w-full truncate text-sm font-semibold text-slate-800 transition-colors group-hover:text-brand-800">
@@ -903,6 +1068,12 @@ const MesonPage = () => {
                     setMontoAbono(Number(evento.target.value))
                     setErrorAbono(null)
                   }}
+                  onKeyDown={(evento) => {
+                    if (evento.key === 'Enter') {
+                      evento.preventDefault()
+                      agregarPago()
+                    }
+                  }}
                 />
                 <input
                   className="campo"
@@ -953,6 +1124,12 @@ const MesonPage = () => {
                 {errorAbono && (
                   <p className="text-xs font-medium text-rose-600">{errorAbono}</p>
                 )}
+                {abonoPendiente > 0 && !errorAbono && (
+                  <p className="text-xs text-slate-500">
+                    {formatoClp(abonoPendiente)} se incluirá en la venta aunque no pulse
+                    «Agregar abono». Enter también lo agrega a la lista.
+                  </p>
+                )}
               </div>
 
               {pagos.length > 0 && (
@@ -986,9 +1163,13 @@ const MesonPage = () => {
                 type="button"
                 className="boton-primario w-full py-3 text-base shadow-sm"
                 disabled={enviando}
-                onClick={() => void guardar('confirmar')}
+                onClick={confirmarVenta}
               >
-                {enviando ? 'Procesando…' : 'Confirmar venta y generar folio'}
+                {enviando
+                  ? 'Procesando…'
+                  : ventaSinReceta && !cliente
+                    ? 'Confirmar venta'
+                    : 'Confirmar venta y generar folio'}
               </button>
               <button
                 type="button"
@@ -1000,12 +1181,45 @@ const MesonPage = () => {
               </button>
             </div>
             <p className="mt-2 text-xs text-slate-400">
-              La confirmación asigna el folio MINSAL, descuenta stock y registra el abono en una sola
-              transacción.
+              {ventaSinReceta && !cliente
+                ? 'La confirmación descuenta stock y registra el abono en una sola transacción. Sin receta no se asigna folio MINSAL: si se paga todo queda entregada; si queda saldo, lista para entrega.'
+                : 'La confirmación asigna el folio MINSAL, descuenta stock y registra el abono en una sola transacción.'}
             </p>
           </section>
         </aside>
       </div>
+
+      <ModalConfirmacion
+        abierto={confirmarSinAbono}
+        titulo="Confirmar venta sin abono"
+        mensaje={
+          <>
+            Esta venta no tiene abono registrado.{' '}
+            {ventaSinReceta && !cliente
+              ? 'La orden quedará lista para entrega, con el saldo pendiente de '
+              : 'Se generará el folio MINSAL y la orden quedará con el saldo pendiente de '}
+            <strong>{formatoClp(total)}</strong>.
+          </>
+        }
+        detalle={
+          <>
+            Cliente:{' '}
+            <strong>
+              {cliente?.nombreCompleto ?? (ventaSinReceta ? 'Consumidor final' : '—')}
+            </strong>{' '}
+            · Total: <strong>{formatoClp(total)}</strong>
+          </>
+        }
+        advertencia="El cliente se va sin pagar nada ahora. Podrá cobrar el saldo después desde Ventas y Abonos o Taller."
+        textoConfirmar="Sí, confirmar venta"
+        peligro={false}
+        confirmando={enviando}
+        onConfirmar={() => {
+          setConfirmarSinAbono(false)
+          void guardar('confirmar')
+        }}
+        onCerrar={() => setConfirmarSinAbono(false)}
+      />
     </div>
   )
 }

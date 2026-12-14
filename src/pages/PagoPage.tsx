@@ -26,9 +26,16 @@ const CLASES_ESTADO_PAGO: Record<string, string> = {
 
 /** Precio que se cobrara: la oferta vigente si existe, si no el de lista. */
 const precioDe = (plan: Plan, ciclo: CicloSuscripcion) => {
+  if (plan.permanente) return plan.precioPermanenteClp ?? 0
   const lista = ciclo === 'ANUAL' ? plan.precioAnualClp : plan.precioMensualClp
   const oferta = ciclo === 'ANUAL' ? plan.ofertaAnualClp : plan.ofertaMensualClp
   return plan.ofertaVigente && oferta != null ? oferta : lista
+}
+
+const ETIQUETAS_CICLO: Record<CicloSuscripcion, string> = {
+  MENSUAL: 'Mensual',
+  ANUAL: 'Anual',
+  PERMANENTE: 'Permanente',
 }
 
 /**
@@ -86,7 +93,8 @@ const PagoPage = () => {
     setIniciando(true)
     setError(null)
     try {
-      const creado = await iniciarCheckout(planElegido, ciclo)
+      const plan = planes.find((opcion) => opcion.codigo === planElegido)
+      const creado = await iniciarCheckout(planElegido, plan?.permanente ? undefined : ciclo)
       if (creado.urlCheckout && !creado.simulado) {
         window.location.href = creado.urlCheckout
         return
@@ -123,7 +131,7 @@ const PagoPage = () => {
             Pago de suscripción
           </p>
           <h1 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
-            {pago ? `${pago.planNombre} · ${pago.ciclo === 'ANUAL' ? 'Anual' : 'Mensual'}` : 'Pago'}
+            {pago ? `${pago.planNombre} · ${ETIQUETAS_CICLO[pago.ciclo]}` : 'Pago'}
           </h1>
         </header>
 
@@ -144,7 +152,7 @@ const PagoPage = () => {
                 {pago.planNombre}
                 <span className="font-medium text-slate-500">
                   {' · '}
-                  {pago.ciclo === 'ANUAL' ? 'Anual' : 'Mensual'}
+                  {ETIQUETAS_CICLO[pago.ciclo]}
                 </span>
               </span>
             </div>
@@ -165,7 +173,14 @@ const PagoPage = () => {
               </div>
             )}
 
-            {pago.estado === 'APROBADO' && pago.suscripcionFin && (
+            {pago.estado === 'APROBADO' && pago.ciclo === 'PERMANENTE' && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-slate-500">Vigencia</span>
+                <span className="text-sm font-semibold text-slate-900">Sin vencimiento</span>
+              </div>
+            )}
+
+            {pago.estado === 'APROBADO' && pago.ciclo !== 'PERMANENTE' && pago.suscripcionFin && (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-slate-500">Vigente hasta</span>
                 <span className="text-sm font-semibold text-slate-900">
@@ -191,7 +206,12 @@ const PagoPage = () => {
             {pago.estado === 'APROBADO' && (
               <Aviso tipo="exito">
                 Pago aprobado. La suscripción de la óptica quedó activa
-                {pago.suscripcionFin ? ` hasta el ${formatoFecha(pago.suscripcionFin)}` : ''}.
+                {pago.ciclo === 'PERMANENTE'
+                  ? ' de forma permanente, sin vencimiento.'
+                  : pago.suscripcionFin
+                    ? ` hasta el ${formatoFecha(pago.suscripcionFin)}`
+                    : ''}
+                .
               </Aviso>
             )}
 
@@ -260,30 +280,36 @@ const PagoPage = () => {
 
       {errorPlanes != null && <MensajeError error={errorPlanes} />}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Ciclo
-        </span>
-        {(['MENSUAL', 'ANUAL'] as CicloSuscripcion[]).map((opcion) => (
-          <button
-            key={opcion}
-            type="button"
-            onClick={() => setCiclo(opcion)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-              ciclo === opcion
-                ? 'bg-brand-600 text-white'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            {opcion === 'ANUAL' ? 'Anual' : 'Mensual'}
-          </button>
-        ))}
-      </div>
+      {planes.some((plan) => !plan.permanente) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Ciclo
+          </span>
+          {(['MENSUAL', 'ANUAL'] as CicloSuscripcion[]).map((opcion) => (
+            <button
+              key={opcion}
+              type="button"
+              onClick={() => setCiclo(opcion)}
+              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                ciclo === opcion
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {ETIQUETAS_CICLO[opcion]}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         {planes.map((plan) => {
           const precio = precioDe(plan, ciclo)
-          const lista = ciclo === 'ANUAL' ? plan.precioAnualClp : plan.precioMensualClp
+          const lista = plan.permanente
+            ? precio
+            : ciclo === 'ANUAL'
+              ? plan.precioAnualClp
+              : plan.precioMensualClp
           const elegido = planElegido === plan.codigo
           return (
             <button
@@ -298,18 +324,26 @@ const PagoPage = () => {
             >
               <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
                 {plan.nombre}
+                {plan.permanente && (
+                  <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700">
+                    Permanente
+                  </span>
+                )}
               </p>
               <p className="mt-1 text-lg font-extrabold text-slate-900">
                 {formatoClp(precio)}
                 <span className="text-xs font-medium text-slate-500">
                   {' '}
-                  /{ciclo === 'ANUAL' ? 'año' : 'mes'}
+                  {plan.permanente ? 'pago único' : `/${ciclo === 'ANUAL' ? 'año' : 'mes'}`}
                 </span>
               </p>
               {precio < lista && (
                 <p className="text-[11px] font-semibold text-emerald-700">
                   Antes {formatoClp(lista)}
                 </p>
+              )}
+              {plan.permanente && (
+                <p className="text-[11px] font-semibold text-violet-700">Sin vencimiento</p>
               )}
               <p className="mt-2 text-xs leading-snug text-slate-600">
                 {plan.maxUsuarios == null

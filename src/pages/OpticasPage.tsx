@@ -97,10 +97,17 @@ const OpticasPage = () => {
     setActivando(true)
     setErrorPlan(null)
     try {
-      const suscripcion = await activarSuscripcion(opticaDePlan.id, planElegido, cicloElegido)
+      const plan = planes.find((opcion) => opcion.codigo === planElegido)
+      const suscripcion = await activarSuscripcion(
+        opticaDePlan.id,
+        planElegido,
+        plan?.permanente ? undefined : cicloElegido,
+      )
       setAviso(
-        `Suscripción de "${opticaDePlan.nombre}" activada: ${suscripcion.planNombre} ` +
-          `${suscripcion.ciclo.toLowerCase()} hasta ${suscripcion.fin}`,
+        suscripcion.ciclo === 'PERMANENTE'
+          ? `Suscripción de "${opticaDePlan.nombre}" activada: ${suscripcion.planNombre} permanente, sin vencimiento`
+          : `Suscripción de "${opticaDePlan.nombre}" activada: ${suscripcion.planNombre} ` +
+              `${suscripcion.ciclo.toLowerCase()} hasta ${suscripcion.fin}`,
       )
       setOpticaDePlan(null)
     } catch (ex) {
@@ -319,18 +326,24 @@ const OpticasPage = () => {
                           {optica.suscripcion.planNombre}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {optica.suscripcion.ciclo === 'ANUAL' ? 'Anual' : 'Mensual'}
+                          {optica.suscripcion.ciclo === 'ANUAL'
+                            ? 'Anual'
+                            : optica.suscripcion.ciclo === 'PERMANENTE'
+                              ? 'Permanente'
+                              : 'Mensual'}
                         </p>
                         <p
                           className={`text-xs lg:hidden ${
-                            optica.suscripcion.diasRestantes <= 5
+                            (optica.suscripcion.diasRestantes ?? 99) <= 5
                               ? 'font-semibold text-rose-600'
                               : 'text-slate-500'
                           }`}
                         >
-                          {optica.suscripcion.diasRestantes === 0
-                            ? 'Vence hoy'
-                            : `${optica.suscripcion.diasRestantes} días`}
+                          {optica.suscripcion.diasRestantes == null
+                            ? 'Sin vencimiento'
+                            : optica.suscripcion.diasRestantes === 0
+                              ? 'Vence hoy'
+                              : `${optica.suscripcion.diasRestantes} días`}
                         </p>
                       </div>
                     ) : (
@@ -340,17 +353,21 @@ const OpticasPage = () => {
                   <td className="hidden whitespace-nowrap lg:table-cell">
                     {optica.suscripcion ? (
                       <div className="min-w-0">
-                        <p className="text-slate-900">{optica.suscripcion.fin}</p>
+                        <p className="text-slate-900">
+                          {optica.suscripcion.fin ?? 'Sin vencimiento'}
+                        </p>
                         <p
                           className={`text-xs ${
-                            optica.suscripcion.diasRestantes <= 5
+                            (optica.suscripcion.diasRestantes ?? 99) <= 5
                               ? 'font-semibold text-rose-600'
                               : 'text-slate-500'
                           }`}
                         >
-                          {optica.suscripcion.diasRestantes === 0
-                            ? 'Vence hoy'
-                            : `${optica.suscripcion.diasRestantes} días`}
+                          {optica.suscripcion.diasRestantes == null
+                            ? 'Permanente'
+                            : optica.suscripcion.diasRestantes === 0
+                              ? 'Vence hoy'
+                              : `${optica.suscripcion.diasRestantes} días`}
                         </p>
                       </div>
                     ) : (
@@ -789,18 +806,34 @@ const OpticasPage = () => {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{plan.nombre}</span>
-                      <span className="text-sm font-bold text-slate-900">
-                        {formatoClp(plan.precioMensualClp)}
-                        <span className="text-xs font-medium text-slate-500"> /mes</span>
+                      <span className="text-sm font-semibold text-slate-900">
+                        {plan.nombre}
+                        {plan.permanente && (
+                          <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700">
+                            Permanente
+                          </span>
+                        )}
                       </span>
+                      {plan.permanente ? (
+                        <span className="text-sm font-bold text-slate-900">
+                          {formatoClp(plan.precioPermanenteClp ?? 0)}
+                          <span className="text-xs font-medium text-slate-500"> pago único</span>
+                        </span>
+                      ) : (
+                        <span className="text-sm font-bold text-slate-900">
+                          {formatoClp(plan.precioMensualClp)}
+                          <span className="text-xs font-medium text-slate-500"> /mes</span>
+                        </span>
+                      )}
                     </span>
                     <span className="mt-0.5 block text-xs text-slate-500">
                       {plan.maxUsuarios == null
                         ? 'Usuarios ilimitados'
                         : `Hasta ${plan.maxUsuarios} usuarios`}
                       {' · '}
-                      {formatoClp(plan.precioAnualClp)} al año
+                      {plan.permanente
+                        ? 'Sin vencimiento'
+                        : `${formatoClp(plan.precioAnualClp)} al año`}
                     </span>
                   </span>
                 </label>
@@ -808,25 +841,32 @@ const OpticasPage = () => {
             </div>
           </div>
 
-          <div>
-            <p className="etiqueta">Ciclo de cobro</p>
-            <div className="flex gap-2">
-              {(['MENSUAL', 'ANUAL'] as const).map((ciclo) => (
-                <button
-                  key={ciclo}
-                  type="button"
-                  onClick={() => setCicloElegido(ciclo)}
-                  className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                    cicloElegido === ciclo
-                      ? 'border-brand-500 bg-brand-600 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {ciclo === 'MENSUAL' ? 'Mensual' : 'Anual'}
-                </button>
-              ))}
+          {planes.find((plan) => plan.codigo === planElegido)?.permanente ? (
+            <Aviso tipo="info">
+              Plan permanente: se cobra una sola vez y la suscripción queda activa sin
+              vencimiento.
+            </Aviso>
+          ) : (
+            <div>
+              <p className="etiqueta">Ciclo de cobro</p>
+              <div className="flex gap-2">
+                {(['MENSUAL', 'ANUAL'] as const).map((ciclo) => (
+                  <button
+                    key={ciclo}
+                    type="button"
+                    onClick={() => setCicloElegido(ciclo)}
+                    className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                      cicloElegido === ciclo
+                        ? 'border-brand-500 bg-brand-600 text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {ciclo === 'MENSUAL' ? 'Mensual' : 'Anual'}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {errorPlan && (
             <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">

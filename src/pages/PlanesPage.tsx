@@ -26,6 +26,8 @@ const formularioVacio: SolicitudPlan = {
   descripcion: '',
   precioMensualClp: 0,
   precioAnualClp: 0,
+  permanente: false,
+  precioPermanenteClp: null,
   maxUsuarios: null,
   destacado: false,
   orden: 0,
@@ -82,6 +84,8 @@ const PlanesPage = () => {
       descripcion: plan.descripcion ?? '',
       precioMensualClp: plan.precioMensualClp,
       precioAnualClp: plan.precioAnualClp,
+      permanente: plan.permanente,
+      precioPermanenteClp: plan.precioPermanenteClp ?? null,
       maxUsuarios: plan.maxUsuarios ?? null,
       destacado: plan.destacado,
       orden: plan.orden,
@@ -112,7 +116,12 @@ const PlanesPage = () => {
         codigo: formulario.codigo.trim().toUpperCase(),
         nombre: formulario.nombre.trim(),
         descripcion: formulario.descripcion?.trim() || undefined,
-        ofertaHasta: formulario.ofertaHasta || null,
+        precioPermanenteClp: formulario.permanente
+          ? (formulario.precioPermanenteClp ?? null)
+          : null,
+        ofertaMensualClp: formulario.permanente ? null : formulario.ofertaMensualClp,
+        ofertaAnualClp: formulario.permanente ? null : formulario.ofertaAnualClp,
+        ofertaHasta: formulario.permanente ? null : formulario.ofertaHasta || null,
       }
       if (planEnEdicion) {
         const actualizado = await actualizarPlan(planEnEdicion.id, cuerpo)
@@ -229,31 +238,48 @@ const PlanesPage = () => {
                             Destacado
                           </span>
                         )}
+                        {plan.permanente && (
+                          <span className="chip ml-2 bg-violet-50 text-violet-700 ring-violet-200">
+                            Permanente
+                          </span>
+                        )}
                       </p>
                       <p className="font-mono text-xs text-slate-500">{plan.codigo}</p>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap">
-                    <p className="text-slate-900">{formatoClp(plan.precioMensualClp)}</p>
-                    {plan.ofertaMensualClp != null && (
-                      <p className="text-xs font-semibold text-emerald-600">
-                        {formatoClp(plan.ofertaMensualClp)}
+                  {plan.permanente ? (
+                    <td colSpan={2} className="whitespace-nowrap">
+                      <p className="text-slate-900">
+                        {formatoClp(plan.precioPermanenteClp ?? 0)}
                       </p>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap">
-                    <p className="text-slate-900">{formatoClp(plan.precioAnualClp)}</p>
-                    {plan.ofertaAnualClp != null && (
-                      <p className="text-xs font-semibold text-emerald-600">
-                        {formatoClp(plan.ofertaAnualClp)}
-                      </p>
-                    )}
-                  </td>
+                      <p className="text-xs text-slate-500">Pago único · no vence</p>
+                    </td>
+                  ) : (
+                    <>
+                      <td className="whitespace-nowrap">
+                        <p className="text-slate-900">{formatoClp(plan.precioMensualClp)}</p>
+                        {plan.ofertaMensualClp != null && (
+                          <p className="text-xs font-semibold text-emerald-600">
+                            {formatoClp(plan.ofertaMensualClp)}
+                          </p>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <p className="text-slate-900">{formatoClp(plan.precioAnualClp)}</p>
+                        {plan.ofertaAnualClp != null && (
+                          <p className="text-xs font-semibold text-emerald-600">
+                            {formatoClp(plan.ofertaAnualClp)}
+                          </p>
+                        )}
+                      </td>
+                    </>
+                  )}
                   <td className="hidden whitespace-nowrap xl:table-cell">
                     {plan.maxUsuarios == null ? 'Ilimitados' : plan.maxUsuarios}
                   </td>
                   <td className="hidden whitespace-nowrap lg:table-cell">
-                    {plan.ofertaMensualClp == null && plan.ofertaAnualClp == null ? (
+                    {plan.permanente ||
+                    (plan.ofertaMensualClp == null && plan.ofertaAnualClp == null) ? (
                       <span className="text-slate-400">—</span>
                     ) : plan.ofertaVigente ? (
                       <div className="min-w-0">
@@ -370,38 +396,80 @@ const PlanesPage = () => {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={formulario.permanente}
+              onChange={(evento) => actualizar('permanente', evento.target.checked)}
+            />
+            <span>
+              <span className="font-semibold text-slate-900">Plan permanente</span>
+              <span className="block text-xs text-slate-500">
+                Se cobra una sola vez y no vence. No tiene precio mensual ni anual.
+              </span>
+            </span>
+          </label>
+
+          {formulario.permanente ? (
             <div>
-              <label className="etiqueta" htmlFor="precioMensualClp">
-                Precio mensual (CLP)
+              <label className="etiqueta" htmlFor="precioPermanenteClp">
+                Precio permanente (CLP)
               </label>
               <input
-                id="precioMensualClp"
+                id="precioPermanenteClp"
                 type="number"
-                min={0}
+                min={1}
                 className="campo"
-                value={formulario.precioMensualClp}
+                placeholder="Pago único"
+                value={formulario.precioPermanenteClp ?? ''}
                 onChange={(evento) =>
-                  actualizar('precioMensualClp', Number(evento.target.value))
+                  actualizar(
+                    'precioPermanenteClp',
+                    evento.target.value === '' ? null : Number(evento.target.value),
+                  )
                 }
                 required
               />
+              <p className="mt-1 text-xs text-slate-500">
+                Se cobra una sola vez al contratar. La suscripción queda activa sin fecha de
+                término.
+              </p>
             </div>
-            <div>
-              <label className="etiqueta" htmlFor="precioAnualClp">
-                Precio anual (CLP)
-              </label>
-              <input
-                id="precioAnualClp"
-                type="number"
-                min={0}
-                className="campo"
-                value={formulario.precioAnualClp}
-                onChange={(evento) => actualizar('precioAnualClp', Number(evento.target.value))}
-                required
-              />
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="etiqueta" htmlFor="precioMensualClp">
+                  Precio mensual (CLP)
+                </label>
+                <input
+                  id="precioMensualClp"
+                  type="number"
+                  min={0}
+                  className="campo"
+                  value={formulario.precioMensualClp}
+                  onChange={(evento) =>
+                    actualizar('precioMensualClp', Number(evento.target.value))
+                  }
+                  required
+                />
+              </div>
+              <div>
+                <label className="etiqueta" htmlFor="precioAnualClp">
+                  Precio anual (CLP)
+                </label>
+                <input
+                  id="precioAnualClp"
+                  type="number"
+                  min={0}
+                  className="campo"
+                  value={formulario.precioAnualClp}
+                  onChange={(evento) => actualizar('precioAnualClp', Number(evento.target.value))}
+                  required
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -439,6 +507,8 @@ const PlanesPage = () => {
             </div>
           </div>
 
+          {!formulario.permanente && (
+            <>
           <hr className="my-1 border-slate-200" />
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Oferta (opcional)
@@ -500,6 +570,8 @@ const PlanesPage = () => {
               Vacío con oferta cargada significa oferta permanente.
             </p>
           </div>
+            </>
+          )}
 
           <div className="flex flex-wrap gap-4">
             <label className="flex items-center gap-2 text-sm text-slate-700">

@@ -123,6 +123,22 @@ export const guardarDatosTributarios = (
     cuerpo: datos,
   })
 
+/**
+ * Cambia solo los interruptores de boletas y comprobante.
+ *
+ * <p>No usa el PUT de datos tributarios porque ese exige el formulario del
+ * emisor completo: una optica que aun no configura el SII igual necesita
+ * poder apagar el comprobante no fiscal.
+ */
+export const actualizarInterruptoresTributarios = (cambios: {
+  boletasHabilitadas?: boolean
+  comprobanteHabilitado?: boolean
+}) =>
+  solicitar<EstadoTributario>('/api/mi-optica/tributario/interruptores', undefined, {
+    metodo: 'PATCH',
+    cuerpo: cambios,
+  })
+
 export const subirCertificado = (archivo: File, clave: string) => {
   const datos = new FormData()
   datos.append('archivo', archivo)

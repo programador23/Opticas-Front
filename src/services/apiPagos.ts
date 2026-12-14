@@ -1,22 +1,25 @@
 import { solicitar, solicitarLista } from './clienteHttp'
 import type { CicloSuscripcion, Pago } from '../lib/tipos'
 
-/** Inicia el checkout de la optica activa. */
-export const iniciarCheckout = (planCodigo: string, ciclo: CicloSuscripcion) =>
+/**
+ * Inicia el checkout de la optica activa. En planes permanentes el ciclo se
+ * puede omitir: el backend lo deduce del plan.
+ */
+export const iniciarCheckout = (planCodigo: string, ciclo?: CicloSuscripcion) =>
   solicitar<Pago>('/api/pagos/checkout', undefined, {
     metodo: 'POST',
-    cuerpo: { planCodigo, ciclo },
+    cuerpo: ciclo ? { planCodigo, ciclo } : { planCodigo },
   })
 
 /** Inicia el checkout de una optica concreta. Solo master. */
 export const iniciarCheckoutParaOptica = (
   opticaId: number,
   planCodigo: string,
-  ciclo: CicloSuscripcion,
+  ciclo?: CicloSuscripcion,
 ) =>
   solicitar<Pago>(`/api/opticas/${opticaId}/pagos/checkout`, undefined, {
     metodo: 'POST',
-    cuerpo: { planCodigo, ciclo },
+    cuerpo: ciclo ? { planCodigo, ciclo } : { planCodigo },
   })
 
 /** Estado de un pago de la optica activa. */

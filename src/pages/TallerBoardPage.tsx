@@ -266,7 +266,8 @@ const TallerBoardPage = () => {
     setErrorCobro(null)
   }
 
-  const mensajeWhatsapp = (orden: Orden): string => {    if (orden.estado === 'LISTO_PARA_ENTREGA') {
+  const mensajeWhatsapp = (orden: Orden): string => {
+    if (orden.estado === 'LISTO_PARA_ENTREGA') {
       return `Hola ${orden.clienteNombre ?? ''}, su pedido está listo para retiro. Saldo pendiente: ${formatoClp(orden.saldoClp)}.`
     }
     if (orden.estado === 'COTIZACION') {
@@ -358,7 +359,7 @@ const TallerBoardPage = () => {
                           ) : null}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-slate-600">
-                          {orden.clienteNombre}
+                          {orden.clienteNombre ?? 'Consumidor final'}
                         </p>
 
                         <p className="mt-2 line-clamp-2 text-xs text-slate-500">
@@ -461,7 +462,9 @@ const TallerBoardPage = () => {
         {detalle && (
           <div className="grid gap-4">
             <div className="grid gap-1">
-              <p className="text-sm font-semibold text-slate-900">{detalle.clienteNombre}</p>
+              <p className="text-sm font-semibold text-slate-900">
+                {detalle.clienteNombre ?? 'Consumidor final'}
+              </p>
               {detalle.clienteRut && (
                 <p className="text-xs text-slate-500">RUT {detalle.clienteRut}</p>
               )}

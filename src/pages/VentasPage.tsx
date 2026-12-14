@@ -9,7 +9,10 @@ import {
   formatoFecha,
   formatoFechaHora,
 } from '../lib/formato'
+import { imprimirTicket } from '../lib/ticket'
 import type { Orden } from '../lib/tipos'
+import { obtenerDisponibilidadBoletas } from '../services/apiDte'
+import { ErrorApi } from '../services/clienteHttp'
 import { listarVentas } from '../services/apiOptica'
 
 const TAMANO_PAGINA = 20
@@ -33,6 +36,16 @@ const VentasPage = () => {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<unknown>(null)
   const [detalle, setDetalle] = useState<Orden | null>(null)
+  // El boton de comprobante solo existe si la optica activo esa opcion en Ajustes.
+  const [comprobanteActivo, setComprobanteActivo] = useState(false)
+  const [imprimiendo, setImprimiendo] = useState(false)
+  const [errorImpresion, setErrorImpresion] = useState<string | null>(null)
+
+  useEffect(() => {
+    obtenerDisponibilidadBoletas()
+      .then((estado) => setComprobanteActivo(estado.comprobanteHabilitado === true))
+      .catch(() => setComprobanteActivo(false))
+  }, [])
 
   // El buscador global llega con ?texto=: se aplica sin que el usuario
   // tenga que volver a escribirlo.
@@ -63,6 +76,26 @@ const VentasPage = () => {
 
   const irATaller = (orden: Orden) => {
     navegar(`/taller?orden=${orden.id}`)
+  }
+
+  /** Reimprime el comprobante no fiscal de la venta en la termica. */
+  const imprimirComprobante = async (orden: Orden) => {
+    setErrorImpresion(null)
+    setImprimiendo(true)
+    try {
+      await imprimirTicket(orden.id)
+    } catch (ex) {
+      setErrorImpresion(
+        ex instanceof ErrorApi ? ex.mensaje : 'No fue posible imprimir el comprobante',
+      )
+    } finally {
+      setImprimiendo(false)
+    }
+  }
+
+  const abrirDetalle = (orden: Orden) => {
+    setErrorImpresion(null)
+    setDetalle(orden)
   }
 
   const ventas = datos?.contenido ?? []
@@ -172,7 +205,9 @@ const VentasPage = () => {
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="block text-slate-900">{orden.clienteNombre}</span>
+                      <span className="block text-slate-900">
+                        {orden.clienteNombre ?? 'Consumidor final'}
+                      </span>
                       <span className="block text-xs text-slate-400">{orden.clienteRut}</span>
                     </td>
                     <td className="px-4 py-3">
@@ -207,7 +242,7 @@ const VentasPage = () => {
                         <button
                           type="button"
                           className="text-xs font-semibold text-brand-700 hover:underline"
-                          onClick={() => setDetalle(orden)}
+                          onClick={() => abrirDetalle(orden)}
                         >
                           Ver detalle
                         </button>
@@ -257,12 +292,19 @@ const VentasPage = () => {
       <Modal
         abierto={detalle !== null}
         titulo={`Venta N° ${detalle?.numeroOrden ?? ''}`}
-        onCerrar={() => setDetalle(null)}
+        onCerrar={() => {
+          setErrorImpresion(null)
+          setDetalle(null)
+        }}
       >
         {detalle && (
           <DetalleVenta
             orden={detalle}
             onAbrirEnTaller={() => irATaller(detalle)}
+            puedeImprimirComprobante={comprobanteActivo}
+            imprimiendo={imprimiendo}
+            errorImpresion={errorImpresion}
+            onImprimirComprobante={() => void imprimirComprobante(detalle)}
           />
         )}
       </Modal>
@@ -274,13 +316,23 @@ const VentasPage = () => {
 const DetalleVenta = ({
   orden,
   onAbrirEnTaller,
+  puedeImprimirComprobante,
+  imprimiendo,
+  errorImpresion,
+  onImprimirComprobante,
 }: {
   orden: Orden
   onAbrirEnTaller: () => void
+  puedeImprimirComprobante: boolean
+  imprimiendo: boolean
+  errorImpresion: string | null
+  onImprimirComprobante: () => void
 }) => (
   <div className="grid gap-4">
     <div className="grid gap-1">
-      <p className="text-sm font-semibold text-slate-900">{orden.clienteNombre}</p>
+      <p className="text-sm font-semibold text-slate-900">
+        {orden.clienteNombre ?? 'Consumidor final'}
+      </p>
       {orden.clienteRut && <p className="text-xs text-slate-500">RUT {orden.clienteRut}</p>}
       {orden.clienteTelefono && (
         <p className="text-xs text-slate-500">{orden.clienteTelefono}</p>
@@ -383,7 +435,24 @@ const DetalleVenta = ({
       <p className="text-xs text-slate-500">Observaciones: {orden.observaciones}</p>
     )}
 
-    <div className="flex justify-end">
+    {errorImpresion && (
+      <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+        {errorImpresion}
+      </p>
+    )}
+
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {puedeImprimirComprobante && (
+        <button
+          type="button"
+          className="boton-secundario"
+          onClick={onImprimirComprobante}
+          disabled={imprimiendo}
+          title="Imprimir el comprobante no fiscal en la térmica"
+        >
+          {imprimiendo ? 'Preparando…' : 'Imprimir comprobante'}
+        </button>
+      )}
       <button type="button" className="boton-primario" onClick={onAbrirEnTaller}>
         Abrir en taller
       </button>

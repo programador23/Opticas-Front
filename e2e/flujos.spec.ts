@@ -9,14 +9,78 @@ function variable(nombre: string): string {
 async function ingresar(page: Page, email: string, password: string) {
   await page.goto('/login')
   await page.getByLabel('Correo electrónico').fill(email)
-  await page.getByLabel('Contraseña').fill(password)
+  await page.getByRole('textbox', { name: 'Contraseña', exact: true }).fill(password)
+  const respuestaLogin = page.waitForResponse(
+    (respuesta) => respuesta.url().includes('/api/auth/login') && respuesta.request().method() === 'POST',
+  )
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click()
+  const respuesta = await respuestaLogin
+  expect(respuesta.ok()).toBeTruthy()
 }
 
 async function ingresarAdmin(page: Page) {
   await ingresar(page, variable('E2E_ADMIN_EMAIL'), variable('E2E_ADMIN_PASSWORD'))
+  await page.goto('/meson')
   await expect(page.getByRole('heading', { name: 'Mesón', exact: true })).toBeVisible()
 }
+
+test('prepara el ticket y muestra solo el comprobante al imprimir', async ({ page }) => {
+  await page.route('**/api/ordenes/*/ticket.png*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+        'base64',
+      ),
+    }),
+  )
+
+  await page.goto('/login')
+  await page.evaluate(() => {
+    localStorage.removeItem('optica.impresion-automatica')
+    Object.assign(window, { printLlamado: false })
+    window.print = () => {
+      Object.assign(window, { printLlamado: true })
+    }
+  })
+
+  const resultado = await page.evaluate(async () => {
+    const modulo = await import('/src/lib/ticket.ts')
+    const activa = modulo.impresionAutomaticaActiva()
+    await modulo.imprimirTicket(123, 456)
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    const hoja = document.getElementById('ticket-impresion')
+    return {
+      activa,
+      printLlamado: (window as typeof window & { printLlamado: boolean }).printLlamado,
+      hojaPresente: hoja !== null,
+      hojaTieneImagen: hoja?.querySelector('img') !== null,
+    }
+  })
+
+  expect(resultado).toEqual({
+    activa: false,
+    printLlamado: true,
+    hojaPresente: true,
+    hojaTieneImagen: true,
+  })
+
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<main><div class="no-imprimir">menu</div><div class="comprobante">Comprobante prueba</div></main>'
+  })
+  await page.emulateMedia({ media: 'print' })
+  const comprobanteVisible = await page
+    .locator('.comprobante')
+    .evaluate((elemento) => getComputedStyle(elemento).visibility)
+  const menuVisible = await page
+    .locator('.no-imprimir')
+    .evaluate((elemento) => getComputedStyle(elemento).display)
+
+  expect(comprobanteVisible).toBe('visible')
+  expect(menuVisible).toBe('none')
+})
 
 test('protege las rutas sin sesión', async ({ page }) => {
   await page.goto('/meson')

@@ -212,14 +212,16 @@ const RegistroPage = () => {
                     plan.destacado ? 'text-slate-900' : 'text-white'
                   }`}
                 >
-                  {formatoClp(plan.precioMensualClp)}
+                  {formatoClp(
+                    plan.permanente ? (plan.precioPermanenteClp ?? 0) : plan.precioMensualClp,
+                  )}
                   <span
                     className={`text-xs font-medium ${
                       plan.destacado ? 'text-slate-500' : 'text-white/60'
                     }`}
                   >
                     {' '}
-                    /mes
+                    {plan.permanente ? 'pago único' : '/mes'}
                   </span>
                 </p>
                 <p
@@ -227,7 +229,9 @@ const RegistroPage = () => {
                     plan.destacado ? 'text-slate-500' : 'text-white/60'
                   }`}
                 >
-                  o {formatoClp(plan.precioAnualClp)} al año
+                  {plan.permanente
+                    ? 'Sin vencimiento'
+                    : `o ${formatoClp(plan.precioAnualClp)} al año`}
                 </p>
                 <p
                   className={`mt-2 text-xs leading-snug ${

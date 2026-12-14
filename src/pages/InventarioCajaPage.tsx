@@ -435,6 +435,7 @@ const InventarioCajaPage = () => {
               <option value="ARMAZON">Armazones</option>
               <option value="CRISTAL_STOCK">Cristales en stock</option>
               <option value="ACCESORIO">Accesorios</option>
+              <option value="LENTE_SOL">Lentes de sol</option>
             </select>
             <input
               className="campo w-48"
@@ -562,6 +563,7 @@ const InventarioCajaPage = () => {
                 <option value="ARMAZON">Armazón</option>
                 <option value="CRISTAL_STOCK">Cristal en stock</option>
                 <option value="ACCESORIO">Accesorio</option>
+                <option value="LENTE_SOL">Lente de sol</option>
               </select>
             </div>
             <div>

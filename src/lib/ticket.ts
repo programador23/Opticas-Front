@@ -241,6 +241,10 @@ const CLAVE_IMPRESION_AUTOMATICA = 'optica.impresion-automatica'
  * Preferencia del equipo, no de la optica: cada caja puede tener o no una
  * termica conectada. Se guarda en localStorage para que sobreviva al cierre
  * de sesion y no dependa de la configuracion tributaria del SII.
+ *
+ * <p>Si el equipo nunca guardo una preferencia, queda apagada: una cuenta
+ * nueva no imprime nada hasta que el dueno active la boleta o el comprobante
+ * y el interruptor de Ajustes se encienda solo al haber un documento activo.
  */
 export const impresionAutomaticaActiva = (): boolean =>
   localStorage.getItem(CLAVE_IMPRESION_AUTOMATICA) === 'true'

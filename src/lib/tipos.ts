@@ -12,13 +12,14 @@ export type MedioPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
 
 export type TipoUso = 'LEJOS' | 'CERCA' | 'BIFOCAL' | 'MULTIFOCAL' | 'CONTACTO'
 
-export type TipoProducto = 'ARMAZON' | 'CRISTAL_STOCK' | 'ACCESORIO'
+export type TipoProducto = 'ARMAZON' | 'CRISTAL_STOCK' | 'ACCESORIO' | 'LENTE_SOL'
 
 export type TipoItemOrden =
   | 'ARMAZON'
   | 'CRISTAL_STOCK'
   | 'CRISTAL_LABORATORIO'
   | 'ACCESORIO'
+  | 'LENTE_SOL'
   | 'SERVICIO'
 
 export type EstadoCita = 'AGENDADA' | 'CONFIRMADA' | 'ATENDIDA' | 'NO_ASISTIO' | 'CANCELADA'
@@ -146,6 +147,10 @@ export interface Plan {
   descripcion: string | null
   precioMensualClp: number
   precioAnualClp: number
+  /** Plan de pago unico: se cobra una vez y no vence. */
+  permanente: boolean
+  /** Precio unico del plan permanente. Nulo si el plan no es permanente. */
+  precioPermanenteClp: number | null
   maxUsuarios?: number | null
   destacado: boolean
   orden: number
@@ -178,6 +183,8 @@ export interface SolicitudPlan {
   descripcion?: string
   precioMensualClp: number
   precioAnualClp: number
+  permanente: boolean
+  precioPermanenteClp?: number | null
   maxUsuarios?: number | null
   destacado: boolean
   orden: number
@@ -209,7 +216,8 @@ export interface PlanHistorial {
   creadaEn: string
 }
 
-export type CicloSuscripcion = 'MENSUAL' | 'ANUAL'
+/** PERMANENTE es un pago unico sin vencimiento. */
+export type CicloSuscripcion = 'MENSUAL' | 'ANUAL' | 'PERMANENTE'
 
 export type EstadoSuscripcion = 'PRUEBA' | 'ACTIVA' | 'VENCIDA' | 'CANCELADA'
 
@@ -221,9 +229,11 @@ export interface Suscripcion {
   ciclo: CicloSuscripcion
   estado: EstadoSuscripcion
   inicio: string
-  fin: string
+  /** Nulo en planes permanentes: la suscripcion no vence. */
+  fin: string | null
   montoClp: number
-  diasRestantes: number
+  /** Nulo en planes permanentes: no hay dias por agotar. */
+  diasRestantes: number | null
   vigente: boolean
 }
 
@@ -356,7 +366,8 @@ export interface PagoOrden {
 export interface Orden {
   id: number
   numeroOrden: number
-  clienteId: number
+  /** null = venta a consumidor final sin cliente registrado. */
+  clienteId: number | null
   clienteNombre: string | null
   clienteRut: string | null
   clienteTelefono: string | null
@@ -417,7 +428,8 @@ export interface RecetaSolicitud {
 }
 
 export interface SolicitudOrden {
-  clienteId: number
+  /** null = venta a consumidor final (solo lentes de sol, accesorios o servicios). */
+  clienteId: number | null
   recetaId?: number | null
   receta?: RecetaSolicitud | null
   fechaPrometida?: string | null
