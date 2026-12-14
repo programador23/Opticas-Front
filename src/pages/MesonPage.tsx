@@ -289,6 +289,16 @@ const MesonPage = () => {
         return null
       }
     }
+    // Los abonos se validan contra el total vigente: si despues de agregarlos
+    // se sube el descuento, el total baja y los abonos pasan a superarlo. El
+    // backend lo rechaza al confirmar, asi que se avisa antes de enviar.
+    if (abonado > total) {
+      setError(
+        `Los abonos (${formatoClp(abonado)}) superan el total de la venta ` +
+          `(${formatoClp(total)}). Ajuste el descuento o quite un abono.`,
+      )
+      return null
+    }
     setError(null)
 
     const items: ItemSolicitud[] = lineas.map((linea) => ({

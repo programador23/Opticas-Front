@@ -171,15 +171,20 @@ const TallerBoardPage = () => {
     setCobrando(true)
     const entrega = detalle.estado === 'LISTO_PARA_ENTREGA'
     try {
-      await registrarPago(detalle.id, {
+      const conPago = await registrarPago(detalle.id, {
         medioPago,
         montoClp: monto,
         referencia: referencia || undefined,
       })
 
-      const actualizada = entrega
+      // La entrega solo procede si el pago cerro el saldo. Un abono parcial
+      // sobre una orden lista para entrega deja saldo, y el backend rechaza
+      // el cambio a ENTREGADO: si se intentara igual, el pago ya registrado
+      // quedaria con un error que invita a reintentar y cobrar dos veces.
+      const puedeEntregar = entrega && conPago.saldoClp <= 0
+      const actualizada = puedeEntregar
         ? await cambiarEstadoOrden(detalle.id, 'ENTREGADO')
-        : await obtenerOrden(detalle.id)
+        : conPago
 
       setOrdenes((actuales) =>
         actuales.map((item) => (item.id === actualizada.id ? actualizada : item)),
@@ -187,7 +192,7 @@ const TallerBoardPage = () => {
       setMonto(actualizada.saldoClp)
       setReferencia('')
       setAviso(
-        entrega
+        puedeEntregar
           ? `Orden N° ${actualizada.numeroOrden} cobrada y entregada.`
           : `Abono registrado en la orden N° ${actualizada.numeroOrden}. ` +
               `Saldo pendiente: ${formatoClp(actualizada.saldoClp)}.`,

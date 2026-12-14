@@ -15,7 +15,10 @@ export interface DatosTributarios {
   pruebaEstado: string | null
   pruebaMensaje: string | null
   certificadoEn: string | null
-  /** Imprime comprobante de venta no fiscal. Excluyente con boletas. */
+  /**
+   * Imprime comprobante de venta no fiscal. Convive con las boletas: la boleta
+   * respalda la venta pagada completa y el comprobante los abonos parciales.
+   */
   comprobanteHabilitado: boolean
 }
 
@@ -88,8 +91,9 @@ export const obtenerEstadoTributario = () =>
  * estado tributario completo es solo del administrador, pero el vendedor
  * necesita saber con que documento respaldar la venta al cobrar.
  *
- * <p>Los dos modos son excluyentes: boleta electronica ante el SII, o
- * comprobante de venta no fiscal.
+ * <p>Boleta y comprobante conviven: la boleta respalda la venta pagada
+ * completa y el comprobante los abonos parciales, que no pueden emitir boleta
+ * porque el SII exige el total pagado.
  */
 export const obtenerDisponibilidadBoletas = () =>
   solicitar<{ habilitadas: boolean; comprobanteHabilitado: boolean }>(
