@@ -5,7 +5,7 @@ import { MensajeError } from '../components/Comunes'
 import BotonGoogle, { googleConfigurado } from '../components/BotonGoogle'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { ErrorApi } from '../services/clienteHttp'
-import { formatoClp, normalizarTelefonoChile, validarRut } from '../lib/formato'
+import { formatoClp, formatoFecha, normalizarTelefonoChile, validarRut } from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { listarPlanes, registrarOptica, registrarOpticaConLogo } from '../services/apiSuscripciones'
 import type { Plan, RegistroCreado } from '../lib/tipos'
@@ -207,13 +207,40 @@ const RegistroPage = () => {
                 >
                   {plan.nombre}
                 </p>
+                {!plan.permanente &&
+                  plan.ofertaVigente === true &&
+                  (plan.ofertaMensualClp != null || plan.ofertaAnualClp != null) && (
+                    <p
+                      className={`mt-1 text-[10px] font-semibold ${
+                        plan.destacado ? 'text-emerald-700' : 'text-emerald-200'
+                      }`}
+                    >
+                      Oferta vigente
+                      {plan.ofertaHasta ? ` hasta ${formatoFecha(plan.ofertaHasta)}` : ''}
+                    </p>
+                  )}
                 <p
                   className={`mt-1 text-lg font-extrabold ${
                     plan.destacado ? 'text-slate-900' : 'text-white'
                   }`}
                 >
-                  {formatoClp(
-                    plan.permanente ? (plan.precioPermanenteClp ?? 0) : plan.precioMensualClp,
+                  {!plan.permanente &&
+                  plan.ofertaVigente === true &&
+                  plan.ofertaMensualClp != null ? (
+                    <>
+                      <span
+                        className={`mr-1 text-sm font-medium line-through ${
+                          plan.destacado ? 'text-slate-400' : 'text-white/50'
+                        }`}
+                      >
+                        {formatoClp(plan.precioMensualClp)}
+                      </span>
+                      {formatoClp(plan.ofertaMensualClp)}
+                    </>
+                  ) : (
+                    formatoClp(
+                      plan.permanente ? (plan.precioPermanenteClp ?? 0) : plan.precioMensualClp,
+                    )
                   )}
                   <span
                     className={`text-xs font-medium ${
@@ -231,7 +258,30 @@ const RegistroPage = () => {
                 >
                   {plan.permanente
                     ? 'Sin vencimiento'
-                    : `o ${formatoClp(plan.precioAnualClp)} al año`}
+                    : plan.ofertaVigente === true && plan.ofertaAnualClp != null
+                      ? (
+                        <>
+                          o{' '}
+                          <span
+                            className={`line-through ${
+                              plan.destacado ? 'text-slate-400' : 'text-white/50'
+                            }`}
+                          >
+                            {formatoClp(plan.precioAnualClp)}
+                          </span>{' '}
+                          <span
+                            className={
+                              plan.destacado
+                                ? 'font-semibold text-emerald-700'
+                                : 'font-semibold text-emerald-200'
+                            }
+                          >
+                            {formatoClp(plan.ofertaAnualClp)}
+                          </span>{' '}
+                          al año
+                        </>
+                      )
+                      : `o ${formatoClp(plan.precioAnualClp)} al año`}
                 </p>
                 <p
                   className={`mt-2 text-xs leading-snug ${
