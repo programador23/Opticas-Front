@@ -91,7 +91,7 @@ const RegistroPage = () => {
         colorMarca,
         adminNombre: adminNombre.trim(),
         adminEmail: adminEmail.trim(),
-        adminPassword,
+        ...(googleIdToken ? { googleIdToken } : { adminPassword }),
       }
       const resultado = logo
         ? await registrarOpticaConLogo(datos, logo)

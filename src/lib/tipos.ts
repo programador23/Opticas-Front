@@ -252,7 +252,9 @@ export interface SolicitudRegistro {
   colorMarca: string
   adminNombre: string
   adminEmail: string
-  adminPassword: string
+  /** Se omite cuando el registro se hace con Google. */
+  adminPassword?: string
+  googleIdToken?: string
 }
 
 export interface RegistroCreado {
