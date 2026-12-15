@@ -242,6 +242,17 @@ const RegistroPage = () => {
                     ? 'Usuarios ilimitados'
                     : `Hasta ${plan.maxUsuarios} usuarios`}
                 </p>
+                <p
+                  className={`text-xs leading-snug ${
+                    plan.destacado ? 'text-slate-600' : 'text-white/70'
+                  }`}
+                >
+                  {plan.maxSucursales == null
+                    ? 'Sucursales ilimitadas'
+                    : `${plan.maxSucursales} ${plan.maxSucursales === 1 ? 'sucursal incluida' : 'sucursales incluidas'}`}
+                  {plan.precioSucursalExtraClp != null &&
+                    ` · +${formatoClp(plan.precioSucursalExtraClp)} por extra/mes`}
+                </p>
               </div>
             ))}
           </div>

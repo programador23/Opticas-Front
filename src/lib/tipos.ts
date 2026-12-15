@@ -152,6 +152,10 @@ export interface Plan {
   /** Precio unico del plan permanente. Nulo si el plan no es permanente. */
   precioPermanenteClp: number | null
   maxUsuarios?: number | null
+  /** Sucursales incluidas en el plan. Nulo significa ilimitadas. */
+  maxSucursales?: number | null
+  /** Precio mensual por cada sucursal extra. Nulo si no se cobra. */
+  precioSucursalExtraClp?: number | null
   destacado: boolean
   orden: number
   activo: boolean
@@ -186,6 +190,8 @@ export interface SolicitudPlan {
   permanente: boolean
   precioPermanenteClp?: number | null
   maxUsuarios?: number | null
+  maxSucursales?: number | null
+  precioSucursalExtraClp?: number | null
   destacado: boolean
   orden: number
   activo: boolean

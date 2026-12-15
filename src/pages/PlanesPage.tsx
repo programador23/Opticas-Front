@@ -29,6 +29,8 @@ const formularioVacio: SolicitudPlan = {
   permanente: false,
   precioPermanenteClp: null,
   maxUsuarios: null,
+  maxSucursales: null,
+  precioSucursalExtraClp: null,
   destacado: false,
   orden: 0,
   activo: true,
@@ -87,6 +89,8 @@ const PlanesPage = () => {
       permanente: plan.permanente,
       precioPermanenteClp: plan.precioPermanenteClp ?? null,
       maxUsuarios: plan.maxUsuarios ?? null,
+      maxSucursales: plan.maxSucursales ?? null,
+      precioSucursalExtraClp: plan.precioSucursalExtraClp ?? null,
       destacado: plan.destacado,
       orden: plan.orden,
       activo: plan.activo,
@@ -122,6 +126,9 @@ const PlanesPage = () => {
         ofertaMensualClp: formulario.permanente ? null : formulario.ofertaMensualClp,
         ofertaAnualClp: formulario.permanente ? null : formulario.ofertaAnualClp,
         ofertaHasta: formulario.permanente ? null : formulario.ofertaHasta || null,
+        precioSucursalExtraClp: formulario.permanente
+          ? null
+          : (formulario.precioSucursalExtraClp ?? null),
       }
       if (planEnEdicion) {
         const actualizado = await actualizarPlan(planEnEdicion.id, cuerpo)
@@ -192,7 +199,7 @@ const PlanesPage = () => {
         <div className="min-w-0">
           <h1 className="titulo-pagina">Planes</h1>
           <p className="descripcion-pagina">
-            Ajuste precios, ofertas y límites de usuarios. Los cambios no alteran las
+            Ajuste precios, ofertas, límites de usuarios y sucursales. Los cambios no alteran las
             suscripciones ya contratadas.
           </p>
         </div>
@@ -221,6 +228,7 @@ const PlanesPage = () => {
                 <th>Mensual</th>
                 <th>Anual</th>
                 <th className="hidden xl:table-cell">Usuarios</th>
+                <th className="hidden xl:table-cell">Sucursales</th>
                 <th className="hidden lg:table-cell">Oferta</th>
                 <th>Estado</th>
                 <th />
@@ -276,6 +284,14 @@ const PlanesPage = () => {
                   )}
                   <td className="hidden whitespace-nowrap xl:table-cell">
                     {plan.maxUsuarios == null ? 'Ilimitados' : plan.maxUsuarios}
+                  </td>
+                  <td className="hidden whitespace-nowrap xl:table-cell">
+                    <p>{plan.maxSucursales == null ? 'Ilimitadas' : plan.maxSucursales}</p>
+                    {plan.precioSucursalExtraClp != null && (
+                      <p className="text-xs text-slate-500">
+                        +{formatoClp(plan.precioSucursalExtraClp)} por extra/mes
+                      </p>
+                    )}
                   </td>
                   <td className="hidden whitespace-nowrap lg:table-cell">
                     {plan.permanente ||
@@ -491,6 +507,55 @@ const PlanesPage = () => {
                 }
               />
             </div>
+            <div>
+              <label className="etiqueta" htmlFor="maxSucursales">
+                Sucursales incluidas
+              </label>
+              <input
+                id="maxSucursales"
+                type="number"
+                min={1}
+                className="campo"
+                placeholder="Vacío = ilimitadas"
+                value={formulario.maxSucursales ?? ''}
+                onChange={(evento) => {
+                  const valor =
+                    evento.target.value === '' ? null : Number(evento.target.value)
+                  setFormulario((actual) => ({
+                    ...actual,
+                    maxSucursales: valor,
+                    precioSucursalExtraClp: valor == null ? null : actual.precioSucursalExtraClp,
+                  }))
+                }}
+              />
+            </div>
+            {!formulario.permanente && (
+              <div>
+                <label className="etiqueta" htmlFor="precioSucursalExtraClp">
+                  Precio por sucursal extra (CLP/mes)
+                </label>
+                <input
+                  id="precioSucursalExtraClp"
+                  type="number"
+                  min={1}
+                  className="campo"
+                  placeholder="Vacío = sin cobro"
+                  value={formulario.precioSucursalExtraClp ?? ''}
+                  disabled={formulario.maxSucursales == null}
+                  onChange={(evento) =>
+                    actualizar(
+                      'precioSucursalExtraClp',
+                      evento.target.value === '' ? null : Number(evento.target.value),
+                    )
+                  }
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  {formulario.maxSucursales == null
+                    ? 'Indique primero cuántas sucursales incluye el plan.'
+                    : 'Se cobra por cada sucursal sobre las incluidas. Solo informativo: no se suma al pago en línea.'}
+                </p>
+              </div>
+            )}
             <div>
               <label className="etiqueta" htmlFor="orden">
                 Orden

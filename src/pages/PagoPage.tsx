@@ -350,6 +350,16 @@ const PagoPage = () => {
                   ? 'Usuarios ilimitados'
                   : `Hasta ${plan.maxUsuarios} usuarios`}
               </p>
+              <p className="text-xs leading-snug text-slate-600">
+                {plan.maxSucursales == null
+                  ? 'Sucursales ilimitadas'
+                  : `${plan.maxSucursales} ${plan.maxSucursales === 1 ? 'sucursal incluida' : 'sucursales incluidas'}`}
+              </p>
+              {plan.precioSucursalExtraClp != null && (
+                <p className="text-[11px] leading-snug text-slate-500">
+                  +{formatoClp(plan.precioSucursalExtraClp)} por sucursal extra/mes
+                </p>
+              )}
             </button>
           )
         })}

@@ -831,6 +831,12 @@ const OpticasPage = () => {
                         ? 'Usuarios ilimitados'
                         : `Hasta ${plan.maxUsuarios} usuarios`}
                       {' · '}
+                      {plan.maxSucursales == null
+                        ? 'Sucursales ilimitadas'
+                        : `${plan.maxSucursales} ${plan.maxSucursales === 1 ? 'sucursal incluida' : 'sucursales incluidas'}`}
+                      {plan.precioSucursalExtraClp != null &&
+                        ` (+${formatoClp(plan.precioSucursalExtraClp)} por extra/mes)`}
+                      {' · '}
                       {plan.permanente
                         ? 'Sin vencimiento'
                         : `${formatoClp(plan.precioAnualClp)} al año`}
