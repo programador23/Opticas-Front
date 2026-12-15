@@ -5,7 +5,13 @@ import { MensajeError } from '../components/Comunes'
 import BotonGoogle, { googleConfigurado } from '../components/BotonGoogle'
 import TelefonoChileInput from '../components/TelefonoChileInput'
 import { ErrorApi } from '../services/clienteHttp'
-import { formatoClp, formatoFecha, normalizarTelefonoChile, validarRut } from '../lib/formato'
+import {
+  formatearRut,
+  formatoClp,
+  formatoFecha,
+  normalizarTelefonoChile,
+  validarRut,
+} from '../lib/formato'
 import { COLORES_SUGERIDOS, COLOR_MARCA_POR_DEFECTO } from '../lib/paleta'
 import { listarPlanes, registrarOptica, registrarOpticaConLogo } from '../services/apiSuscripciones'
 import type { Plan, RegistroCreado } from '../lib/tipos'
@@ -17,6 +23,7 @@ const RegistroPage = () => {
 
   const [nombreOptica, setNombreOptica] = useState('')
   const [rutEmpresa, setRutEmpresa] = useState('')
+  const [rutTocado, setRutTocado] = useState(false)
   const [direccion, setDireccion] = useState('')
   const [comuna, setComuna] = useState('')
   const [telefono, setTelefono] = useState('')
@@ -73,10 +80,13 @@ const RegistroPage = () => {
     setAdminEmail('')
   }
 
+  const rutInvalido = rutTocado && rutEmpresa !== '' && !validarRut(rutEmpresa)
+
   const enviar = async (evento: React.FormEvent) => {
     evento.preventDefault()
     setError(null)
     if (!validarRut(rutEmpresa)) {
+      setRutTocado(true)
       setError(new Error('El RUT de la empresa no es válido.'))
       return
     }
@@ -341,11 +351,21 @@ const RegistroPage = () => {
               <input
                 id="reg-rut"
                 className="campo"
-                placeholder="76.543.210-3"
+                placeholder="76543210-3"
+                autoComplete="off"
+                maxLength={10}
+                aria-invalid={rutInvalido}
+                aria-describedby={rutInvalido ? 'reg-rut-error' : undefined}
                 value={rutEmpresa}
-                onChange={(evento) => setRutEmpresa(evento.target.value)}
+                onChange={(evento) => setRutEmpresa(formatearRut(evento.target.value))}
+                onBlur={() => setRutTocado(true)}
                 required
               />
+              {rutInvalido && (
+                <p id="reg-rut-error" role="alert" className="mt-1 text-xs font-medium text-rose-700">
+                  El RUT no es válido. Revisa el número y el dígito verificador.
+                </p>
+              )}
             </div>
             <div>
               <label className="etiqueta" htmlFor="reg-telefono">
